@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { TaskVisualRenderer } from "./TaskVisualRenderer";
 import { ModelAnswer } from "./ModelAnswer";
+import { CardToggle, useCardCollapse } from "./CardCollapse";
 import { countEssayWords, getMinimumWords, getRecommendedMinutes } from "@/lib/ielts-utils";
 import { getTaskKeywords, isKeywordUsedInText } from "@/lib/task-keywords";
 import {
@@ -129,7 +130,8 @@ export function CoachWorkspace({
   const recMinutes = getRecommendedMinutes(taskType);
 
   // Step 1: 5-Minute Outline Check state
-  const [outlineOpen, setOutlineOpen] = useState(
+  const outlineCard = useCardCollapse(
+    "outline",
     !initialDraft?.essayText || Boolean(initialDraft?.outline?.thesisOrOverview)
   );
   const [outline, setOutline] = useState<OutlineInput>(
@@ -156,7 +158,10 @@ export function CoachWorkspace({
   const [serifEditor, setSerifEditor] = useState(true);
   const [elapsedSeconds, setElapsedSeconds] = useState(initialDraft?.secondsSpent || 0);
   const [timerPaused, setTimerPaused] = useState(false);
-  const [keywordsOpen, setKeywordsOpen] = useState(true);
+  const promptCard = useCardCollapse("prompt");
+  const focusCard = useCardCollapse("focus");
+  const keywordsCard = useCardCollapse("keywords");
+  const essayCard = useCardCollapse("essay");
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
 
   // On-demand Coach Toolkit state (NO autocomplete)
@@ -246,7 +251,7 @@ export function CoachWorkspace({
           if (typeof local.elapsedSeconds === "number") {
             setElapsedSeconds(Math.max(local.elapsedSeconds, initialDraft?.secondsSpent || 0));
           }
-          if (local.outline?.thesisOrOverview) setOutlineOpen(true);
+          if (local.outline?.thesisOrOverview) outlineCard.setOpen(true);
           setRestoredNotice(true);
           /* eslint-enable react-hooks/set-state-in-effect */
         }
@@ -523,6 +528,7 @@ export function CoachWorkspace({
 
     setEssayText(nextText);
     setSelectedSnippet("");
+    if (!essayCard.open) essayCard.setOpen(true);
 
     window.requestAnimationFrame(() => {
       if (editorRef.current) {
@@ -769,299 +775,314 @@ export function CoachWorkspace({
         {/* Left Column: Prompt + Visual + 5-Min Interactive Outline Check */}
         <div className="lg:col-span-5 space-y-5">
           <section className="editorial-surface rounded-2xl p-5">
-            <span className="text-xs font-mono uppercase tracking-wider text-ink-muted">
-              Prompt Instructions
-            </span>
-            <p className="text-sm text-ink leading-relaxed whitespace-pre-line mt-2">
-              {prompt.promptText}
-            </p>
-            {taskType === "task1" && (
-              <TaskVisualRenderer
-                chartSpecJson={prompt.chartSpecJson}
-                imageDataUrl={prompt.imageDataUrl}
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">
+                Prompt Instructions
+              </h2>
+              <CardToggle
+                open={promptCard.open}
+                onToggle={promptCard.toggle}
+                controls={promptCard.bodyId}
+                label="Prompt Instructions"
               />
-            )}
-            <ModelAnswer promptId={prompt.id} className="mt-4" />
+            </div>
+            <div id={promptCard.bodyId} hidden={!promptCard.open}>
+              <p className="text-sm text-ink leading-relaxed whitespace-pre-line mt-2">
+                {prompt.promptText}
+              </p>
+              {taskType === "task1" && (
+                <TaskVisualRenderer
+                  chartSpecJson={prompt.chartSpecJson}
+                  imageDataUrl={prompt.imageDataUrl}
+                />
+              )}
+              <ModelAnswer promptId={prompt.id} className="mt-4" />
+            </div>
           </section>
 
           {previousFocus && previousFocus.topPriorities.length > 0 && (
-            <section className="editorial-surface rounded-2xl p-5 space-y-3">
+            <section className="editorial-surface rounded-2xl p-5">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                   <Target className="w-4 h-4 text-warm" />
                   <h2 className="font-serif text-base font-semibold text-ink">
                     Your Focus for This Draft
                   </h2>
+                  <span className="text-xs font-mono text-ink-muted">
+                    {previousFocus.isRedraft
+                      ? `From v${previousFocus.fromVersion}`
+                      : "Last graded essay"}{" "}
+                    · Band {previousFocus.overallBand.toFixed(1)}
+                  </span>
                 </div>
-                <span className="text-xs font-mono text-ink-muted">
-                  {previousFocus.isRedraft
-                    ? `From v${previousFocus.fromVersion}`
-                    : "Last graded essay"}{" "}
-                  · Band {previousFocus.overallBand.toFixed(1)}
-                </span>
+                <CardToggle
+                  open={focusCard.open}
+                  onToggle={focusCard.toggle}
+                  controls={focusCard.bodyId}
+                  label="Your Focus for This Draft"
+                />
               </div>
-              <p className="text-xs text-ink-secondary leading-relaxed">
-                {previousFocus.isRedraft
-                  ? "The examiner's highest-leverage fixes from your previous version. Tick each one off as you address it."
-                  : "Carry these examiner priorities from your last graded essay of this task type into this one."}
-              </p>
-              <ol className="space-y-1.5">
-                {previousFocus.topPriorities.map((p, idx) => {
-                  const done = doneFocus.has(idx);
-                  return (
-                    <li key={idx}>
-                      <label className="flex items-start gap-2 p-2 rounded-lg bg-subtle/60 text-xs cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={done}
-                          onChange={() => toggleInSet(setDoneFocus, idx)}
-                          className="mt-0.5"
-                        />
-                        <span className={done ? "text-ink-muted line-through" : "text-ink"}>
-                          {p}
-                        </span>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ol>
+              <div id={focusCard.bodyId} hidden={!focusCard.open} className="mt-3 space-y-3">
+                <p className="text-xs text-ink-secondary leading-relaxed">
+                  {previousFocus.isRedraft
+                    ? "The examiner's highest-leverage fixes from your previous version. Tick each one off as you address it."
+                    : "Carry these examiner priorities from your last graded essay of this task type into this one."}
+                </p>
+                <ol className="space-y-1.5">
+                  {previousFocus.topPriorities.map((p, idx) => {
+                    const done = doneFocus.has(idx);
+                    return (
+                      <li key={idx}>
+                        <label className="flex items-start gap-2 p-2 rounded-lg bg-subtle/60 text-xs cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={done}
+                            onChange={() => toggleInSet(setDoneFocus, idx)}
+                            className="mt-0.5"
+                          />
+                          <span className={done ? "text-ink-muted line-through" : "text-ink"}>
+                            {p}
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
             </section>
           )}
 
           {/* 5-Minute Plan-First Outline Check */}
-          <section className="editorial-surface rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
+          <section className="editorial-surface rounded-2xl p-5">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Compass className="w-4 h-4 text-accent" />
                 <h2 className="font-serif text-base font-semibold text-ink">
                   Step 1 · 5-Min Outline Check
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => setOutlineOpen((o) => !o)}
-                className="text-xs font-medium text-accent hover:underline cursor-pointer"
-              >
-                {outlineOpen ? "Collapse" : "Expand"}
-              </button>
+              <CardToggle
+                open={outlineCard.open}
+                onToggle={outlineCard.toggle}
+                controls={outlineCard.bodyId}
+                label="Outline Check"
+              />
             </div>
 
-            {outlineOpen && (
-              <div className="space-y-3">
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  {taskType === "task1"
-                    ? "Sketch your number-free Macro Overview + how you will group figures across Body 1 & Body 2 before writing."
-                    : "Lock in a clear Thesis position + two distinct, extended Body Paragraph claims before writing."}
-                </p>
+            <div id={outlineCard.bodyId} hidden={!outlineCard.open} className="mt-4 space-y-3">
+              <p className="text-xs text-ink-secondary leading-relaxed">
+                {taskType === "task1"
+                  ? "Sketch your number-free Macro Overview + how you will group figures across Body 1 & Body 2 before writing."
+                  : "Lock in a clear Thesis position + two distinct, extended Body Paragraph claims before writing."}
+              </p>
 
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1">
+                  {taskType === "task1"
+                    ? "Macro Overview (2–3 overarching trends, NO raw numbers)"
+                    : "Thesis & Clear Position"}
+                </label>
+                <textarea
+                  id="outline-thesis-input"
+                  rows={2}
+                  value={outline.thesisOrOverview}
+                  maxLength={TEXT_LIMITS.outlineField}
+                  onChange={(e) =>
+                    setOutline({ ...outline, thesisOrOverview: e.target.value })
+                  }
+                  placeholder={
+                    taskType === "task1"
+                      ? "Overall, coal generation declined precipitously while renewables surged to become the dominant power source..."
+                      : "While applied research delivers short-term utility, restricting theoretical grants would cripple foundational breakthroughs..."
+                  }
+                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-xs sm:text-sm text-ink"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1">
-                    {taskType === "task1"
-                      ? "Macro Overview (2–3 overarching trends, NO raw numbers)"
-                      : "Thesis & Clear Position"}
+                    Body 1 Grouping / Claim
                   </label>
                   <textarea
-                    id="outline-thesis-input"
+                    id="outline-body1-input"
                     rows={2}
-                    value={outline.thesisOrOverview}
+                    value={outline.body1Plan}
                     maxLength={TEXT_LIMITS.outlineField}
                     onChange={(e) =>
-                      setOutline({ ...outline, thesisOrOverview: e.target.value })
+                      setOutline({ ...outline, body1Plan: e.target.value })
                     }
                     placeholder={
                       taskType === "task1"
-                        ? "Overall, coal generation declined precipitously while renewables surged to become the dominant power source..."
-                        : "While applied research delivers short-term utility, restricting theoretical grants would cripple foundational breakthroughs..."
+                        ? "Fossil fuels: Coal 65%->0% vs Gas peaking in 2010..."
+                        : "Core claim + causal mechanism + concrete example..."
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-xs sm:text-sm text-ink"
+                    className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-xs text-ink"
                   />
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1">
-                      Body 1 Grouping / Claim
-                    </label>
-                    <textarea
-                      id="outline-body1-input"
-                      rows={2}
-                      value={outline.body1Plan}
-                      maxLength={TEXT_LIMITS.outlineField}
-                      onChange={(e) =>
-                        setOutline({ ...outline, body1Plan: e.target.value })
-                      }
-                      placeholder={
-                        taskType === "task1"
-                          ? "Fossil fuels: Coal 65%->0% vs Gas peaking in 2010..."
-                          : "Core claim + causal mechanism + concrete example..."
-                      }
-                      className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-xs text-ink"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1">
-                      Body 2 Grouping / Claim
-                    </label>
-                    <textarea
-                      id="outline-body2-input"
-                      rows={2}
-                      value={outline.body2Plan}
-                      maxLength={TEXT_LIMITS.outlineField}
-                      onChange={(e) =>
-                        setOutline({ ...outline, body2Plan: e.target.value })
-                      }
-                      placeholder={
-                        taskType === "task1"
-                          ? "Low-carbon: Renewables overtake Gas in 2020 (51%) vs steady Nuclear..."
-                          : "Second distinct claim / counter-perspective + example..."
-                      }
-                      className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-xs text-ink"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1">
+                    Body 2 Grouping / Claim
+                  </label>
+                  <textarea
+                    id="outline-body2-input"
+                    rows={2}
+                    value={outline.body2Plan}
+                    maxLength={TEXT_LIMITS.outlineField}
+                    onChange={(e) =>
+                      setOutline({ ...outline, body2Plan: e.target.value })
+                    }
+                    placeholder={
+                      taskType === "task1"
+                        ? "Low-carbon: Renewables overtake Gas in 2020 (51%) vs steady Nuclear..."
+                        : "Second distinct claim / counter-perspective + example..."
+                    }
+                    className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-xs text-ink"
+                  />
                 </div>
-
-                <button
-                  id="validate-outline-btn"
-                  type="button"
-                  disabled={checkingOutline || !outline.thesisOrOverview.trim()}
-                  onClick={handleValidateOutline}
-                  className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-subtle hover:bg-line text-ink text-xs font-semibold transition cursor-pointer disabled:opacity-50"
-                >
-                  {checkingOutline ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-accent" />
-                  )}
-                  <span>
-                    {checkingOutline ? "Validating Plan..." : "Validate Outline"}
-                  </span>
-                </button>
-
-                {outlineFeedback && (
-                  <div className="mt-3 p-3.5 rounded-xl bg-canvas border border-line-strong space-y-2.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`px-2 py-0.5 rounded font-mono font-semibold uppercase text-xs ${
-                          outlineFeedback.readiness === "strong"
-                            ? "bg-accent-soft text-accent"
-                            : "bg-warm-soft text-warm"
-                        }`}
-                      >
-                        {outlineFeedback.readiness.replace("_", " ")}
-                      </span>
-                      <span className="font-mono font-semibold text-ink">
-                        Plan Ceiling: ~Band{" "}
-                        {outlineFeedback.estimatedTaskBandCeiling.toFixed(1)}
-                      </span>
-                    </div>
-
-                    {outlineIsStale && (
-                      <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-warm-soft text-xs text-ink">
-                        <span className="flex items-center gap-1.5">
-                          <AlertTriangle className="w-3.5 h-3.5 text-warm shrink-0" />
-                          Outline changed since this check.
-                        </span>
-                        <button
-                          type="button"
-                          disabled={checkingOutline || !outline.thesisOrOverview.trim()}
-                          onClick={handleValidateOutline}
-                          className="font-semibold text-accent hover:underline cursor-pointer disabled:opacity-50"
-                        >
-                          Re-validate
-                        </button>
-                      </div>
-                    )}
-
-                    <p className="text-ink font-medium">{outlineFeedback.verdictSummary}</p>
-                    <p className="text-ink-secondary">
-                      <strong>Overview/Thesis:</strong>{" "}
-                      {outlineFeedback.overviewOrThesisCheck}
-                    </p>
-                    <p className="text-ink-secondary">
-                      <strong>Paragraphing:</strong> {outlineFeedback.bodyGroupingCheck}
-                    </p>
-
-                    {outlineFeedback.actionableTweaks?.length > 0 && (
-                      <div className="pt-2 border-t border-line space-y-1.5">
-                        <p className="text-xs font-mono uppercase text-ink-muted">
-                          Fix Before You Write ({doneTweaks.size}/
-                          {outlineFeedback.actionableTweaks.length})
-                        </p>
-                        <ol className="space-y-1">
-                          {outlineFeedback.actionableTweaks.map((tweak, idx) => {
-                            const done = doneTweaks.has(idx);
-                            return (
-                              <li key={idx}>
-                                <label className="flex items-start gap-2 cursor-pointer">
-                                  <input
-                                    type="checkbox"
-                                    checked={done}
-                                    onChange={() => toggleInSet(setDoneTweaks, idx)}
-                                    className="mt-0.5"
-                                  />
-                                  <span
-                                    className={
-                                      done ? "text-ink-muted line-through" : "text-ink"
-                                    }
-                                  >
-                                    {idx + 1}. {tweak}
-                                  </span>
-                                </label>
-                              </li>
-                            );
-                          })}
-                        </ol>
-                      </div>
-                    )}
-
-                    {outlineFeedback.suggestedAcademicCollocations?.length > 0 && (
-                      <div className="pt-2 border-t border-line space-y-1.5">
-                        <p className="text-xs font-mono uppercase text-ink-muted">
-                          High-Register Collocations for This Topic
-                        </p>
-                        {outlineFeedback.suggestedAcademicCollocations.map((c, idx) => (
-                          <div
-                            key={idx}
-                            className="p-2 rounded-lg bg-subtle/70 flex items-start justify-between gap-2"
-                          >
-                            <div>
-                              <span className="font-semibold text-ink">
-                                &ldquo;{c.phrase}&rdquo;
-                              </span>
-                              <p className="text-xs text-ink-secondary">
-                                {c.usageNote}
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-0.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => copyText(`col-${idx}`, c.phrase)}
-                                title="Copy phrase"
-                                aria-label="Copy phrase"
-                                className="p-1.5 rounded hover:bg-surface text-ink-secondary cursor-pointer"
-                              >
-                                {copiedKey === `col-${idx}` ? (
-                                  <Check className="w-3.5 h-3.5 text-accent" />
-                                ) : (
-                                  <Copy className="w-3.5 h-3.5" />
-                                )}
-                              </button>
-                              {renderVaultButton(`col-${c.phrase}`, {
-                                itemType: "collocation",
-                                criterion: "LR",
-                                originalText: c.phrase,
-                                upgradedText: c.phrase,
-                                explanation: c.usageNote,
-                              })}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
-            )}
+
+              <button
+                id="validate-outline-btn"
+                type="button"
+                disabled={checkingOutline || !outline.thesisOrOverview.trim()}
+                onClick={handleValidateOutline}
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-subtle hover:bg-line text-ink text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+              >
+                {checkingOutline ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-accent" />
+                )}
+                <span>
+                  {checkingOutline ? "Validating Plan..." : "Validate Outline"}
+                </span>
+              </button>
+
+              {outlineFeedback && (
+                <div className="mt-3 p-3.5 rounded-xl bg-canvas border border-line-strong space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`px-2 py-0.5 rounded font-mono font-semibold uppercase text-xs ${
+                        outlineFeedback.readiness === "strong"
+                          ? "bg-accent-soft text-accent"
+                          : "bg-warm-soft text-warm"
+                      }`}
+                    >
+                      {outlineFeedback.readiness.replace("_", " ")}
+                    </span>
+                    <span className="font-mono font-semibold text-ink">
+                      Plan Ceiling: ~Band{" "}
+                      {outlineFeedback.estimatedTaskBandCeiling.toFixed(1)}
+                    </span>
+                  </div>
+
+                  {outlineIsStale && (
+                    <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-warm-soft text-xs text-ink">
+                      <span className="flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 text-warm shrink-0" />
+                        Outline changed since this check.
+                      </span>
+                      <button
+                        type="button"
+                        disabled={checkingOutline || !outline.thesisOrOverview.trim()}
+                        onClick={handleValidateOutline}
+                        className="font-semibold text-accent hover:underline cursor-pointer disabled:opacity-50"
+                      >
+                        Re-validate
+                      </button>
+                    </div>
+                  )}
+
+                  <p className="text-ink font-medium">{outlineFeedback.verdictSummary}</p>
+                  <p className="text-ink-secondary">
+                    <strong>Overview/Thesis:</strong>{" "}
+                    {outlineFeedback.overviewOrThesisCheck}
+                  </p>
+                  <p className="text-ink-secondary">
+                    <strong>Paragraphing:</strong> {outlineFeedback.bodyGroupingCheck}
+                  </p>
+
+                  {outlineFeedback.actionableTweaks?.length > 0 && (
+                    <div className="pt-2 border-t border-line space-y-1.5">
+                      <p className="text-xs font-mono uppercase text-ink-muted">
+                        Fix Before You Write ({doneTweaks.size}/
+                        {outlineFeedback.actionableTweaks.length})
+                      </p>
+                      <ol className="space-y-1">
+                        {outlineFeedback.actionableTweaks.map((tweak, idx) => {
+                          const done = doneTweaks.has(idx);
+                          return (
+                            <li key={idx}>
+                              <label className="flex items-start gap-2 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={done}
+                                  onChange={() => toggleInSet(setDoneTweaks, idx)}
+                                  className="mt-0.5"
+                                />
+                                <span
+                                  className={
+                                    done ? "text-ink-muted line-through" : "text-ink"
+                                  }
+                                >
+                                  {idx + 1}. {tweak}
+                                </span>
+                              </label>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </div>
+                  )}
+
+                  {outlineFeedback.suggestedAcademicCollocations?.length > 0 && (
+                    <div className="pt-2 border-t border-line space-y-1.5">
+                      <p className="text-xs font-mono uppercase text-ink-muted">
+                        High-Register Collocations for This Topic
+                      </p>
+                      {outlineFeedback.suggestedAcademicCollocations.map((c, idx) => (
+                        <div
+                          key={idx}
+                          className="p-2 rounded-lg bg-subtle/70 flex items-start justify-between gap-2"
+                        >
+                          <div>
+                            <span className="font-semibold text-ink">
+                              &ldquo;{c.phrase}&rdquo;
+                            </span>
+                            <p className="text-xs text-ink-secondary">
+                              {c.usageNote}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => copyText(`col-${idx}`, c.phrase)}
+                              title="Copy phrase"
+                              aria-label="Copy phrase"
+                              className="p-1.5 rounded hover:bg-surface text-ink-secondary cursor-pointer"
+                            >
+                              {copiedKey === `col-${idx}` ? (
+                                <Check className="w-3.5 h-3.5 text-accent" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                            {renderVaultButton(`col-${c.phrase}`, {
+                              itemType: "collocation",
+                              criterion: "LR",
+                              originalText: c.phrase,
+                              upgradedText: c.phrase,
+                              explanation: c.usageNote,
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </section>
 
           {/* Suggested Reusable Keywords */}
@@ -1074,10 +1095,10 @@ export function CoachWorkspace({
             return (
               <section
                 id="coach-suggested-keywords"
-                className="editorial-surface rounded-2xl p-5 space-y-3"
+                className="editorial-surface rounded-2xl p-5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                     <Tags className="w-4 h-4 text-accent" />
                     <h2 className="font-serif text-base font-semibold text-ink">
                       Suggested Keywords
@@ -1086,62 +1107,62 @@ export function CoachWorkspace({
                       {usedCount}/{allKeywords.length} used
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setKeywordsOpen((o) => !o)}
-                    aria-expanded={keywordsOpen}
-                    className="text-xs font-medium text-accent hover:underline cursor-pointer"
-                  >
-                    {keywordsOpen ? "Collapse" : "Expand"}
-                  </button>
+                  <CardToggle
+                    open={keywordsCard.open}
+                    onToggle={keywordsCard.toggle}
+                    controls={keywordsCard.bodyId}
+                    label="Suggested Keywords"
+                  />
                 </div>
 
-                {keywordsOpen && (
-                  <div className="space-y-3">
-                    <p className="text-xs text-ink-secondary leading-relaxed">
-                      Reusable academic terms for{" "}
-                      <span className="font-medium text-ink">
-                        {prompt.category.replace("_", " ")}
-                      </span>{" "}
-                      tasks. Click any chip to insert at your cursor.
-                    </p>
+                <div
+                  id={keywordsCard.bodyId}
+                  hidden={!keywordsCard.open}
+                  className="mt-3 space-y-3"
+                >
+                  <p className="text-xs text-ink-secondary leading-relaxed">
+                    Reusable academic terms for{" "}
+                    <span className="font-medium text-ink">
+                      {prompt.category.replace("_", " ")}
+                    </span>{" "}
+                    tasks. Click any chip to insert at your cursor.
+                  </p>
 
-                    <div className="space-y-2.5">
-                      {keywordGroups.map((group) => (
-                        <div key={group.label} className="space-y-1.5">
-                          <p className="text-xs font-mono font-semibold uppercase tracking-wider text-ink-muted">
-                            {group.label}
-                          </p>
-                          <div className="flex flex-wrap gap-1.5">
-                            {group.keywords.map((kw) => {
-                              const used = isKeywordUsedInText(essayText, kw);
-                              return (
-                                <button
-                                  key={kw}
-                                  type="button"
-                                  onClick={() => insertKeywordAtCursor(kw)}
-                                  title={
-                                    used
-                                      ? `"${kw}" is already in your draft — click to insert again`
-                                      : `Insert "${kw}" at cursor`
-                                  }
-                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer ${
-                                    used
-                                      ? "bg-accent-soft text-accent border-accent/30"
-                                      : "bg-canvas hover:bg-subtle text-ink border-line-strong"
-                                  }`}
-                                >
-                                  {used && <Check className="w-3 h-3 shrink-0" />}
-                                  <span>{kw}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
+                  <div className="space-y-2.5">
+                    {keywordGroups.map((group) => (
+                      <div key={group.label} className="space-y-1.5">
+                        <p className="text-xs font-mono font-semibold uppercase tracking-wider text-ink-muted">
+                          {group.label}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {group.keywords.map((kw) => {
+                            const used = isKeywordUsedInText(essayText, kw);
+                            return (
+                              <button
+                                key={kw}
+                                type="button"
+                                onClick={() => insertKeywordAtCursor(kw)}
+                                title={
+                                  used
+                                    ? `"${kw}" is already in your draft — click to insert again`
+                                    : `Insert "${kw}" at cursor`
+                                }
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer ${
+                                  used
+                                    ? "bg-accent-soft text-accent border-accent/30"
+                                    : "bg-canvas hover:bg-subtle text-ink border-line-strong"
+                                }`}
+                              >
+                                {used && <Check className="w-3 h-3 shrink-0" />}
+                                <span>{kw}</span>
+                              </button>
+                            );
+                          })}
                         </div>
-                      ))}
-                    </div>
+                      </div>
+                    ))}
                   </div>
-                )}
+                </div>
               </section>
             );
           })()}
@@ -1149,9 +1170,16 @@ export function CoachWorkspace({
 
         {/* Right Column: Distraction-Free Writing Sheet + Surgical On-Demand Toolkit */}
         <div className="lg:col-span-7 space-y-4">
-          <section className="editorial-surface rounded-2xl p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
-              <div className="flex items-center gap-3">
+          <section className="editorial-surface rounded-2xl p-5 sm:p-6">
+            <div
+              className={`flex items-center justify-between gap-2 ${
+                essayCard.open ? "pb-3 border-b border-line" : ""
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+                <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">
+                  Your Essay
+                </h2>
                 <span className="text-xs font-mono tabular-nums font-semibold text-ink">
                   {wordCount} / {minWords}+ words
                 </span>
@@ -1171,146 +1199,159 @@ export function CoachWorkspace({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setSerifEditor((s) => !s)}
-                className="text-xs font-mono text-ink-muted hover:text-ink cursor-pointer"
-              >
-                Font: {serifEditor ? "Serif" : "Sans"}
-              </button>
-            </div>
-
-            <textarea
-              id="coach-essay-textarea"
-              ref={editorRef}
-              value={essayText}
-              maxLength={TEXT_LIMITS.essay}
-              onChange={(e) => setEssayText(e.target.value)}
-              onSelect={captureSelection}
-              onKeyUp={captureSelection}
-              onMouseUp={captureSelection}
-              rows={17}
-              placeholder={
-                taskType === "task1"
-                  ? "Begin with a concise 1-sentence paraphrase of the chart, followed immediately by your 2-sentence Overview ('Overall, ...')..."
-                  : "Introduce the topic and state your clear position, then develop two well-supported body paragraphs..."
-              }
-              className={`w-full bg-transparent text-ink placeholder:text-ink-muted/60 focus:outline-none resize-y min-h-[380px] ${
-                serifEditor
-                  ? "editorial-prose"
-                  : "font-sans text-base leading-relaxed"
-              }`}
-            />
-
-            {/* On-Demand Surgical Toolkit Bar (No Ghost Autocomplete) */}
-            <div className="pt-3 border-t border-line space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-mono uppercase tracking-wider text-ink-muted">
-                  Coach tools{" "}
-                  <span className="normal-case tracking-normal font-normal">
-                    {selectedSnippet
-                      ? `· checks “${selectedSnippet.slice(0, 28)}${
-                          selectedSnippet.length > 28 ? "…" : ""
-                        }”`
-                      : "· checks the paragraph your cursor is in"}
-                  </span>
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  id="toolkit-collocations-btn"
-                  type="button"
-                  disabled={Boolean(toolkitLoading)}
-                  onClick={() => handleRunToolkit("collocations")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-xs font-medium text-ink transition cursor-pointer"
-                >
-                  {toolkitLoading === "collocations" ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="w-3.5 h-3.5 text-accent" />
-                  )}
-                  <span>Academic Collocations &amp; Hedging</span>
-                </button>
-
-                <button
-                  id="toolkit-l1-btn"
-                  type="button"
-                  disabled={Boolean(toolkitLoading)}
-                  onClick={() => handleRunToolkit("l1_check")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-xs font-medium text-ink transition cursor-pointer"
-                >
-                  {toolkitLoading === "l1_check" ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Languages className="w-3.5 h-3.5 text-warm" />
-                  )}
-                  <span>L1 False-Cognate &amp; Clause Scan</span>
-                </button>
-
-                <button
-                  id="toolkit-paragraph-btn"
-                  type="button"
-                  disabled={Boolean(toolkitLoading)}
-                  onClick={() => handleRunToolkit("paragraph_check")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-xs font-medium text-ink transition cursor-pointer"
-                >
-                  {toolkitLoading === "paragraph_check" ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <AlignLeft className="w-3.5 h-3.5 text-ink-secondary" />
-                  )}
-                  <span>Check Current Paragraph</span>
-                </button>
-              </div>
-
-              {toolkitResult && (
-                <div className="p-4 rounded-xl bg-canvas border border-line-strong space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-sm text-ink">
-                      {toolkitResult.headline}
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => setToolkitResult(null)}
-                      className="text-ink-muted hover:text-ink cursor-pointer"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                  {renderToolkitEntry(toolkitResult, toolkitHistory.length - 1, false)}
-                </div>
-              )}
-
-              {earlierChecks.length > 0 && (
-                <div className="rounded-xl border border-line">
+              <div className="flex items-center gap-3 shrink-0">
+                {essayCard.open && (
                   <button
                     type="button"
-                    onClick={() => setShowEarlierChecks((v) => !v)}
-                    aria-expanded={showEarlierChecks}
-                    className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-ink-secondary hover:text-ink cursor-pointer"
+                    onClick={() => setSerifEditor((s) => !s)}
+                    className="text-xs font-mono text-ink-muted hover:text-ink cursor-pointer"
                   >
-                    <span className="flex items-center gap-1.5">
-                      <History className="w-3.5 h-3.5" />
-                      Earlier checks ({earlierChecks.length})
-                    </span>
-                    <span>{showEarlierChecks ? "Hide" : "Show"}</span>
+                    Font: {serifEditor ? "Serif" : "Sans"}
                   </button>
-                  {showEarlierChecks && (
-                    <div className="px-3 pb-3 space-y-4 text-xs">
-                      {earlierChecks
-                        .map((entry, idx) => ({ entry, idx }))
-                        .reverse()
-                        .map(({ entry, idx }) => (
-                          <div key={idx} className="pt-3 border-t border-line space-y-2">
-                            <h4 className="font-semibold text-ink">{entry.headline}</h4>
-                            {renderToolkitEntry(entry, idx, true)}
-                          </div>
-                        ))}
-                    </div>
-                  )}
+                )}
+                <CardToggle
+                  open={essayCard.open}
+                  onToggle={essayCard.toggle}
+                  controls={essayCard.bodyId}
+                  label="Your Essay"
+                />
+              </div>
+            </div>
+
+            <div id={essayCard.bodyId} hidden={!essayCard.open} className="mt-4 space-y-4">
+
+              <textarea
+                id="coach-essay-textarea"
+                ref={editorRef}
+                value={essayText}
+                maxLength={TEXT_LIMITS.essay}
+                onChange={(e) => setEssayText(e.target.value)}
+                onSelect={captureSelection}
+                onKeyUp={captureSelection}
+                onMouseUp={captureSelection}
+                rows={17}
+                placeholder={
+                  taskType === "task1"
+                    ? "Begin with a concise 1-sentence paraphrase of the chart, followed immediately by your 2-sentence Overview ('Overall, ...')..."
+                    : "Introduce the topic and state your clear position, then develop two well-supported body paragraphs..."
+                }
+                className={`w-full bg-transparent text-ink placeholder:text-ink-muted/60 focus:outline-none resize-y min-h-[380px] ${
+                  serifEditor
+                    ? "editorial-prose"
+                    : "font-sans text-base leading-relaxed"
+                }`}
+              />
+
+              {/* On-Demand Surgical Toolkit Bar (No Ghost Autocomplete) */}
+              <div className="pt-3 border-t border-line space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-mono uppercase tracking-wider text-ink-muted">
+                    Coach tools{" "}
+                    <span className="normal-case tracking-normal font-normal">
+                      {selectedSnippet
+                        ? `· checks “${selectedSnippet.slice(0, 28)}${
+                            selectedSnippet.length > 28 ? "…" : ""
+                          }”`
+                        : "· checks the paragraph your cursor is in"}
+                    </span>
+                  </span>
                 </div>
-              )}
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    id="toolkit-collocations-btn"
+                    type="button"
+                    disabled={Boolean(toolkitLoading)}
+                    onClick={() => handleRunToolkit("collocations")}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-xs font-medium text-ink transition cursor-pointer"
+                  >
+                    {toolkitLoading === "collocations" ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5 text-accent" />
+                    )}
+                    <span>Academic Collocations &amp; Hedging</span>
+                  </button>
+
+                  <button
+                    id="toolkit-l1-btn"
+                    type="button"
+                    disabled={Boolean(toolkitLoading)}
+                    onClick={() => handleRunToolkit("l1_check")}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-xs font-medium text-ink transition cursor-pointer"
+                  >
+                    {toolkitLoading === "l1_check" ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Languages className="w-3.5 h-3.5 text-warm" />
+                    )}
+                    <span>L1 False-Cognate &amp; Clause Scan</span>
+                  </button>
+
+                  <button
+                    id="toolkit-paragraph-btn"
+                    type="button"
+                    disabled={Boolean(toolkitLoading)}
+                    onClick={() => handleRunToolkit("paragraph_check")}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-xs font-medium text-ink transition cursor-pointer"
+                  >
+                    {toolkitLoading === "paragraph_check" ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <AlignLeft className="w-3.5 h-3.5 text-ink-secondary" />
+                    )}
+                    <span>Check Current Paragraph</span>
+                  </button>
+                </div>
+
+                {toolkitResult && (
+                  <div className="p-4 rounded-xl bg-canvas border border-line-strong space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold text-sm text-ink">
+                        {toolkitResult.headline}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setToolkitResult(null)}
+                        className="text-ink-muted hover:text-ink cursor-pointer"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                    {renderToolkitEntry(toolkitResult, toolkitHistory.length - 1, false)}
+                  </div>
+                )}
+
+                {earlierChecks.length > 0 && (
+                  <div className="rounded-xl border border-line">
+                    <button
+                      type="button"
+                      onClick={() => setShowEarlierChecks((v) => !v)}
+                      aria-expanded={showEarlierChecks}
+                      className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-ink-secondary hover:text-ink cursor-pointer"
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <History className="w-3.5 h-3.5" />
+                        Earlier checks ({earlierChecks.length})
+                      </span>
+                      <span>{showEarlierChecks ? "Hide" : "Show"}</span>
+                    </button>
+                    {showEarlierChecks && (
+                      <div className="px-3 pb-3 space-y-4 text-xs">
+                        {earlierChecks
+                          .map((entry, idx) => ({ entry, idx }))
+                          .reverse()
+                          .map(({ entry, idx }) => (
+                            <div key={idx} className="pt-3 border-t border-line space-y-2">
+                              <h4 className="font-semibold text-ink">{entry.headline}</h4>
+                              {renderToolkitEntry(entry, idx, true)}
+                            </div>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </section>
         </div>
