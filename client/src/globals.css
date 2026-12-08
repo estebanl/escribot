@@ -383,3 +383,16 @@ button.bg-accent:disabled {
   letter-spacing: 0.06em;
   font-weight: 600;
 }
+
+/* Drills: the focused drill view slides in, so starting a drill reads as a change of place */
+@keyframes drill-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drill-enter {
+    animation: drill-enter 220ms ease-out;
+  }
+}

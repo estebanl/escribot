@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowLeft,
   Clock,
   Lightbulb,
   Loader2,
@@ -9,6 +10,7 @@ import {
   Sparkles,
   CheckCircle2,
   Target,
+  TimerOff,
 } from "lucide-react";
 import { TaskVisualRenderer } from "./TaskVisualRenderer";
 import { countEssayWords } from "@/lib/ielts-utils";
@@ -116,11 +118,15 @@ export function DrillsClient({
   const [challenge, setChallenge] = useState<MicroDrillChallenge | null>(null);
   const [response, setResponse] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [totalSeconds, setTotalSeconds] = useState(300);
+  // true while the focused drill view is shown instead of the drill cards.
+  const [focused, setFocused] = useState(false);
   const [showHints, setShowHints] = useState(false);
   const [scoring, setScoring] = useState(false);
   const [scoreResult, setScoreResult] = useState<MicroDrillScore | null>(null);
   const [error, setError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const drillHeadingRef = useRef<HTMLHeadingElement>(null);
   // Bumped on every new request and on level change, so stale responses are ignored.
   const requestSeq = useRef(0);
 
@@ -145,6 +151,23 @@ export function DrillsClient({
     setScoreResult(null);
     setResponse("");
     setError(null);
+    setFocused(false);
+  }
+
+  function backToDrills() {
+    // A drill still loading is abandoned; one in progress is kept so it can be resumed.
+    if (loadingChallenge) {
+      requestSeq.current += 1;
+      setLoadingChallenge(false);
+    }
+    setError(null);
+    setFocused(false);
+    window.scrollTo(0, 0);
+  }
+
+  function resumeDrill() {
+    setFocused(true);
+    window.scrollTo(0, 0);
   }
 
   function insertAtCursor(text: string) {
@@ -175,9 +198,17 @@ export function DrillsClient({
 
   async function launchDrill(type: DrillType) {
     const seq = ++requestSeq.current;
+    const card = DRILL_CARDS.find((c) => c.type === type);
     setSelectedType(type);
     setLoadingChallenge(true);
+    setChallenge(null);
     setScoreResult(null);
+    setSecondsLeft(0);
+    setTotalSeconds(card && card.duration.startsWith("4") && level !== "beginner" ? 240 : 300);
+    setFocused(true);
+    // The drill view replaces the cards: start at its top and move focus there.
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => drillHeadingRef.current?.focus({ preventScroll: true }));
     setResponse("");
     setShowHints(level === "beginner");
     setError(null);
@@ -194,7 +225,9 @@ export function DrillsClient({
       } else {
         setDrillId(data.drillId);
         setChallenge(data.challenge);
-        setSecondsLeft(data.challenge.timeLimitSeconds || 300);
+        const limit = data.challenge.timeLimitSeconds || 300;
+        setTotalSeconds(limit);
+        setSecondsLeft(limit);
       }
     } catch {
       if (seq !== requestSeq.current) return;
@@ -236,11 +269,138 @@ export function DrillsClient({
     }
   }
 
-  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const ss = String(secondsLeft % 60).padStart(2, "0");
+  const activeCard = DRILL_CARDS.find((c) => c.type === selectedType) ?? DRILL_CARDS[0];
+  const activeTitle = isBeginner ? activeCard.beginnerTitle : activeCard.title;
+  const shownSeconds = challenge && !loadingChallenge ? secondsLeft : totalSeconds;
+  const mm = String(Math.floor(shownSeconds / 60)).padStart(2, "0");
+  const ss = String(shownSeconds % 60).padStart(2, "0");
+  const inProgress = Boolean(challenge) && !scoreResult;
+  const timeUp = inProgress && !loadingChallenge && secondsLeft === 0;
+  const lowTime = inProgress && !loadingChallenge && secondsLeft > 0 && secondsLeft <= 45;
+  const live = inProgress && !loadingChallenge && secondsLeft > 0;
+  const progress = loadingChallenge || !challenge ? 1 : secondsLeft / Math.max(totalSeconds, 1);
+
+  const status: "loading" | "failed" | "live" | "timeup" | "done" = loadingChallenge
+    ? "loading"
+    : !challenge
+    ? "failed"
+    : scoreResult
+    ? "done"
+    : timeUp
+    ? "timeup"
+    : "live";
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-7 space-y-7">
+      {/* Polite live region, so a screen reader hears the drill start and finish. */}
+      <p className="sr-only" aria-live="polite">
+        {focused
+          ? status === "loading"
+            ? `Preparing ${activeTitle}.`
+            : status === "live"
+            ? `${activeTitle} started. ${Math.round(totalSeconds / 60)} minutes on the clock.`
+            : status === "timeup"
+            ? "Time is up."
+            : ""
+          : ""}
+      </p>
+
+      {focused ? (
+        /* Focused drill bar: stays under the app header while the student writes. */
+        <div className="sticky top-[65px] z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 -mt-7 pt-3 bg-canvas/90 backdrop-blur-md">
+          <div
+            className={`drill-enter rounded-2xl overflow-hidden bg-surface border-2 shadow-[var(--shadow-float)] transition-colors ${
+              lowTime || timeUp ? "border-warm" : live ? "border-accent" : "border-line"
+            }`}
+          >
+            <div className="flex items-center gap-2 sm:gap-4 p-2.5 sm:p-4">
+              <button
+                id="drill-back-btn"
+                type="button"
+                onClick={backToDrills}
+                className="shrink-0 inline-flex items-center gap-1.5 p-2 sm:px-3 rounded-xl border border-line hover:bg-subtle text-ink-secondary hover:text-ink text-xs font-semibold cursor-pointer transition"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span className="hidden sm:inline">All drills</span>
+              </button>
+
+              <div className="min-w-0 flex-1">
+                <p
+                  id="drill-status"
+                  className={`flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-semibold ${
+                    lowTime || timeUp ? "text-warm" : status === "failed" ? "text-red-600" : "text-accent"
+                  }`}
+                >
+                  {status === "loading" && (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Preparing your drill</span>
+                    </>
+                  )}
+                  {status === "live" && (
+                    <>
+                      <span className="relative flex w-2 h-2">
+                        <span className="absolute inline-flex w-full h-full rounded-full bg-current opacity-60 motion-safe:animate-ping" />
+                        <span className="relative inline-flex w-2 h-2 rounded-full bg-current" />
+                      </span>
+                      <span>{lowTime ? "Almost done" : "Drill running"}</span>
+                    </>
+                  )}
+                  {status === "timeup" && (
+                    <>
+                      <TimerOff className="w-3.5 h-3.5" />
+                      <span>Time&apos;s up</span>
+                    </>
+                  )}
+                  {status === "done" && (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Checked</span>
+                    </>
+                  )}
+                  {status === "failed" && <span>Couldn&apos;t start</span>}
+                  <span className="hidden sm:inline text-ink-muted font-normal normal-case tracking-normal">
+                    · {activeCard.badge}
+                  </span>
+                </p>
+                <h1
+                  ref={drillHeadingRef}
+                  tabIndex={-1}
+                  className="font-serif text-sm sm:text-lg font-semibold text-ink truncate focus:outline-none"
+                >
+                  {activeTitle}
+                </h1>
+              </div>
+
+              <div
+                role="timer"
+                aria-label={`${mm} minutes ${ss} seconds left`}
+                className={`shrink-0 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-mono font-bold tabular-nums transition-colors ${
+                  lowTime || timeUp
+                    ? "bg-warm text-surface"
+                    : live
+                    ? "bg-accent text-accent-fg"
+                    : "bg-subtle text-ink-muted"
+                }`}
+              >
+                <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
+                <span className="text-xl sm:text-2xl leading-none">
+                  {mm}:{ss}
+                </span>
+              </div>
+            </div>
+            <div className="h-1.5 bg-subtle" aria-hidden="true">
+              <div
+                className={`h-full motion-safe:transition-[width] motion-safe:duration-1000 ease-linear ${
+                  lowTime || timeUp ? "bg-warm" : live ? "bg-accent" : "bg-line-strong"
+                } ${status === "loading" ? "motion-safe:animate-pulse" : ""}`}
+                style={{ width: `${progress * 100}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
       <header className="space-y-2 pb-5 border-b border-line">
         <span className="text-xs font-mono uppercase tracking-wider text-accent font-semibold">
           High-Frequency Skill Conditioning
@@ -288,16 +448,39 @@ export function DrillsClient({
         </div>
       </header>
 
-      {/* Drill Selector Cards */}
+
+      {inProgress && (
+        <div className="drill-enter flex flex-wrap items-center gap-3 p-3.5 sm:px-5 rounded-2xl border-2 border-accent bg-accent-soft">
+          <span className="relative flex w-2.5 h-2.5 text-accent">
+            <span className="absolute inline-flex w-full h-full rounded-full bg-current opacity-60 motion-safe:animate-ping" />
+            <span className="relative inline-flex w-2.5 h-2.5 rounded-full bg-current" />
+          </span>
+          <p className="flex-1 min-w-0 text-sm text-ink">
+            <span className="font-semibold">Drill in progress:</span> {activeTitle}
+            <span className="font-mono tabular-nums text-ink-secondary"> · {mm}:{ss} left</span>
+          </p>
+          <button
+            id="drill-resume-btn"
+            type="button"
+            onClick={resumeDrill}
+            className="inline-flex items-center gap-2 py-2 px-4 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold cursor-pointer transition"
+          >
+            <Play className="w-3.5 h-3.5" />
+            <span>Resume</span>
+          </button>
+        </div>
+      )}
+
+      {/* Drill Selector Cards: the whole card starts the drill. */}
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {DRILL_CARDS.map((card) => {
           const isRec = card.type === recommendedDrill;
-          const isSelected = card.type === selectedType && Boolean(challenge);
+          const isActive = card.type === selectedType && inProgress;
           return (
             <div
               key={card.type}
-              className={`editorial-surface rounded-2xl p-5 flex flex-col justify-between gap-4 transition ${
-                isSelected ? "ring-2 ring-accent" : ""
+              className={`group relative editorial-surface rounded-2xl p-5 flex flex-col justify-between gap-4 transition duration-150 hover:border-accent motion-safe:hover:-translate-y-0.5 has-[button:active]:scale-[0.98] has-[button:active]:bg-accent-soft has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-accent ${
+                isActive ? "outline-2 outline-accent" : ""
               }`}
             >
               <div className="space-y-2">
@@ -305,10 +488,17 @@ export function DrillsClient({
                   <span className="px-2 py-0.5 rounded bg-subtle text-ink-secondary text-xs font-mono font-semibold">
                     {card.badge} · {isBeginner ? "5 min" : card.duration}
                   </span>
-                  {isRec && !isBeginner && (
-                    <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-accent-soft text-accent font-semibold">
-                      Recommended Focus
+                  {isActive ? (
+                    <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-accent text-accent-fg font-semibold">
+                      In progress
                     </span>
+                  ) : (
+                    isRec &&
+                    !isBeginner && (
+                      <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-accent-soft text-accent font-semibold">
+                        Recommended Focus
+                      </span>
+                    )
                   )}
                 </div>
                 <h2 className="font-serif text-lg font-semibold text-ink">
@@ -322,33 +512,63 @@ export function DrillsClient({
               <button
                 id={`start-drill-${card.type}`}
                 type="button"
-                disabled={loadingChallenge}
-                onClick={() => launchDrill(card.type)}
-                className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                onClick={() => (isActive ? resumeDrill() : launchDrill(card.type))}
+                className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-accent group-hover:bg-accent-hover text-accent-fg text-xs font-semibold transition cursor-pointer focus-visible:outline-none after:absolute after:inset-0 after:rounded-2xl after:content-['']"
               >
-                {loadingChallenge && selectedType === card.type ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Play className="w-3.5 h-3.5" />
-                )}
-                <span>Start {isBeginner ? "5 min" : card.duration} Sprint</span>
+                <Play className="w-3.5 h-3.5" />
+                <span>
+                  {isActive ? "Resume Sprint" : `Start ${isBeginner ? "5 min" : card.duration} Sprint`}
+                </span>
               </button>
             </div>
           );
         })}
       </section>
+        </>
+      )}
 
       {error && (
-        <div className="p-3.5 rounded-xl border border-red-400 bg-red-500/10 text-xs text-red-600">
-          {error}
+        <div className="p-3.5 rounded-xl border border-red-400 bg-red-500/10 text-xs text-red-600 flex flex-wrap items-center justify-between gap-3">
+          <span>{error}</span>
+          {focused && !challenge && (
+            <button
+              type="button"
+              onClick={() => launchDrill(selectedType)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-400 hover:bg-red-500/10 font-semibold cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Try again
+            </button>
+          )}
         </div>
       )}
 
+      {focused && loadingChallenge && (
+        <section
+          aria-busy="true"
+          className="drill-enter editorial-surface rounded-2xl p-6 space-y-5"
+        >
+          <div className="flex items-center gap-3">
+            <Sparkles className="w-5 h-5 text-accent motion-safe:animate-pulse" />
+            <p className="text-sm text-ink font-medium">
+              Writing a fresh drill for you. The clock starts when it appears.
+            </p>
+          </div>
+          <div className="space-y-3 motion-safe:animate-pulse" aria-hidden="true">
+            <div className="h-4 w-1/3 rounded bg-subtle" />
+            <div className="h-3 w-full rounded bg-subtle" />
+            <div className="h-3 w-5/6 rounded bg-subtle" />
+            <div className="h-20 w-full rounded-xl bg-subtle" />
+            <div className="h-28 w-full rounded-xl bg-subtle" />
+          </div>
+        </section>
+      )}
+
       {/* Active Micro-Drill Workbench */}
-      {challenge && (
-        <section className="editorial-surface rounded-2xl p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
-            <div>
+      {focused && challenge && !loadingChallenge && (
+        <section className="drill-enter editorial-surface rounded-2xl p-6 space-y-5">
+          <div className="flex items-start justify-between gap-3 pb-4 border-b border-line">
+            <div className="min-w-0">
               <span className="text-xs font-mono uppercase text-accent font-semibold">
                 {challenge.sourceContext}
               </span>
@@ -357,28 +577,25 @@ export function DrillsClient({
               </h2>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono text-xs font-bold tabular-nums ${
-                  secondsLeft <= 45
-                    ? "bg-warm-soft text-warm"
-                    : "bg-subtle text-ink"
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                {mm}:{ss}
-              </span>
-              <button
-                type="button"
-                onClick={() => launchDrill(challenge.drillType)}
-                title="Load another variation"
-                className="p-2 rounded-lg border border-line hover:bg-subtle text-ink-secondary cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => launchDrill(challenge.drillType)}
+              title="Load another variation"
+              aria-label="Load another variation"
+              className="shrink-0 p-2 rounded-lg border border-line hover:bg-subtle text-ink-secondary cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
           </div>
 
+          {timeUp && (
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-warm-soft text-sm text-ink">
+              <TimerOff className="w-4 h-4 text-warm shrink-0 mt-0.5" />
+              <span>
+                Time&apos;s up. Finish your sentence, then check your answer.
+              </span>
+            </div>
+          )}
           <p className="text-sm text-ink leading-relaxed font-medium">
             {challenge.instructions}
           </p>
