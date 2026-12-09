@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Check,
+  ChevronDown,
   Download,
   Loader2,
   Save,
@@ -365,6 +366,9 @@ export function SettingsClient({
   }
 
   const configuredProviders = providers.filter((p) => p.configured);
+  const ownKeyProviders = providers.filter((p) => p.hasStoredKey);
+  const hasOwnKey = ownKeyProviders.length > 0;
+  const showModelChoice = hasOwnKey || usage?.canChooseModels === true;
 
   if (loading) {
     return (
@@ -377,16 +381,8 @@ export function SettingsClient({
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-7 space-y-7">
       <header className="space-y-1.5 pb-5 border-b border-line">
-        <span className="text-xs font-mono uppercase tracking-wider text-accent font-semibold">
-          Workspace Calibration &amp; Cloud Sync
-        </span>
-        <h1 className="font-serif text-3xl font-semibold text-ink">
-          Settings &amp; AI Engine
-        </h1>
-        <p className="text-sm text-ink-secondary">
-          Tune your target IELTS band, L1 interference coaching lens, and the AI models
-          that grade and coach you.
-        </p>
+        <h1 className="font-serif text-3xl font-semibold text-ink">Settings</h1>
+        <p className="text-sm text-ink-secondary">Your plan, study profile and data.</p>
       </header>
 
       {usage && (
@@ -405,8 +401,7 @@ export function SettingsClient({
             </p>
           ) : usage.keySource === "none" ? (
             <p className="text-sm text-ink-secondary">
-              No AI key is available yet. Add a model provider below to enable examiner
-              feedback.
+              AI grading is unavailable right now. Please try again later.
             </p>
           ) : usage.evaluations.limit === null && usage.assists.limit === null ? (
             <p className="text-sm text-ink-secondary">
@@ -414,13 +409,13 @@ export function SettingsClient({
             </p>
           ) : (
             <p className="text-sm text-ink-secondary">
-              Included AI usage this month. Resets on{" "}
+              Included in {usage.planLabel} this month. Resets on{" "}
               {new Date(usage.resetsAt).toLocaleDateString(undefined, {
                 month: "long",
                 day: "numeric",
                 timeZone: "UTC",
               })}
-              . Add a model provider with your own API key below to remove these limits.
+              .
             </p>
           )}
 
@@ -430,8 +425,8 @@ export function SettingsClient({
               role="status"
               className="text-sm p-3 rounded-lg border border-line-strong bg-subtle text-ink"
             >
-              Verify your email address to use AI feedback on the Free plan. Upgrading to
-              Pro or adding your own API key also works.
+              Verify your email address to use your free graded essays. Check your inbox
+              for the link we sent when you signed up.
             </p>
           )}
 
@@ -506,7 +501,7 @@ export function SettingsClient({
         {/* 1. Target Band & L1 Calibration */}
         <section className="editorial-surface rounded-2xl p-6 space-y-4">
           <h2 className="font-serif text-lg font-semibold text-ink">
-            1. Band Calibration &amp; Linguistic Lens
+            Your study profile
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -602,70 +597,42 @@ export function SettingsClient({
           </div>
         </section>
 
-        {/* 2. Model providers and the model each role uses */}
-        <section id="ai-models-card" className="editorial-surface rounded-2xl p-6 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        {/* Which model does each job: a Pro feature, and open to anyone with their own key. */}
+        {showModelChoice ? (
+          <section id="ai-models-card" className="editorial-surface rounded-2xl p-6 space-y-5">
             <div>
-              <h2 className="font-serif text-lg font-semibold text-ink">2. AI Models</h2>
+              <h2 className="font-serif text-lg font-semibold text-ink">Examiner models</h2>
               <p className="text-xs text-ink-secondary mt-0.5">
-                Connect providers with your own API keys, then pick which model does each job.
-                Requests made with your own key do not count toward your plan&apos;s monthly limits.
+                Pick which model does each job.
               </p>
-              {usage && usage.keySource !== "user" && !usage.canChooseModels && (
-                <p id="model-choice-locked-note" className="text-xs text-ink-secondary mt-1.5">
-                  On the {usage.planLabel} plan the examiner uses the standard models. The
-                  model choices below take effect once you add your own key.
-                </p>
-              )}
             </div>
-            <button
-              id="manage-providers-button"
-              type="button"
-              onClick={() => setProvidersOpen(true)}
-              className="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-sm font-medium text-ink cursor-pointer"
-            >
-              <SlidersHorizontal className="w-4 h-4 text-accent" />
-              Manage providers
-            </button>
-          </div>
-
-          {configuredProviders.length > 0 ? (
-            <ul className="flex flex-wrap gap-2" aria-label="Configured providers">
-              {configuredProviders.map((p) => (
-                <li
-                  key={p.id}
-                  className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-line bg-canvas text-sm text-ink"
-                >
-                  <ProviderIcon id={p.id} size={20} />
-                  {p.name}
-                  <span className="text-xs text-ink-muted">
-                    {p.hasStoredKey ? `${p.models.length} model${p.models.length === 1 ? "" : "s"}` : "plan key"}
-                  </span>
-                </li>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {ROLES.map(({ role, label, help }) => (
+                <RoleSelect
+                  key={role}
+                  role={role}
+                  label={label}
+                  help={help}
+                  value={models[role]}
+                  providers={configuredProviders}
+                  disabled={configuredProviders.length === 0}
+                  onChange={(value) => setModels((prev) => ({ ...prev, [role]: value }))}
+                />
               ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-ink-secondary p-3 rounded-lg border border-dashed border-line-strong">
-              No providers are connected yet. Choose <span className="font-medium text-ink">Manage providers</span> to
-              add one with your API key.
+            </div>
+          </section>
+        ) : (
+          usage?.keySource === "platform" &&
+          billing?.enabled && (
+            <p id="model-choice-locked-note" className="text-sm text-ink-secondary px-1">
+              Free uses the standard examiner models.{" "}
+              <a href="/pricing" className="text-accent font-medium hover:underline">
+                Choose your examiner model with Pro
+              </a>
+              .
             </p>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {ROLES.map(({ role, label, help }) => (
-              <RoleSelect
-                key={role}
-                role={role}
-                label={label}
-                help={help}
-                value={models[role]}
-                providers={configuredProviders}
-                disabled={configuredProviders.length === 0}
-                onChange={(value) => setModels((prev) => ({ ...prev, [role]: value }))}
-              />
-            ))}
-          </div>
-        </section>
+          )
+        )}
 
         <div className="flex items-center justify-end gap-3">
           {savedBanner && (
@@ -684,7 +651,7 @@ export function SettingsClient({
             ) : (
               <Save className="w-4 h-4" />
             )}
-            <span>Save Workspace Settings</span>
+            <span>Save settings</span>
           </button>
         </div>
       </form>
@@ -692,7 +659,7 @@ export function SettingsClient({
       {/* 3. Portable JSON Backup Export / Import */}
       <section className="editorial-surface rounded-2xl p-6 space-y-3">
         <h2 className="font-serif text-lg font-semibold text-ink">
-          3. Portable Study Archive (JSON Export &amp; Import)
+          Study archive
         </h2>
         <p className="text-xs text-ink-secondary">
           Download a complete snapshot of your custom prompts, uploaded chart images,
@@ -726,6 +693,60 @@ export function SettingsClient({
           <p className="text-xs font-medium text-accent pt-1">{backupMessage}</p>
         )}
       </section>
+
+      {/* Own API keys: an advanced option for experienced users, closed unless they use one. */}
+      <details
+        id="own-key-advanced"
+        open={hasOwnKey}
+        className="editorial-surface rounded-2xl p-6 group"
+      >
+        <summary className="cursor-pointer list-none flex items-center justify-between gap-3">
+          <span>
+            <span className="block font-serif text-lg font-semibold text-ink">
+              Advanced: use your own AI key
+            </span>
+            <span className="block text-xs text-ink-secondary mt-0.5">
+              For people who already have an API key from an AI provider.
+            </span>
+          </span>
+          <ChevronDown className="w-4 h-4 text-ink-secondary shrink-0 transition group-open:rotate-180" />
+        </summary>
+
+        <div className="pt-4 space-y-4">
+          <p className="text-sm text-ink-secondary">
+            Have an API key from OpenRouter, OpenAI, Anthropic, Gemini or DeepSeek? Connect it
+            and Escribot sends your requests through your account. You pay the provider
+            directly and no monthly limits apply. Most students don&apos;t need this.
+          </p>
+
+          {ownKeyProviders.length > 0 && (
+            <ul className="flex flex-wrap gap-2" aria-label="Your connected providers">
+              {ownKeyProviders.map((p) => (
+                <li
+                  key={p.id}
+                  className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-line bg-canvas text-sm text-ink"
+                >
+                  <ProviderIcon id={p.id} size={20} />
+                  {p.name}
+                  <span className="text-xs text-ink-muted">
+                    {p.models.length} model{p.models.length === 1 ? "" : "s"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <button
+            id="manage-providers-button"
+            type="button"
+            onClick={() => setProvidersOpen(true)}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-sm font-medium text-ink cursor-pointer"
+          >
+            <SlidersHorizontal className="w-4 h-4 text-accent" />
+            {hasOwnKey ? "Manage your keys" : "Connect a key"}
+          </button>
+        </div>
+      </details>
 
       {providersOpen && (
         <ModelProvidersDialog

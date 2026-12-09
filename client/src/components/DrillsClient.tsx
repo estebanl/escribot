@@ -1,3 +1,5 @@
+import { AiLimitNotice } from "@/components/AiLimitNotice";
+import { aiLimitFrom, type AiLimit } from "@/lib/ai-limit";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -125,6 +127,7 @@ export function DrillsClient({
   const [scoring, setScoring] = useState(false);
   const [scoreResult, setScoreResult] = useState<MicroDrillScore | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [aiLimit, setAiLimit] = useState<AiLimit | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const drillHeadingRef = useRef<HTMLHeadingElement>(null);
   // Bumped on every new request and on level change, so stale responses are ignored.
@@ -151,6 +154,7 @@ export function DrillsClient({
     setScoreResult(null);
     setResponse("");
     setError(null);
+    setAiLimit(null);
     setFocused(false);
   }
 
@@ -161,6 +165,7 @@ export function DrillsClient({
       setLoadingChallenge(false);
     }
     setError(null);
+    setAiLimit(null);
     setFocused(false);
     window.scrollTo(0, 0);
   }
@@ -212,6 +217,7 @@ export function DrillsClient({
     setResponse("");
     setShowHints(level === "beginner");
     setError(null);
+    setAiLimit(null);
     try {
       const res = await fetch("/api/drills", {
         method: "POST",
@@ -221,7 +227,9 @@ export function DrillsClient({
       const data = await res.json();
       if (seq !== requestSeq.current) return;
       if (!res.ok) {
-        setError(data.error || "Failed to generate micro-drill.");
+        const refused = aiLimitFrom(data);
+        if (refused) setAiLimit(refused);
+        else setError(data.error || "Failed to generate micro-drill.");
       } else {
         setDrillId(data.drillId);
         setChallenge(data.challenge);
@@ -242,6 +250,7 @@ export function DrillsClient({
     const seq = ++requestSeq.current;
     setScoring(true);
     setError(null);
+    setAiLimit(null);
     try {
       const res = await fetch("/api/drills", {
         method: "POST",
@@ -257,7 +266,9 @@ export function DrillsClient({
       const data = await res.json();
       if (seq !== requestSeq.current) return;
       if (!res.ok) {
-        setError(data.error || "Failed to score drill.");
+        const refused = aiLimitFrom(data);
+        if (refused) setAiLimit(refused);
+        else setError(data.error || "Failed to score drill.");
       } else {
         setScoreResult(data.score);
       }
@@ -525,6 +536,10 @@ export function DrillsClient({
         })}
       </section>
         </>
+      )}
+
+      {aiLimit && (
+        <AiLimitNotice id="drill-limit-notice" limit={aiLimit} savedNote="Your answer is still here." />
       )}
 
       {error && (

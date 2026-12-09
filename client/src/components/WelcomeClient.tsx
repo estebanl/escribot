@@ -10,7 +10,14 @@ const selectClass =
   "w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-ink focus:outline-none focus:border-accent";
 const labelClass = "block text-sm font-medium text-ink mb-1.5";
 
-export function WelcomeClient({ firstName }: { firstName: string }) {
+export function WelcomeClient({
+  firstName,
+  freeEssays = null,
+}: {
+  firstName: string;
+  /** Graded essays a month on Free, or null when not on Free or unlimited. */
+  freeEssays?: number | null;
+}) {
   const navigate = useNavigate();
   const [currentBand, setCurrentBand] = useState(6.5);
   const [targetBand, setTargetBand] = useState(7.5);
@@ -81,6 +88,13 @@ export function WelcomeClient({ firstName }: { firstName: string }) {
           Your answers set how strictly essays are marked, which drills you get, and which
           first-language habits the coach watches for. You can change them any time in Settings.
         </p>
+
+        {freeEssays !== null && freeEssays > 0 && (
+          <p id="welcome-free-allowance" className="text-sm text-ink-secondary leading-relaxed">
+            Your Free plan includes {freeEssays} graded {freeEssays === 1 ? "essay" : "essays"} a
+            month, with band scores and rewrites.
+          </p>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>

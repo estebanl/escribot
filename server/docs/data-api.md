@@ -28,7 +28,7 @@ stored documents in [data-model.md](data-model.md).
 | `GET /api/admin/overview`, `PATCH /api/admin/users/{id}` | Admins only; 404 for everyone else. See [billing.md](billing.md) |
 | `GET /api/viewer` | The signed-in person with plan, `canUpgrade`, `isAdmin` and `onboarded`, or `{ "user": null }`; public |
 | `GET /api/config` | `SITE_OPERATOR`, `SUPPORT_EMAIL`, `SITE_JURISDICTION` for the legal pages; public |
-| `GET /api/pages/studio`, `/write/{id}`, `/analytics`, `/settings`, `/drills` | The data of the browser app's pages, in the shape of the props its component takes. The studio adds `promptUsage`, the number of sessions using each uploaded prompt, for the edit window. `/write/{id}` is 404 for a session that is not the user's |
+| `GET /api/pages/studio`, `/write/{id}`, `/analytics`, `/settings`, `/drills` | The data of the browser app's pages, in the shape of the props its component takes. The studio adds `promptUsage`, the number of sessions using each uploaded prompt, for the edit window, and `allowance`, this month's graded essays for the home page's allowance strip. `/write/{id}` is 404 for a session that is not the user's |
 
 Every route needs a session except `/api/errors`, `/api/billing/prices`, `/api/viewer`,
 `/api/config` and `/api/stripe/webhook` (see `ApiGuard`). 

@@ -1,3 +1,5 @@
+import { AiLimitNotice } from "@/components/AiLimitNotice";
+import type { AiLimit } from "@/lib/ai-limit";
 import { useEffect, useState } from "react";
 import {
   X,
@@ -138,6 +140,7 @@ export function CustomPromptModal({
   const [transforming, setTransforming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<AiLimit | null>(null);
 
   useEffect(() => {
     if (!savedImageUrl || savedImageUrl.startsWith("data:")) return;
@@ -207,6 +210,7 @@ export function CustomPromptModal({
     if (!imageDataUrl || isUploadedSvg || transforming) return;
     setTransforming(true);
     setError(null);
+    setLimit(null);
     try {
       const outcome = await safePostJson<{
         svgDataUrl: string;
@@ -224,7 +228,8 @@ export function CustomPromptModal({
         "transforming your image into SVG"
       );
       if (!outcome.ok) {
-        setError(outcome.error);
+        if (outcome.limit) setLimit(outcome.limit);
+        else setError(outcome.error);
         return;
       }
       setSvgDataUrl(outcome.data.svgDataUrl);
@@ -537,6 +542,7 @@ export function CustomPromptModal({
           </div>
 
           {error && <p className="text-xs text-red-600">{error}</p>}
+          {limit && <AiLimitNotice id="prompt-limit-notice" limit={limit} />}
 
           <div className="flex items-center justify-end gap-2.5 pt-2">
             <button
@@ -660,6 +666,7 @@ export function GeneratePromptModal({
   const [topic, setTopic] = useState("");
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<AiLimit | null>(null);
 
   if (!open) return null;
 
@@ -669,6 +676,7 @@ export function GeneratePromptModal({
     e.preventDefault();
     setGenerating(true);
     setError(null);
+    setLimit(null);
     try {
       const outcome = await safePostJson<{ prompt: PromptRecord }>(
         "/api/ai/generate-prompt",
@@ -676,7 +684,8 @@ export function GeneratePromptModal({
         "generating your IELTS prompt"
       );
       if (!outcome.ok) {
-        setError(outcome.error);
+        if (outcome.limit) setLimit(outcome.limit);
+        else setError(outcome.error);
         return;
       }
       onCreated(outcome.data.prompt);
@@ -766,6 +775,7 @@ export function GeneratePromptModal({
           </div>
 
           {error && <p className="text-xs text-red-600">{error}</p>}
+          {limit && <AiLimitNotice id="prompt-limit-notice" limit={limit} />}
 
           <div className="flex items-center justify-end gap-2 pt-2">
             <button

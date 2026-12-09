@@ -1,4 +1,5 @@
 import { redirect, useLoaderData, useSearchParams } from "react-router";
+import type { Allowance } from "@/components/AllowanceStrip";
 import { AppShell } from "@/components/AppShell";
 import { LandingPage } from "@/components/LandingPage";
 import type { PromptRecord } from "@/components/PromptModals";
@@ -28,8 +29,8 @@ interface StudioData {
     nativeLanguage: string;
     l1CoachingEnabled: boolean;
     activeProvider: string;
-    activeProviderReady: boolean;
   };
+  allowance: Allowance;
 }
 
 /** Signed-out visitors get the marketing page; signed-in users the studio. */
@@ -58,6 +59,8 @@ export function HomePage() {
         promptUsage={studio.promptUsage}
         settingsSummary={{ ...summary, daysUntilExam: computeDaysUntilExam(examDate) }}
         canTransformSvg={canTransformSvg(user.plan)}
+        allowance={studio.allowance}
+        email={user.email}
       />
     </AppShell>
   );

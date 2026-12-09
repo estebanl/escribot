@@ -731,7 +731,7 @@ internal static class AiEndpoints
             return Results.Json(
                 new JsonObject
                 {
-                    ["error"] = "Configure an AI provider key in Settings to transform images into SVG.",
+                    ["error"] = "SVG conversion isn't available right now. Please try again later.",
                     ["code"] = "ai_not_configured",
                 },
                 statusCode: StatusCodes.Status400BadRequest);
@@ -759,7 +759,7 @@ internal static class AiEndpoints
         }
         catch (UnsupportedAiProviderException)
         {
-            return ApiResults.Error(StatusCodes.Status400BadRequest, "Choose a supported AI provider in Settings to convert images to SVG.");
+            return ApiResults.Error(StatusCodes.Status400BadRequest, "SVG conversion isn't available with the selected AI provider. Please try again later.");
         }
         catch (InvalidOperationException)
         {

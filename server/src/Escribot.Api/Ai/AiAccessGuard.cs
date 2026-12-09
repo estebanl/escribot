@@ -164,7 +164,7 @@ public sealed class AiAccessGuard(
                 Results.Json(
                     new JsonObject
                     {
-                        ["error"] = "Please verify your email address to use AI feedback on the Free plan, or add your own API key in Settings.",
+                        ["error"] = "Verify your email address to start using your free graded essays.",
                         ["code"] = "verification_required",
                     },
                     statusCode: StatusCodes.Status403Forbidden),
@@ -198,9 +198,12 @@ public sealed class AiAccessGuard(
                 {
                     return new AiGuardOutcome(
                         TooManyRequests(
-                            "Free AI feedback is at capacity for today. Please try again tomorrow, upgrade to Pro, or add your own API key in Settings.",
+                            billingEnabled
+                                ? "Free grading is busy today. Try again tomorrow, or upgrade to Pro to keep going now."
+                                : "Free grading is busy today. Please try again tomorrow.",
                             "free_capacity_reached",
-                            upgradeUrl: billingEnabled ? "/pricing" : null),
+                            upgradeUrl: billingEnabled ? "/pricing" : null,
+                            plan: cfg.Plan),
                         null);
                 }
             }
@@ -215,24 +218,20 @@ public sealed class AiAccessGuard(
                 var effectiveUsed = used + reservation.MonthlyAhead;
                 if (effectiveUsed + units > monthlyLimit)
                 {
-                    var resetDate = monthStart.AddMonths(1).UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                    var what = kind == AiRequestKind.Evaluation ? "graded essays" : "AI coaching requests";
-                    var remaining = Math.Max(0, monthlyLimit - effectiveUsed);
-                    var detail = remaining > 0 && units > 1
-                        ? $"This submission needs {units} but only {remaining} of your {monthlyLimit} monthly {what} remain."
-                        : $"You have used all {monthlyLimit} {what} included in the {limits.Label} plan this month.";
-
+                    var resetsAt = monthStart.AddMonths(1);
                     var canUpgrade = cfg.Plan == Plans.Free && billingEnabled;
-                    var pro = planCatalog[Plans.Pro];
-                    var nextStep = canUpgrade
-                        ? $"To keep going now, upgrade to Pro ({(kind == AiRequestKind.Evaluation ? pro.EvaluationsPerMonth : pro.AssistsPerMonth)} {what} a month) on the Pricing page, or add your own API key in Settings."
-                        : "To keep going now, add your own API key in Settings.";
+                    var proLimit = kind == AiRequestKind.Evaluation
+                        ? planCatalog[Plans.Pro].EvaluationsPerMonth
+                        : planCatalog[Plans.Pro].AssistsPerMonth;
+                    var remaining = Math.Max(0, monthlyLimit - effectiveUsed);
 
                     return new AiGuardOutcome(
                         TooManyRequests(
-                            $"{detail} Your allowance resets on {resetDate}. {nextStep}",
+                            QuotaMessage(kind, cfg.Plan, limits.Label, monthlyLimit, remaining, units, monthStart, resetsAt, proLimit, canUpgrade),
                             "quota_exceeded",
-                            upgradeUrl: canUpgrade ? "/pricing" : null),
+                            upgradeUrl: canUpgrade ? "/pricing" : null,
+                            plan: cfg.Plan,
+                            resetsAt: resetsAt),
                         null);
                 }
             }
@@ -267,7 +266,63 @@ public sealed class AiAccessGuard(
             : null;
     }
 
-    private static IResult TooManyRequests(string error, string code, int? retryAfterSeconds = null, string? upgradeUrl = null)
+    /// <summary>
+    /// The words a student sees when a monthly allowance runs out. They point to Pro when the
+    /// student can upgrade, and otherwise only say when the allowance comes back. Own API keys
+    /// are an advanced option in Settings and are deliberately not offered here.
+    /// </summary>
+    internal static string QuotaMessage(
+        AiRequestKind kind,
+        string plan,
+        string planLabel,
+        int monthlyLimit,
+        int remaining,
+        int units,
+        DateTimeOffset monthStart,
+        DateTimeOffset resetsAt,
+        int? proLimit,
+        bool canUpgrade)
+    {
+        var english = CultureInfo.GetCultureInfo("en-US");
+        var month = monthStart.UtcDateTime.ToString("MMMM", english);
+        var reset = resetsAt.UtcDateTime.ToString("MMMM d", english);
+        string Noun(int n) => kind == AiRequestKind.Evaluation
+            ? (n == 1 ? "graded essay" : "graded essays")
+            : (n == 1 ? "coaching request" : "coaching requests");
+        string Count(int n) => n.ToString("N0", english);
+
+        string detail;
+        if (remaining > 0 && units > 1)
+        {
+            detail = $"This submission needs {Count(units)} {Noun(units)} and you have {Count(remaining)} left this month.";
+        }
+        else if (plan == Plans.Free)
+        {
+            detail = $"You've used your {Count(monthlyLimit)} free {Noun(monthlyLimit)} for {month}.";
+        }
+        else
+        {
+            detail = $"You've used all {Count(monthlyLimit)} {Noun(monthlyLimit)} included in {planLabel} this month.";
+        }
+
+        var upgrade = canUpgrade
+            ? proLimit is { } pro
+                ? $" Pro gives you {Count(pro)} a month."
+                : $" Pro gives you unlimited {Noun(2)}."
+            : "";
+        var comeBack = plan == Plans.Free
+            ? $" Your free {Noun(2)} come back on {reset}."
+            : $" They reset on {reset}.";
+        return detail + upgrade + comeBack;
+    }
+
+    private static IResult TooManyRequests(
+        string error,
+        string code,
+        int? retryAfterSeconds = null,
+        string? upgradeUrl = null,
+        string? plan = null,
+        DateTimeOffset? resetsAt = null)
     {
         var payload = new JsonObject
         {
@@ -277,6 +332,16 @@ public sealed class AiAccessGuard(
         if (upgradeUrl is not null)
         {
             payload["upgradeUrl"] = upgradeUrl;
+        }
+
+        if (plan is not null)
+        {
+            payload["plan"] = plan;
+        }
+
+        if (resetsAt is { } reset)
+        {
+            payload["resetsAt"] = Wire.Time(reset);
         }
 
         if (retryAfterSeconds is { } seconds)

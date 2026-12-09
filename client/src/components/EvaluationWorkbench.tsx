@@ -1,3 +1,5 @@
+import { AiLimitNotice } from "@/components/AiLimitNotice";
+import type { AiLimit } from "@/lib/ai-limit";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
@@ -228,6 +230,7 @@ export function EvaluationWorkbench({
   const [redraftSubmitting, setRedraftSubmitting] = useState(false);
   const [redraftStage, setRedraftStage] = useState<string | null>(null);
   const [redraftError, setRedraftError] = useState<string | null>(null);
+  const [redraftLimit, setRedraftLimit] = useState<AiLimit | null>(null);
   const [redraftErrorKind, setRedraftErrorKind] =
     useState<EvaluationErrorKind | null>(null);
   const [promptExpanded, setPromptExpanded] = useState(false);
@@ -273,6 +276,7 @@ export function EvaluationWorkbench({
     setRedraftStage("Examiner reviewing redraft...");
     setRedraftError(null);
     setRedraftErrorKind(null);
+    setRedraftLimit(null);
 
     try {
       const outcome = await submitEvaluationStream(
@@ -290,6 +294,10 @@ export function EvaluationWorkbench({
         (stage) => setRedraftStage(stage)
       );
 
+      if (!outcome.ok && outcome.limit) {
+        setRedraftLimit(outcome.limit);
+        return;
+      }
       if (!outcome.ok) {
         setRedraftError(outcome.error || "Redraft evaluation failed. Please try again.");
         setRedraftErrorKind(outcome.errorKind || "server");
@@ -807,6 +815,10 @@ export function EvaluationWorkbench({
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-accent shrink-0" />
                 <span className="font-medium">{redraftStage}</span>
               </div>
+            )}
+
+            {redraftLimit && (
+              <AiLimitNotice id="redraft-limit-notice" limit={redraftLimit} savedNote="Your redraft is saved in the editor." />
             )}
 
             {redraftError && (

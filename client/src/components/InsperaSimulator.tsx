@@ -1,3 +1,6 @@
+import { AiLimitNotice } from "@/components/AiLimitNotice";
+import { BillingReturnNotice } from "@/components/BillingReturnNotice";
+import type { AiLimit } from "@/lib/ai-limit";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -85,6 +88,7 @@ export function InsperaSimulator({
   const [submitting, setSubmitting] = useState(false);
   const [gradingStage, setGradingStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<AiLimit | null>(null);
   const completedPromptIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -159,6 +163,7 @@ export function InsperaSimulator({
   async function executeSubmission() {
     setSubmitting(true);
     setError(null);
+    setLimit(null);
 
     const allSubmissions: DraftSubmissionPayload[] = [];
 
@@ -210,7 +215,8 @@ export function InsperaSimulator({
       );
 
       if (!outcome.ok) {
-        setError(outcome.error || "Grading failed. Please try again.");
+        if (outcome.limit) setLimit(outcome.limit);
+        else setError(outcome.error || "Grading failed. Please try again.");
         setSubmitting(false);
         setGradingStage(null);
         return;
@@ -349,6 +355,14 @@ export function InsperaSimulator({
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Retry Grading</span>
           </button>
+        </div>
+      )}
+
+      <BillingReturnNotice />
+
+      {limit && (
+        <div className="px-4 sm:px-6 py-3 border-b border-slate-300">
+          <AiLimitNotice id="simulator-limit-notice" limit={limit} savedNote="Your answers are saved." />
         </div>
       )}
 
@@ -542,6 +556,10 @@ export function InsperaSimulator({
                   <Loader2 className="w-4 h-4 animate-spin text-emerald-700 shrink-0" />
                   <span>{gradingStage}</span>
                 </div>
+              )}
+
+              {limit && (
+                <AiLimitNotice id="simulator-confirm-limit-notice" limit={limit} savedNote="Your answers are saved." />
               )}
 
               {error && (

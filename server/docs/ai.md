@@ -106,7 +106,13 @@ sent `provider.data_collection: "deny"`. The Gemini client tries the fallbacks o
      429 `free_capacity_reached`;
    - the monthly quota for the kind (`PlanCatalog`: by default Free 3 evaluations and 30 assists, Pro 100
      and 1,500, owner unlimited, overridable by the `*_PLAN_*_PER_MONTH` settings; months are UTC): 429 `quota_exceeded`, with `upgradeUrl` when
-     a Free user can upgrade.
+     a Free user can upgrade, plus `plan` and `resetsAt`.
+
+   These answers never suggest an own API key: they point to Pro when the user can upgrade
+   and otherwise give the reset date. The browser shows `quota_exceeded`,
+   `free_capacity_reached` and `verification_required` as an upgrade card
+   (`client/src/components/AiLimitNotice.tsx`) instead of plain error text. Own keys are an
+   advanced option, in Settings only.
 
    The reservation is held until the response is finished, the end of the stream for
    `evaluate`. The in-flight counts live in the process, which is correct because the

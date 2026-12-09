@@ -1,3 +1,4 @@
+import { aiLimitFrom, type AiLimit } from "@/lib/ai-limit";
 import { readSseStream } from "./sse";
 import type {
   EvaluationStreamEvent,
@@ -34,6 +35,8 @@ export interface SubmitEvaluationResponse {
   }>;
   error?: string;
   errorKind?: EvaluationErrorKind;
+  /** Set when the grade was refused by the plan's allowance: show the upgrade card. */
+  limit?: AiLimit;
 }
 
 const TIMEOUT_MESSAGE =
@@ -124,6 +127,7 @@ export async function submitEvaluationStream(
           ok: false,
           errorKind: "server",
           error: parsedErr.error,
+          limit: aiLimitFrom(parsedErr) ?? undefined,
         };
       }
 
@@ -276,7 +280,7 @@ export async function safePostJson<T>(
   url: string,
   payload: unknown,
   actionLabel: string
-): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+): Promise<{ ok: true; data: T } | { ok: false; error: string; limit?: AiLimit }> {
   let res: Response;
   try {
     res = await fetch(url, {
@@ -303,6 +307,7 @@ export async function safePostJson<T>(
     return {
       ok: false,
       error: parsedErr?.error || `Request failed (HTTP ${res.status}). Please try again.`,
+      limit: aiLimitFrom(parsedErr) ?? undefined,
     };
   }
 
