@@ -1,6 +1,7 @@
 import { AiLimitNotice } from "@/components/AiLimitNotice";
 import type { AiLimit } from "@/lib/ai-limit";
-import { useMemo, useState } from "react";
+import { clearCheckoutStash, peekCheckoutStash, stashForCheckout } from "@/lib/checkout-stash";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
   AlertTriangle,
@@ -32,6 +33,11 @@ import type {
 } from "@/lib/types";
 import type { PromptRecord } from "./PromptModals";
 import { TEXT_LIMITS } from "@/lib/limits";
+
+interface RedraftStash {
+  taskType: TaskType;
+  text: string;
+}
 
 export interface HydratedDraft {
   id: string;
@@ -186,8 +192,13 @@ export function EvaluationWorkbench({
   const hasTask1 = gradedDrafts.some((d) => d.taskType === "task1");
   const hasTask2 = gradedDrafts.some((d) => d.taskType === "task2");
 
+  // A redraft stashed before an upgrade from the limit card, restored once on return.
+  const stashKey = `redraft:${initialSession.id}`;
+  const [stash] = useState(() => peekCheckoutStash<RedraftStash>(stashKey));
+  useEffect(() => clearCheckoutStash(stashKey), [stashKey]);
+
   const [activeTaskType, setActiveTaskType] = useState<TaskType>(
-    hasTask2 && !hasTask1 ? "task2" : "task1"
+    stash?.taskType ?? (hasTask2 && !hasTask1 ? "task2" : "task1")
   );
 
   const taskDrafts = useMemo(
@@ -217,7 +228,7 @@ export function EvaluationWorkbench({
 
   // Active workbench tab: "annotated" | "rewrite" | "redraft"
   const [activeView, setActiveView] = useState<"annotated" | "rewrite" | "redraft">(
-    "annotated"
+    stash ? "redraft" : "annotated"
   );
   const [categoryFilter, setCategoryFilter] = useState<AnnotationCategory | "ALL">(
     "ALL"
@@ -226,7 +237,7 @@ export function EvaluationWorkbench({
   const [savedVaultIds, setSavedVaultIds] = useState<Record<string, boolean>>({});
 
   // Redraft editor state
-  const [redraftText, setRedraftText] = useState(currentDraft?.essayText || "");
+  const [redraftText, setRedraftText] = useState(stash?.text ?? (currentDraft?.essayText || ""));
   const [redraftSubmitting, setRedraftSubmitting] = useState(false);
   const [redraftStage, setRedraftStage] = useState<string | null>(null);
   const [redraftError, setRedraftError] = useState<string | null>(null);
@@ -818,7 +829,14 @@ export function EvaluationWorkbench({
             )}
 
             {redraftLimit && (
-              <AiLimitNotice id="redraft-limit-notice" limit={redraftLimit} savedNote="Your redraft is saved in the editor." />
+              <AiLimitNotice
+                id="redraft-limit-notice"
+                limit={redraftLimit}
+                savedNote="Your redraft stays in the editor if you upgrade."
+                onBeforeCheckout={() =>
+                  stashForCheckout(stashKey, { taskType: activeTaskType, text: redraftText } satisfies RedraftStash)
+                }
+              />
             )}
 
             {redraftError && (

@@ -164,7 +164,7 @@ public sealed class AiAccessGuard(
                 Results.Json(
                     new JsonObject
                     {
-                        ["error"] = "Verify your email address to start using your free graded essays.",
+                        ["error"] = "Verify your email address to start using your free AI grading and coaching.",
                         ["code"] = "verification_required",
                     },
                     statusCode: StatusCodes.Status403Forbidden),

@@ -1,4 +1,5 @@
 import { AiLimitNotice } from "@/components/AiLimitNotice";
+import { clearCheckoutStash, peekCheckoutStash, stashForCheckout } from "@/lib/checkout-stash";
 import { aiLimitFrom, type AiLimit } from "@/lib/ai-limit";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -86,6 +87,16 @@ const LEVEL_OPTIONS: Array<{ value: DrillLevel; label: string }> = [
 ];
 
 const LEVEL_STORAGE_KEY = "escribot:drill-level";
+const DRILL_STASH_KEY = "drill";
+
+interface DrillStash {
+  type: DrillType;
+  drillId: string | null;
+  challenge: MicroDrillChallenge;
+  response: string;
+  secondsLeft: number;
+  totalSeconds: number;
+}
 
 function readStoredLevel(): DrillLevel | null {
   try {
@@ -114,15 +125,19 @@ export function DrillsClient({
   levelForcedByUrl?: boolean;
 }) {
   const [level, setLevel] = useState<DrillLevel>(defaultLevel);
-  const [selectedType, setSelectedType] = useState<DrillType>(recommendedDrill);
+  // A drill in progress stashed before an upgrade from the limit card, restored once on return.
+  const [stash] = useState(() => peekCheckoutStash<DrillStash>(DRILL_STASH_KEY));
+  useEffect(() => clearCheckoutStash(DRILL_STASH_KEY), []);
+
+  const [selectedType, setSelectedType] = useState<DrillType>(stash?.type ?? recommendedDrill);
   const [loadingChallenge, setLoadingChallenge] = useState(false);
-  const [drillId, setDrillId] = useState<string | null>(null);
-  const [challenge, setChallenge] = useState<MicroDrillChallenge | null>(null);
-  const [response, setResponse] = useState("");
-  const [secondsLeft, setSecondsLeft] = useState(0);
-  const [totalSeconds, setTotalSeconds] = useState(300);
+  const [drillId, setDrillId] = useState<string | null>(stash?.drillId ?? null);
+  const [challenge, setChallenge] = useState<MicroDrillChallenge | null>(stash?.challenge ?? null);
+  const [response, setResponse] = useState(stash?.response ?? "");
+  const [secondsLeft, setSecondsLeft] = useState(stash?.secondsLeft ?? 0);
+  const [totalSeconds, setTotalSeconds] = useState(stash?.totalSeconds ?? 300);
   // true while the focused drill view is shown instead of the drill cards.
-  const [focused, setFocused] = useState(false);
+  const [focused, setFocused] = useState(stash !== null);
   const [showHints, setShowHints] = useState(false);
   const [scoring, setScoring] = useState(false);
   const [scoreResult, setScoreResult] = useState<MicroDrillScore | null>(null);
@@ -539,7 +554,22 @@ export function DrillsClient({
       )}
 
       {aiLimit && (
-        <AiLimitNotice id="drill-limit-notice" limit={aiLimit} savedNote="Your answer is still here." />
+        <AiLimitNotice
+          id="drill-limit-notice"
+          limit={aiLimit}
+          savedNote={challenge && response.trim() ? "Your answer stays here if you upgrade." : undefined}
+          onBeforeCheckout={() => {
+            if (!challenge) return;
+            stashForCheckout(DRILL_STASH_KEY, {
+              type: selectedType,
+              drillId,
+              challenge,
+              response,
+              secondsLeft,
+              totalSeconds,
+            } satisfies DrillStash);
+          }}
+        />
       )}
 
       {error && (

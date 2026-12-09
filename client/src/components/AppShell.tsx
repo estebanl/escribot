@@ -38,7 +38,7 @@ export function AppShell({
   user,
 }: {
   children: React.ReactNode;
-  user?: { name: string; email: string; canUpgrade?: boolean; isAdmin?: boolean } | null;
+  user?: { name: string; email: string; plan?: string; canUpgrade?: boolean; isAdmin?: boolean } | null;
 }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -166,7 +166,7 @@ export function AppShell({
 
       <main className="flex-1 pb-10">
         {pathname !== "/settings" && pathname !== "/pricing" && (
-          <BillingReturnNotice proActive={user ? !user.canUpgrade : undefined} />
+          <BillingReturnNotice proActive={user?.plan ? user.plan !== "free" : undefined} />
         )}
         {children}
       </main>

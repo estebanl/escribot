@@ -19,11 +19,14 @@ const TITLES: Record<AiLimit["code"], string> = {
 export function AiLimitNotice({
   limit,
   savedNote,
+  onBeforeCheckout,
   id = "ai-limit-notice",
 }: {
   limit: AiLimit;
-  /** What was kept, such as "Your essay is saved." */
+  /** What was kept, such as "Your essay is saved." Only say it when it survives Checkout. */
   savedNote?: string;
+  /** Keeps unsaved work before the page leaves for Stripe Checkout. */
+  onBeforeCheckout?: () => void;
   id?: string;
 }) {
   const canUpgrade = Boolean(limit.upgradeUrl) && limit.code !== "verification_required";
@@ -46,6 +49,7 @@ export function AiLimitNotice({
   async function upgrade() {
     setBusy(true);
     setError(null);
+    onBeforeCheckout?.();
     const failure = await startProCheckout(currentReturnPath());
     if (failure) {
       setError(failure);

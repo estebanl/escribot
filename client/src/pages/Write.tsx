@@ -60,6 +60,7 @@ export function WritePage() {
       task1Prompt={page.simulator?.task1Prompt ?? null}
       task2Prompt={page.simulator?.task2Prompt ?? null}
       initialDrafts={page.simulator?.initialDrafts}
+      proActive={user.plan !== "free"}
     />
   );
 }

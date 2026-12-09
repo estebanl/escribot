@@ -1,5 +1,7 @@
 import { AiLimitNotice } from "@/components/AiLimitNotice";
 import { BillingReturnNotice } from "@/components/BillingReturnNotice";
+import { clearCheckoutStash, peekCheckoutStash, stashForCheckout } from "@/lib/checkout-stash";
+
 import type { AiLimit } from "@/lib/ai-limit";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
@@ -25,6 +27,13 @@ import type { SessionMode } from "@/lib/types";
 import type { PromptRecord } from "./PromptModals";
 import { TEXT_LIMITS } from "@/lib/limits";
 
+interface SimulatorStash {
+  essays: { task1: string; task2: string };
+  secondsPerPart: { task1: number; task2: number };
+  highlights: { task1: string[]; task2: string[] };
+  scratchNotes: { task1: string; task2: string };
+}
+
 export interface RestoredSimulatorPart {
   essayText: string;
   secondsSpent: number;
@@ -38,7 +47,10 @@ export function InsperaSimulator({
   task1Prompt,
   task2Prompt,
   initialDrafts,
+  proActive,
 }: {
+  /** Whether the student already has Pro, for the notice after returning from Checkout. */
+  proActive?: boolean;
   sessionId: string;
   mode: SessionMode;
   task1Prompt: PromptRecord | null;
@@ -56,33 +68,54 @@ export function InsperaSimulator({
     (initialDrafts?.task1?.secondsSpent || 0) +
     (initialDrafts?.task2?.secondsSpent || 0);
 
+  // Answers stashed before an upgrade from the limit card, restored once on return.
+  const stashKey = `simulator:${sessionId}`;
+  const [stash] = useState(() => peekCheckoutStash<SimulatorStash>(stashKey));
+  useEffect(() => clearCheckoutStash(stashKey), [stashKey]);
+
   const [activePart, setActivePart] = useState<"task1" | "task2">(
     task1Prompt ? "task1" : "task2"
   );
   const [remainingSeconds, setRemainingSeconds] = useState(
-    Math.max(0, initialTotalSeconds - elapsedInitial)
+    Math.max(
+      0,
+      initialTotalSeconds -
+        (stash ? stash.secondsPerPart.task1 + stash.secondsPerPart.task2 : elapsedInitial)
+    )
   );
   const [hideClockDigits, setHideClockDigits] = useState(false);
   const [leftWidthPct, setLeftWidthPct] = useState<42 | 50 | 58>(50);
 
   // Per-part essay, time spent, highlights & scratch notes
-  const [essays, setEssays] = useState<{ task1: string; task2: string }>({
-    task1: initialDrafts?.task1?.essayText || "",
-    task2: initialDrafts?.task2?.essayText || "",
-  });
-  const [secondsPerPart, setSecondsPerPart] = useState<{ task1: number; task2: number }>({
-    task1: initialDrafts?.task1?.secondsSpent || 0,
-    task2: initialDrafts?.task2?.secondsSpent || 0,
-  });
-  const [highlights, setHighlights] = useState<{ task1: string[]; task2: string[] }>({
-    task1: initialDrafts?.task1?.promptHighlights || [],
-    task2: initialDrafts?.task2?.promptHighlights || [],
-  });
+  const [essays, setEssays] = useState<{ task1: string; task2: string }>(
+    stash?.essays ?? {
+      task1: initialDrafts?.task1?.essayText || "",
+      task2: initialDrafts?.task2?.essayText || "",
+    }
+  );
+  const [secondsPerPart, setSecondsPerPart] = useState<{ task1: number; task2: number }>(
+    stash?.secondsPerPart ?? {
+      task1: initialDrafts?.task1?.secondsSpent || 0,
+      task2: initialDrafts?.task2?.secondsSpent || 0,
+    }
+  );
+  const [highlights, setHighlights] = useState<{ task1: string[]; task2: string[] }>(
+    stash?.highlights ?? {
+      task1: initialDrafts?.task1?.promptHighlights || [],
+      task2: initialDrafts?.task2?.promptHighlights || [],
+    }
+  );
   const [notesOpen, setNotesOpen] = useState(false);
-  const [scratchNotes, setScratchNotes] = useState<{ task1: string; task2: string }>({
-    task1: initialDrafts?.task1?.scratchNotes || "",
-    task2: initialDrafts?.task2?.scratchNotes || "",
-  });
+  const [scratchNotes, setScratchNotes] = useState<{ task1: string; task2: string }>(
+    stash?.scratchNotes ?? {
+      task1: initialDrafts?.task1?.scratchNotes || "",
+      task2: initialDrafts?.task2?.scratchNotes || "",
+    }
+  );
+
+  function stashAnswers() {
+    stashForCheckout(stashKey, { essays, secondsPerPart, highlights, scratchNotes } satisfies SimulatorStash);
+  }
 
   const [confirmModal, setConfirmModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -358,11 +391,16 @@ export function InsperaSimulator({
         </div>
       )}
 
-      <BillingReturnNotice />
+      <BillingReturnNotice proActive={proActive} />
 
       {limit && (
         <div className="px-4 sm:px-6 py-3 border-b border-slate-300">
-          <AiLimitNotice id="simulator-limit-notice" limit={limit} savedNote="Your answers are saved." />
+          <AiLimitNotice
+            id="simulator-limit-notice"
+            limit={limit}
+            savedNote="Your answers stay here if you upgrade."
+            onBeforeCheckout={stashAnswers}
+          />
         </div>
       )}
 
@@ -559,7 +597,12 @@ export function InsperaSimulator({
               )}
 
               {limit && (
-                <AiLimitNotice id="simulator-confirm-limit-notice" limit={limit} savedNote="Your answers are saved." />
+                <AiLimitNotice
+                  id="simulator-confirm-limit-notice"
+                  limit={limit}
+                  savedNote="Your answers stay here if you upgrade."
+                  onBeforeCheckout={stashAnswers}
+                />
               )}
 
               {error && (

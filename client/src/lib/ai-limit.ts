@@ -30,11 +30,3 @@ export function aiLimitFrom(body: unknown): AiLimit | null {
   };
 }
 
-/** Same, from a response body that has not been parsed yet. */
-export function aiLimitFromText(raw: string): AiLimit | null {
-  try {
-    return aiLimitFrom(JSON.parse(raw));
-  } catch {
-    return null;
-  }
-}
