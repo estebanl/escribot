@@ -19,6 +19,13 @@ public sealed class AppOptions
     public string EncryptionSecret { get; set; } = string.Empty;
 
     /// <summary>
+    /// The secret <see cref="EncryptionSecret"/> replaced, while keys saved under it are still
+    /// stored (<c>App__PreviousEncryptionSecret</c>). Saved keys are read with either secret
+    /// and saved again under the current one, so a secret can be rotated without losing them.
+    /// </summary>
+    public string? PreviousEncryptionSecret { get; set; }
+
+    /// <summary>
     /// Public address of the deployment, used to build links in emails and redirects.
     /// Required in production, where it must use HTTPS.
     /// </summary>
