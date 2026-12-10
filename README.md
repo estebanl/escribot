@@ -261,6 +261,7 @@ If a new range is missing, visitors routed through it get `403` from the ingress
 | Variable | Secret | Required | Purpose |
 |---|---|---|---|
 | `App__EncryptionSecret` | Yes | Yes | 32+ char secret used to encrypt user-saved AI API keys. |
+| `App__PreviousEncryptionSecret` | Yes | No | Only while rotating `App__EncryptionSecret`: the old secret, so saved keys can still be read (they are re-encrypted with the new one). |
 | `App__PublicUrl` | No | In prod | Public HTTPS origin used for email links, OAuth, and Stripe redirects. |
 | `App__TrustForwardedHeaders` | No | Behind proxy | Set to `true` behind Container Apps ingress for `X-Forwarded-For` / `X-Forwarded-Proto`. |
 | `App__CloudflareIpRanges` | No | Behind Cloudflare | Cloudflare's CIDR ranges, comma-separated; set from `infra/cloudflare-ips.json` when `BEHIND_CLOUDFLARE=true`. Requests from those ranges take the client address from `CF-Connecting-IP`. |
@@ -279,12 +280,17 @@ If a new range is missing, visitors routed through it get `403` from the ingress
 | `STRIPE_WEBHOOK_SECRET` | Yes | No | Stripe webhook signing secret. |
 | `STRIPE_PRICE_PRO_MONTHLY` | No | No | Stripe monthly Pro price ID. |
 | `STRIPE_PRICE_PRO_YEARLY` | No | No | Stripe yearly Pro price ID. |
+| `STRIPE_PRICE_PRO_ADDITIONAL` | No | No | Comma-separated older Pro price IDs that still grant Pro. Subscriptions on any other price do not. |
 | `OPENROUTER_API_KEY` | Yes | No | Platform OpenRouter API key for Free-tier users. |
 | `DEEPSEEK_API_KEY` | Yes | No | Platform DeepSeek API key. |
 | `GEMINI_API_KEY` | Yes | No | Platform Gemini API key. |
 | `OPENAI_API_KEY` | Yes | No | Platform OpenAI API key. |
 | `ANTHROPIC_API_KEY` | Yes | No | Platform Anthropic API key. |
 | `FREE_PLAN_DAILY_AI_CAP` | No | No | Daily ceiling on Free-plan AI requests across all accounts. |
+| `PLATFORM_ALLOWED_MODELS` | No | No | Extra models Pro accounts may choose on the platform keys (`model` or `provider:model`, comma-separated). The suggested models are always allowed. |
+| `PLATFORM_MAX_PROMPT_PRICE_PER_M` | No | No | Highest OpenRouter input price, in USD per million tokens, for a model chosen on the platform key (default 5). Also sent to OpenRouter as `max_price`. |
+| `PLATFORM_MAX_COMPLETION_PRICE_PER_M` | No | No | Same for output tokens (default 25). |
+| `PWNED_PASSWORDS_CHECK` | No | No | `false` turns off the breached-password check at sign-up and reset (on in production by default). |
 | `FREE_PLAN_EVALUATIONS_PER_MONTH` | No | No | Free graded essays per month (default 3). |
 | `FREE_PLAN_ASSISTS_PER_MONTH` | No | No | Free coaching requests per month (default 30). |
 | `PRO_PLAN_EVALUATIONS_PER_MONTH` | No | No | Pro graded essays per month (default 100). |
