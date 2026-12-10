@@ -4,6 +4,7 @@ using Escribot.Api.Auth;
 using Escribot.Api.Common;
 using Escribot.Api.Data;
 using Escribot.Api.Data.Models;
+using Escribot.Api.Hosting;
 
 namespace Escribot.Api.Api;
 
@@ -22,8 +23,8 @@ internal static class WritingEndpoints
         api.MapGet("/sessions/{id}", GetSessionAsync).OnFailure("Failed to fetch session.");
 
         api.MapGet("/prompts", ListPromptsAsync).OnFailure("Failed to load prompts.");
-        api.MapPost("/prompts", CreatePromptAsync).OnFailure("Failed to save custom prompt.");
-        api.MapPatch("/prompts/{id}", UpdatePromptAsync).OnFailure("Failed to save your changes to the prompt.");
+        api.MapPost("/prompts", CreatePromptAsync).OnFailure("Failed to save custom prompt.").WithBodySizeLimit(RequestLimits.ImageBodyBytes);
+        api.MapPatch("/prompts/{id}", UpdatePromptAsync).OnFailure("Failed to save your changes to the prompt.").WithBodySizeLimit(RequestLimits.ImageBodyBytes);
         api.MapDelete("/prompts/{id}", DeletePromptAsync).OnFailure("Failed to delete the prompt.");
 
         api.MapGet("/vault", ListVaultAsync).OnFailure("Failed to load Vault.");
