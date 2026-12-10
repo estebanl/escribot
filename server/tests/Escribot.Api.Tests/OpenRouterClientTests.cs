@@ -43,6 +43,28 @@ public class OpenRouterClientTests
     }
 
     [Fact]
+    public async Task A_platform_key_call_caps_the_price_and_an_own_key_call_does_not()
+    {
+        var platform = new Capture("""{"model":"m","choices":[{"message":{"content":"{}"}}]}""");
+        using (var handler = new OpenRouterHttpHandler("m", null, "disabled", "low", 100, platform, new OpenRouterMaxPrice(5, 25)))
+        using (var http = new HttpClient(handler))
+        using (var res = await http.SendAsync(NewRequest(), CancellationToken.None))
+        {
+            var maxPrice = JsonNode.Parse(platform.Body!)!["provider"]!["max_price"]!;
+            Assert.Equal(5, maxPrice["prompt"]!.GetValue<double>());
+            Assert.Equal(25, maxPrice["completion"]!.GetValue<double>());
+        }
+
+        var own = new Capture("""{"model":"m","choices":[{"message":{"content":"{}"}}]}""");
+        using (var handler = NewHandler(own))
+        using (var http = new HttpClient(handler))
+        using (var res = await http.SendAsync(NewRequest(), CancellationToken.None))
+        {
+            Assert.Null(JsonNode.Parse(own.Body!)!["provider"]!["max_price"]);
+        }
+    }
+
+    [Fact]
     public async Task Cost_from_several_calls_in_one_scope_is_added_up()
     {
         // A function-invocation loop makes several HTTP calls inside one metering scope.

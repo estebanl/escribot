@@ -113,6 +113,7 @@ public sealed class ApiFactory : WebApplicationFactory<AppOptions>
                 Replace<IDrillRepository>(services);
                 Replace<IAiUsageRepository>(services);
                 Replace<IFreeAiDailyCounter>(services);
+                Replace<IFreeAllowanceClaims>(services);
                 Replace<ISubscriptionRepository>(services);
                 Replace<IAdminRepository>(services);
 

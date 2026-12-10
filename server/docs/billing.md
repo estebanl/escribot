@@ -10,6 +10,7 @@ Stripe Checkout, the customer portal, the Stripe webhook and the admin endpoints
 | `STRIPE_SECRET_KEY` | API key (`sk_test_...` locally) |
 | `STRIPE_PRICE_PRO_MONTHLY` | Monthly Pro price id |
 | `STRIPE_PRICE_PRO_YEARLY` | Optional yearly Pro price id |
+| `STRIPE_PRICE_PRO_ADDITIONAL` | Optional, comma-separated: older Pro price ids that still grant Pro. A subscription on any other price does not |
 | `STRIPE_WEBHOOK_SECRET` | Webhook signing secret (`whsec_...`) |
 | `STRIPE_API_BASE` | Optional, ignored in Production: point at stripe-mock or a fake server |
 

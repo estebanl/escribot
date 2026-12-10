@@ -99,6 +99,7 @@ Order matters:
 | | `AddDataApi` (AI clients, billing, helpers) | `Api/ApiExtensions.cs` |
 | Pipeline | `UseProxyHeaders`: forwarded headers, and `CloudflareClientAddress` behind Cloudflare | `Auth/AuthExtensions.cs` |
 | | `UseHsts` outside Development, `UseSecurityHeaders` | `Hosting/` |
+| | `UseRequestLimits`: 600 `/api` requests a minute per client address (not the Stripe webhook), and a body limit of 1 MB (4 MB where an image is uploaded, 30 MB for a backup) answered 413 before the body is read | `Hosting/RequestLimits.cs` |
 | | `UseClientAppFiles`: the built app's static files | `Hosting/ClientApp.cs` |
 | | `UseAuth`: `ApiErrorHandler`, authentication, `ApiGuard`, authorization | `Auth/AuthExtensions.cs` |
 | | `MapDataApi`: every route under `/api` | `Api/ApiExtensions.cs` |

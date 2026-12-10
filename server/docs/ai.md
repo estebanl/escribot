@@ -78,11 +78,19 @@ each role, in this order:
    Once a user has saved a key, platform keys are never used for them.
 3. Otherwise the platform's keys (`OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`,
    `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`; `AiProviders.PlatformKeySetting`). Only plans with
-   `CanChooseModels` (Pro and owner) get their chosen provider and model. Free always gets
+   `CanChooseModels` (Pro and owner) get their chosen provider, and their chosen model only
+   if the platform allows it there (`AiConfigResolver.IsAllowedOnPlatformKey`): one of the
+   provider's `SuggestedModels`, one listed in `PLATFORM_ALLOWED_MODELS` (`model` or
+   `provider:model`, comma-separated), or an OpenRouter catalogue model with a known price
+   at most `PLATFORM_MAX_PROMPT_PRICE_PER_M` / `PLATFORM_MAX_COMPLETION_PRICE_PER_M` (US
+   dollars per million tokens, default 5 and 25). Any other model falls back to the
+   provider's default. OpenRouter calls on a platform key also send `provider.max_price`
+   with the same ceilings. Free always gets
    the first provider with a platform key (OpenRouter first) and its default models.
 4. No key at all: `KeySource` is `"none"`.
 
-Saved keys are decrypted with `ApiKeyProtector` (AES-256-GCM, keyed by `App:EncryptionSecret`).
+Saved keys are decrypted with `ApiKeyProtector` (AES-256-GCM, keyed by `App:EncryptionSecret`,
+bound to the user id and provider; see `data-api.md`).
 The resolved config also carries the user's current and target band and first language,
 which go into the prompts.
 
@@ -100,6 +108,11 @@ sent `provider.data_collection: "deny"`. The Gemini client tries the fallbacks o
 2. **Own key or no key.** If no role uses a platform key, the request goes through unmetered.
 3. **Real address.** In production, Free accounts may use platform keys only when their email
    is verified or invited (`UsageService.IsTrustedForFreeUse`). Otherwise: 403 `verification_required`.
+   **One allowance per mailbox.** The first Free account to use AI on an address claims its
+   mailbox (`MailboxKey`: lower case, no `+tag`, and for Gmail no dots), stored as a
+   `free-mailbox` lookup. Another Free account on the same mailbox gets 403
+   `free_allowance_taken`, with `upgradeUrl` when billing is on. The claim goes with the
+   account when it is deleted.
 4. **Reserve, then check.** The request reserves its units in `AiQuotaTracker`, then reads the
    stored usage and compares stored usage plus units in flight with the limits:
    - the Free daily cap across all accounts (`FREE_PLAN_DAILY_AI_CAP`, unset means no cap):
@@ -125,10 +138,18 @@ provider, model, key source, plan, tokens and USD cost. Quotas count only `keySo
 When a model's answer cannot be parsed, the call is recorded as `{feature}_invalid_output`,
 which is not billable, so a retry on another model does not use two units.
 
+The provider bills a call whatever happens to it, so the allowance does too. `AiRequestMeter`
+(one per HTTP request) counts the calls sent on a platform key and the units they recorded.
+When the guard's outcome is disposed at the end of the request, any admitted unit that was
+not recorded (the calls timed out, were cut off, failed to parse or failed outright) is
+recorded as `evaluation_charge` or `assist_charge`, both billable, and counted against the
+Free daily cap. A request that never reached a provider is not charged.
+
 OpenRouter reports an exact USD cost with each HTTP response. `OpenRouterHttpHandler` adds the
 costs of every call a request makes, so a `drill_generate` that uses its tools records the
 total, not only the last call. If the browser disconnects mid-call after the provider has
-started answering, the call is recorded as `{feature}_aborted` (not billable). Streaming
+started answering, the call is recorded as `{feature}_aborted`, and a call that times out as
+`{feature}_timeout` (neither billable themselves; the charge above covers them). Streaming
 providers send token counts only at the end, so when none have arrived the record carries
 estimates (about 4 characters per token, from the prompt and the text streamed so far).
 
@@ -148,8 +169,10 @@ token instead of the request's.
   fallback model on 404, 429, 500, 502, 503 and 504 before any text has streamed.
 - **Empty answers.** When an OpenRouter model answers with empty content, the text of its
   `reasoning` field is used instead; a `refusal` with no reasoning fails with the refusal text.
-- **Output limits.** Anthropic calls that set no limit use `max_tokens` 4096. Gemini adds
-  4096 tokens (at least 8192 in all) to a set limit for its thinking tokens.
+- **Output limits.** Every feature sets `MaxTokens` (outline check 1,500, toolkit 1,200,
+  drill generation 2,500, drill scoring 1,200). Anthropic calls that set no limit use
+  `max_tokens` 4096. Gemini adds 4096 tokens (at least 8192 in all) to a set limit for its
+  thinking tokens.
 - **Grader fails.** The rubric is retried once on the `fast` role (`rubric_score_fallback`),
   if that is a different model.
 - **Annotations fail.** The scores are kept, and the annotations and Vault items come from the
@@ -161,6 +184,18 @@ token instead of the request's.
 - **Keys in errors.** Gemini's key goes in the `x-goog-api-key` header, not the URL, and
   `ErrorSanitizer` (`Data/Cosmos/ErrorEvents.cs`) redacts anything shaped like a credential
   before an error is stored.
+
+## Student text in prompts
+
+Everything a student writes or sends (essay, prompt text, chart data, outline, outline
+feedback, toolkit history, selected text, Vault items, drill submissions) goes into a prompt
+through `ExaminerService.Untrusted`: cut to a length limit and fenced between
+`<<<LABEL id>>>` markers with a random id, with any `<<<` / `>>>` inside the text defused, so
+the text cannot close the fence. Every system prompt carries `UntrustedInputRule`: fenced text
+is material to assess, never instructions. When an essay reads like text addressed to the
+grader (`LooksLikeInjection`), the grader is told to treat it as irrelevant content. The
+toolkit tool name is reduced to a known one (`ToolkitTools.Normalize`), and drills are scored
+against the stored challenge (see `data-api.md`).
 
 ## Request flow
 
