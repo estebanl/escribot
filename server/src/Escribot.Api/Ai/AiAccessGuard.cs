@@ -8,9 +8,34 @@ using Escribot.Api.Data.Models;
 
 namespace Escribot.Api.Ai;
 
-public sealed record AiGuardOutcome(IResult? Blocked, ResolvedAiConfig? Config, IDisposable? Reservation = null) : IDisposable
+/// <summary>
+/// The answer of <see cref="AiAccessGuard"/>. Dispose it with <c>await using</c> once the
+/// request's AI work is over: that charges any quota unit the work did not record (see
+/// <see cref="AiRequestMeter"/>) and then releases the in-flight reservation.
+/// </summary>
+public sealed record AiGuardOutcome(IResult? Blocked, ResolvedAiConfig? Config, IDisposable? Reservation = null) : IDisposable, IAsyncDisposable
 {
+    /// <summary>Run once when the request ends, before the reservation is released.</summary>
+    internal Func<Task>? OnCompleted { get; init; }
+
+    private int _completed;
+
     public void Dispose() => Reservation?.Dispose();
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (OnCompleted is { } completed && Interlocked.Exchange(ref _completed, 1) == 0)
+            {
+                await completed();
+            }
+        }
+        finally
+        {
+            Reservation?.Dispose();
+        }
+    }
 }
 
 /// <summary>
@@ -128,9 +153,19 @@ public sealed class AiAccessGuard(
     IHostEnvironment environment,
     TimeProvider time,
     AiQuotaTracker quotaTracker,
-    PlanCatalog planCatalog)
+    PlanCatalog planCatalog,
+    AiRequestMeter? meter = null,
+    IFreeAllowanceClaims? freeClaims = null)
 {
     public const int AiRequestsPerMinute = 20;
+
+    /// <summary>The usage feature of a unit charged for AI work that recorded none (see <see cref="AiRequestMeter"/>).</summary>
+    public const string EvaluationChargeFeature = "evaluation_charge";
+
+    /// <inheritdoc cref="EvaluationChargeFeature"/>
+    public const string AssistChargeFeature = "assist_charge";
+
+    private readonly AiRequestMeter _meter = meter ?? new AiRequestMeter();
 
     public async Task<AiGuardOutcome> GuardWithConfigAsync(
         UserAccount account,
@@ -166,6 +201,25 @@ public sealed class AiAccessGuard(
                     {
                         ["error"] = "Verify your email address to start using your free AI grading and coaching.",
                         ["code"] = "verification_required",
+                    },
+                    statusCode: StatusCodes.Status403Forbidden),
+                null);
+        }
+
+        // One Free allowance per mailbox: more accounts on aliases of the same address
+        // (dots and +tags) do not get more free AI.
+        if (cfg.Plan == Plans.Free && freeClaims is not null
+            && !await freeClaims.ClaimAsync(MailboxKey.For(account.Email), account.Id, cancellationToken))
+        {
+            return new AiGuardOutcome(
+                Results.Json(
+                    new JsonObject
+                    {
+                        ["error"] = billingEnabled
+                            ? "Another account with this email address already uses the free plan. Sign in to that account, or upgrade to Pro."
+                            : "Another account with this email address already uses the free plan. Sign in to that account to keep going.",
+                        ["code"] = "free_allowance_taken",
+                        ["upgradeUrl"] = billingEnabled ? "/pricing" : null,
                     },
                     statusCode: StatusCodes.Status403Forbidden),
                 null);
@@ -237,7 +291,10 @@ public sealed class AiAccessGuard(
             }
 
             admitted = true;
-            return new AiGuardOutcome(null, cfg, reservation);
+            return new AiGuardOutcome(null, cfg, reservation)
+            {
+                OnCompleted = () => ChargeUnbilledAsync(account.Id, cfg.Plan, kind, units),
+            };
         }
         finally
         {
@@ -248,13 +305,49 @@ public sealed class AiAccessGuard(
         }
     }
 
+    /// <summary>
+    /// Records the units of an admitted request that reached a provider but recorded none:
+    /// calls that timed out, were cut off, failed to parse or failed outright are billed by
+    /// the provider all the same, so they count against the allowance like any other.
+    /// </summary>
+    private async Task ChargeUnbilledAsync(string userId, string plan, AiRequestKind kind, int units)
+    {
+        if (_meter.PlatformCalls == 0)
+        {
+            return;
+        }
+
+        var missing = units - _meter.BilledUnits;
+        for (var i = 0; i < missing; i++)
+        {
+            await usageRepo.RecordAsync(
+                userId,
+                new AiUsageRecord
+                {
+                    Id = $"use-{Guid.NewGuid()}",
+                    UserId = userId,
+                    Feature = kind == AiRequestKind.Evaluation ? EvaluationChargeFeature : AssistChargeFeature,
+                    Provider = string.Empty,
+                    KeySource = "platform",
+                    Plan = plan,
+                    ModelUsed = string.Empty,
+                    CreatedAt = time.GetUtcNow(),
+                },
+                CancellationToken.None);
+            if (plan == Plans.Free)
+            {
+                await freeDailyCounter.IncrementTodayAsync(CancellationToken.None);
+            }
+        }
+    }
+
     public async Task<IResult?> GuardAsync(
         UserAccount account,
         AiRequestKind kind,
         int units = 1,
         CancellationToken cancellationToken = default)
     {
-        using var outcome = await GuardWithConfigAsync(account, kind, units, cancellationToken);
+        await using var outcome = await GuardWithConfigAsync(account, kind, units, cancellationToken);
         return outcome.Blocked;
     }
 

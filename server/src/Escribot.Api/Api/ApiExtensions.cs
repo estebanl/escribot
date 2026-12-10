@@ -50,6 +50,7 @@ internal static class ApiExtensions
         builder.Services.AddScoped<UserHistoryTools>();
         builder.Services.AddSingleton<AiConfigResolver>();
         builder.Services.AddSingleton<AiQuotaTracker>();
+        builder.Services.AddScoped<AiRequestMeter>();
         builder.Services.AddScoped<AiCompletionService>();
         builder.Services.AddScoped<AiAccessGuard>();
         builder.Services.AddScoped<ExaminerService>();

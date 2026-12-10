@@ -232,6 +232,16 @@ public interface IRateLimiter
     Task<RateLimitResult> CheckAsync(string key, int limit, TimeSpan window, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Which account holds the Free allowance of each mailbox (see <see cref="Common.MailboxKey"/>).</summary>
+public interface IFreeAllowanceClaims
+{
+    /// <summary>
+    /// Claims the mailbox's Free allowance for the user if no other account holds it.
+    /// Returns whether the user holds it now. A deleted account's claim goes with it.
+    /// </summary>
+    Task<bool> ClaimAsync(string mailbox, string userId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>Platform-wide count of Free-plan AI requests in the current UTC day.</summary>
 public interface IFreeAiDailyCounter
 {
