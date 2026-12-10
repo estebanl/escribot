@@ -23,7 +23,7 @@
 
     <!-- Sign-in and email -->
     <PackageVersion Include="Azure.Communication.Email" Version="1.1.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="11.0.1" />
 
     <!-- Billing -->
     <PackageVersion Include="Stripe.net" Version="53.2.0" />
