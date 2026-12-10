@@ -14,6 +14,7 @@ import {
   Shield,
 } from "lucide-react";
 import { auth } from "@/lib/auth";
+import { BillingReturnNotice } from "@/components/BillingReturnNotice";
 
 const NAV_ITEMS = [
   { href: "/", label: "Studio", icon: BookOpen, id: "nav-studio" },
@@ -37,7 +38,7 @@ export function AppShell({
   user,
 }: {
   children: React.ReactNode;
-  user?: { name: string; email: string; canUpgrade?: boolean; isAdmin?: boolean } | null;
+  user?: { name: string; email: string; plan?: string; canUpgrade?: boolean; isAdmin?: boolean } | null;
 }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -144,7 +145,7 @@ export function AppShell({
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium transition"
               >
                 <Sparkles className="w-4 h-4" />
-                <span className="hidden xl:inline">Upgrade</span>
+                <span className="hidden md:inline lg:hidden xl:inline">Upgrade</span>
               </Link>
             )}
 
@@ -163,7 +164,12 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="flex-1 pb-10">{children}</main>
+      <main className="flex-1 pb-10">
+        {pathname !== "/settings" && pathname !== "/pricing" && (
+          <BillingReturnNotice proActive={user?.plan ? user.plan !== "free" : undefined} />
+        )}
+        {children}
+      </main>
 
       <footer className="border-t border-line mb-16 lg:mb-0">
         <nav

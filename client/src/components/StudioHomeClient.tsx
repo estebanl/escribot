@@ -6,10 +6,8 @@ import {
   Upload,
   Sparkles,
   ArrowUpRight,
-  SlidersHorizontal,
   ArrowRight,
   ChevronDown,
-  AlertTriangle,
   Layers,
   Loader2,
   Pencil,
@@ -22,6 +20,7 @@ import {
   type PromptRecord,
 } from "./PromptModals";
 import { TaskVisualRenderer } from "./TaskVisualRenderer";
+import { AllowanceStrip, type Allowance } from "./AllowanceStrip";
 import { ModelAnswer } from "./ModelAnswer";
 import type { SessionMode } from "@/lib/types";
 
@@ -63,6 +62,8 @@ export function StudioHomeClient({
   promptUsage = {},
   settingsSummary,
   canTransformSvg = false,
+  allowance,
+  email,
 }: {
   initialPrompts: PromptRecord[];
   recentSessions: RecentSessionSummary[];
@@ -75,9 +76,10 @@ export function StudioHomeClient({
     nativeLanguage: string;
     l1CoachingEnabled: boolean;
     activeProvider: string;
-    activeProviderReady: boolean;
   };
   canTransformSvg?: boolean;
+  allowance: Allowance;
+  email: string;
 }) {
   const navigate = useNavigate();
   const [prompts, setPrompts] = useState<PromptRecord[]>(initialPrompts);
@@ -206,26 +208,8 @@ export function StudioHomeClient({
         </div>
       </section>
 
-      {/* AI provider readiness */}
-      {!settingsSummary.activeProviderReady && (
-        <div
-          id="ai-key-setup-banner"
-          className="editorial-surface rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4"
-          style={{ borderLeftColor: "var(--accent-warm)" }}
-        >
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-4 h-4 text-warm shrink-0 mt-0.5" />
-            <p className="text-sm text-ink-secondary">
-              <strong className="text-ink font-semibold">Grading isn't connected yet.</strong>{" "}
-              Add your AI key in Settings to get band scores, rewrites and chart reading.
-            </p>
-          </div>
-          <Link to="/settings" className="btn btn-sm btn-secondary shrink-0">
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Open Settings</span>
-          </Link>
-        </div>
-      )}
+      {/* This month's graded essays, and the way to Pro */}
+      <AllowanceStrip allowance={allowance} email={email} />
 
       {/* 60-minute full mock exam */}
       {mockOpen && (

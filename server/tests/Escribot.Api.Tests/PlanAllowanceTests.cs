@@ -152,7 +152,9 @@ public class PlanAllowanceTests
         Assert.Equal(HttpStatusCode.TooManyRequests, second.StatusCode);
         var body = await AuthEndpointTests.Json(second);
         Assert.Equal("quota_exceeded", body.GetProperty("code").GetString());
-        Assert.Contains("You have used all 1 ", body.GetProperty("error").GetString());
+        Assert.Contains("You've used your 1 free graded essay for ", body.GetProperty("error").GetString());
+        Assert.DoesNotContain("API key", body.GetProperty("error").GetString());
+        Assert.True(body.TryGetProperty("resetsAt", out _));
 
         // The Settings page reports the same limit the guard enforced.
         using var settingsRes = await browser.GetAsync("/api/settings");

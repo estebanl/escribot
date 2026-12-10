@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Escribot.Api.Api;
 using Escribot.Api.Billing;
 using Escribot.Api.Common;
 using Escribot.Api.Data.Models;
@@ -425,6 +426,38 @@ public class BillingTests
         Assert.Equal("https://app.example.test/settings?billing=success", stripe.Checkouts[0].SuccessUrl);
         Assert.Equal("https://app.example.test/pricing?billing=canceled", stripe.Checkouts[0].CancelUrl);
     }
+
+    [Fact]
+    public async Task Checkout_from_an_upgrade_card_returns_to_that_page_and_ignores_other_sites()
+    {
+        var stripe = new FakeStripeGateway();
+        await using var factory = CreateFactory(stripe, extra: new() { ["App:PublicUrl"] = "https://app.example.test/" });
+        var (browser, _) = await SignUpAsync(factory, "checkout-return");
+
+        using var fromEssay = await browser.PostAsJsonAsync("/api/billing/checkout", new { interval = "month", returnTo = "/write/abc123?tab=coach" });
+        Assert.Equal(HttpStatusCode.OK, fromEssay.StatusCode);
+        using var elsewhere = await browser.PostAsJsonAsync("/api/billing/checkout", new { interval = "month", returnTo = "//evil.example/steal" });
+        Assert.Equal(HttpStatusCode.OK, elsewhere.StatusCode);
+
+        Assert.Equal("https://app.example.test/write/abc123?tab=coach&billing=success", stripe.Checkouts[0].SuccessUrl);
+        Assert.Equal("https://app.example.test/write/abc123?tab=coach&billing=canceled", stripe.Checkouts[0].CancelUrl);
+        Assert.Equal("https://app.example.test/settings?billing=success", stripe.Checkouts[1].SuccessUrl);
+        Assert.Equal("https://app.example.test/pricing?billing=canceled", stripe.Checkouts[1].CancelUrl);
+    }
+
+    [Theory]
+    [InlineData("/write/abc", "/write/abc")]
+    [InlineData("/drills?x=1", "/drills?x=1")]
+    [InlineData("//evil.example", null)]
+    [InlineData("/\\evil.example", null)]
+    [InlineData("https://evil.example", null)]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData("/write#frag", null)]
+    [InlineData("/a b", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void Only_a_plain_path_on_this_site_is_a_return_path(string? value, string? expected) =>
+        Assert.Equal(expected, BillingEndpoints.SafeReturnPath(value));
 
     [Fact]
     public async Task Checkout_refuses_a_user_who_already_has_pro_or_an_interval_not_offered()

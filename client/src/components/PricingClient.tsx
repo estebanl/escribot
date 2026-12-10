@@ -191,7 +191,9 @@ export function PricingClient({
         </section>
 
         <section
-          className="editorial-surface rounded-2xl p-6 sm:p-7 flex flex-col gap-5 border-2"
+          className={`editorial-surface rounded-2xl p-6 sm:p-7 flex flex-col gap-5 border-2 ${
+            viewer === "free" ? "order-first md:order-none" : ""
+          }`}
           style={{ borderColor: "var(--accent-primary)" }}
         >
           <div>
@@ -225,9 +227,7 @@ export function PricingClient({
       </div>
 
       <p className="text-center text-sm text-ink-secondary max-w-xl mx-auto">
-        Have your own OpenRouter, OpenAI, Anthropic, Gemini or DeepSeek API key? Add it in
-        Settings to use Escribot without monthly limits on any plan. Subscriptions
-        renew automatically and can be canceled any time from Manage billing.
+        Subscriptions renew automatically and can be canceled any time from Manage billing.
       </p>
     </div>
   );

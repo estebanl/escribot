@@ -125,7 +125,13 @@ public class PageEndpointTests
         Assert.Equal(7.5, summary.GetProperty("targetBand").GetDouble());
         Assert.Equal("2026-12-24", summary.GetProperty("examDate").GetString());
         Assert.Equal("pt", summary.GetProperty("nativeLanguage").GetString());
-        Assert.False(summary.GetProperty("activeProviderReady").GetBoolean());
+
+        // No platform key in tests: the home page says grading is unavailable, not "add a key".
+        var allowance = studio.GetProperty("allowance");
+        Assert.Equal("free", allowance.GetProperty("plan").GetString());
+        Assert.Equal("none", allowance.GetProperty("keySource").GetString());
+        Assert.Equal(0, allowance.GetProperty("used").GetInt32());
+        Assert.True(allowance.TryGetProperty("resetsAt", out _));
     }
 
     [Fact]

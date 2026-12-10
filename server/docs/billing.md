@@ -21,7 +21,7 @@ empty. The webhook needs only the key and the secret.
 
 | Route | Notes |
 |---|---|
-| `POST /api/billing/checkout` | `{ interval?: "month" \| "year" }` → `{ url }`. 10 per 10 minutes. 400 for the owner or an interval not offered, 409 `already_subscribed` when the user already has Pro access, 502 when Stripe fails |
+| `POST /api/billing/checkout` | `{ interval?: "month" \| "year", returnTo?: "/path?query" }` → `{ url }`. With a `returnTo` (a plain path on this site; anything else is ignored, see `BillingEndpoints.SafeReturnPath`), Checkout returns there with `?billing=success` or `?billing=canceled`; without one, to `/settings` and `/pricing`. 10 per 10 minutes. 400 for the owner or an interval not offered, 409 `already_subscribed` when the user already has Pro access, 502 when Stripe fails |
 | `POST /api/billing/portal` | → `{ url }`. 404 until the user has a subscription |
 | `GET /api/billing/prices` | Public. `{ billingEnabled, prices: { month?, year? }, viewer, hasSubscription }`; prices are `{ unitAmount, currency, interval }` in minor units and kept for an hour |
 | `POST /api/stripe/webhook` | Public, verified by `Stripe-Signature`. 400 for a bad signature, 503 when not configured, 500 (so Stripe retries) when applying fails |

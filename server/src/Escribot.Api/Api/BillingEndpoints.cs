@@ -56,7 +56,7 @@ internal static partial class BillingEndpoints
         }
 
         // An unreadable or missing body means the monthly price, as before.
-        var interval = await ReadIntervalAsync(context.Request, cancellationToken);
+        var (interval, returnTo) = await ReadCheckoutBodyAsync(context.Request, cancellationToken);
         if (stripe.ProPriceId(interval) is not { } priceId)
         {
             return ApiResults.Error(StatusCodes.Status400BadRequest, "That billing period is not offered.");
@@ -76,8 +76,11 @@ internal static partial class BillingEndpoints
 
             var customerId = await sync.GetOrCreateCustomerAsync(account, cancellationToken);
             var origin = AppOrigin(context.Request, options.Value);
+            // From an upgrade card, Checkout returns to the page the student was on.
+            var successUrl = returnTo is null ? $"{origin}/settings?billing=success" : $"{origin}{WithQuery(returnTo, "billing=success")}";
+            var cancelUrl = returnTo is null ? $"{origin}/pricing?billing=canceled" : $"{origin}{WithQuery(returnTo, "billing=canceled")}";
             var url = await gateway.CreateCheckoutSessionAsync(
-                new CheckoutRequest(customerId, account.Id, priceId, $"{origin}/settings?billing=success", $"{origin}/pricing?billing=canceled"),
+                new CheckoutRequest(customerId, account.Id, priceId, successUrl, cancelUrl),
                 cancellationToken);
             return Results.Json(new JsonObject { ["url"] = url });
         }
@@ -216,18 +219,54 @@ internal static partial class BillingEndpoints
     internal static string AppOrigin(HttpRequest request, AppOptions options) =>
         (options.PublicUrl?.GetLeftPart(UriPartial.Path) ?? $"{request.Scheme}://{request.Host}").TrimEnd('/');
 
-    private static async Task<string> ReadIntervalAsync(HttpRequest request, CancellationToken cancellationToken)
+    private static async Task<(string Interval, string? ReturnTo)> ReadCheckoutBodyAsync(HttpRequest request, CancellationToken cancellationToken)
     {
         try
         {
             var json = await request.ReadFromJsonAsync<JsonElement>(cancellationToken);
-            return new Body(json).String("interval") == StripeSettings.Year ? StripeSettings.Year : StripeSettings.Month;
+            var body = new Body(json);
+            var interval = body.String("interval") == StripeSettings.Year ? StripeSettings.Year : StripeSettings.Month;
+            return (interval, SafeReturnPath(body.String("returnTo")));
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or BadHttpRequestException)
         {
-            return StripeSettings.Month;
+            return (StripeSettings.Month, null);
         }
     }
+
+    private const int MaxReturnPathLength = 200;
+
+    /// <summary>
+    /// A path on this site to come back to after Checkout, or null. Only a plain path with an
+    /// optional query is accepted: it must start with one "/", so "//host", "/\host", a scheme
+    /// or a fragment can never send the browser to another site.
+    /// </summary>
+    internal static string? SafeReturnPath(string? value)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length > MaxReturnPathLength)
+        {
+            return null;
+        }
+
+        if (value[0] != '/' || (value.Length > 1 && (value[1] == '/' || value[1] == '\\')))
+        {
+            return null;
+        }
+
+        foreach (var c in value)
+        {
+            var allowed = char.IsAsciiLetterOrDigit(c) || "/-_.~?=&%".Contains(c);
+            if (!allowed)
+            {
+                return null;
+            }
+        }
+
+        return value;
+    }
+
+    private static string WithQuery(string path, string pair) =>
+        path + (path.Contains('?') ? '&' : '?') + pair;
 
     /// <summary>The body as text, or null when it is larger than <see cref="MaxWebhookBytes"/>.</summary>
     private static async Task<string?> ReadBodyAsync(HttpRequest request, CancellationToken cancellationToken)

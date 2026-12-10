@@ -116,12 +116,15 @@ internal static class PageEndpoints
         IWritingRepository writing,
         ISettingsRepository settings,
         AiConfigResolver aiConfig,
+        UsageService usageService,
+        IConfiguration configuration,
         CancellationToken cancellationToken)
     {
         var account = context.GetSession()!.Account;
         var userId = account.Id;
         var stored = await settings.GetOrCreateAsync(userId, cancellationToken);
         var config = await aiConfig.ResolveAsync(account, cancellationToken);
+        var usage = await usageService.GetSummaryAsync(account, stored, cancellationToken);
 
         var visible = (await prompts.ListVisibleAsync(userId, cancellationToken)).OrderByDescending(p => p.CreatedAt).ToList();
         var promptsById = visible.ToDictionary(p => p.Id);
@@ -165,7 +168,18 @@ internal static class PageEndpoints
                 ["nativeLanguage"] = config.NativeLanguage,
                 ["l1CoachingEnabled"] = config.L1CoachingEnabled,
                 ["activeProvider"] = config.Grader.Provider,
-                ["activeProviderReady"] = !string.IsNullOrEmpty(config.Grader.ApiKey),
+            },
+            // This month's graded essays, for the allowance strip. Enforced by AiAccessGuard.
+            ["allowance"] = new JsonObject
+            {
+                ["plan"] = usage.Plan,
+                ["keySource"] = usage.KeySource,
+                ["used"] = usage.Evaluations.Used,
+                ["limit"] = usage.Evaluations.Limit,
+                ["resetsAt"] = usage.ResetsAt,
+                ["verificationRequired"] = usage.VerificationRequired,
+                ["canUpgrade"] = usage.Plan == Plans.Free && Plans.IsBillingEnabled(configuration),
+                ["proEvaluationsPerMonth"] = usage.ProEvaluationsPerMonth,
             },
         });
     }

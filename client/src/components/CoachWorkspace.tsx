@@ -1,3 +1,5 @@
+import { AiLimitNotice } from "@/components/AiLimitNotice";
+import type { AiLimit } from "@/lib/ai-limit";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
@@ -187,6 +189,7 @@ export function CoachWorkspace({
   const [submitting, setSubmitting] = useState(false);
   const [gradingStage, setGradingStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<AiLimit | null>(null);
   const [errorKind, setErrorKind] = useState<EvaluationErrorKind | null>(null);
   const [canRetryGrading, setCanRetryGrading] = useState(false);
 
@@ -353,6 +356,7 @@ export function CoachWorkspace({
   async function handleValidateOutline() {
     setCheckingOutline(true);
     setError(null);
+    setLimit(null);
     setErrorKind(null);
     setCanRetryGrading(false);
     try {
@@ -367,7 +371,8 @@ export function CoachWorkspace({
         "checking your outline"
       );
       if (!outcome.ok) {
-        setError(outcome.error);
+        if (outcome.limit) setLimit(outcome.limit);
+        else setError(outcome.error);
       } else {
         setOutlineFeedback(outcome.data.feedback);
         setValidatedOutline({ ...outline });
@@ -394,6 +399,7 @@ export function CoachWorkspace({
 
     setToolkitLoading(tool);
     setError(null);
+    setLimit(null);
     setErrorKind(null);
     setCanRetryGrading(false);
     try {
@@ -409,7 +415,8 @@ export function CoachWorkspace({
         "consulting the coach toolkit"
       );
       if (!outcome.ok) {
-        setError(outcome.error);
+        if (outcome.limit) setLimit(outcome.limit);
+        else setError(outcome.error);
       } else {
         const entry: ToolkitEntry = { ...outcome.data.result, checkedText: targetText };
         setToolkitResult(entry);
@@ -430,6 +437,7 @@ export function CoachWorkspace({
     setSubmitting(true);
     setGradingStage("Examiner reviewing prompt & essay...");
     setError(null);
+    setLimit(null);
     setErrorKind(null);
     setCanRetryGrading(false);
 
@@ -452,6 +460,12 @@ export function CoachWorkspace({
       (stage) => setGradingStage(stage)
     );
 
+    if (!outcome.ok && outcome.limit) {
+      setLimit(outcome.limit);
+      setSubmitting(false);
+      setGradingStage(null);
+      return;
+    }
     if (!outcome.ok) {
       setError(outcome.error || "Evaluation failed. Please try again.");
       setErrorKind(outcome.errorKind || "server");
@@ -692,6 +706,8 @@ export function CoachWorkspace({
           <span className="font-medium">{gradingStage}</span>
         </div>
       )}
+
+      {limit && <AiLimitNotice limit={limit} savedNote="Your essay is saved." />}
 
       {error && (
         <div

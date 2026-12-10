@@ -560,7 +560,7 @@ public sealed partial class ExaminerService(
                 Readiness = hasOverviewOrThesis && hasBodies ? "strong" : "needs_refinement",
                 EstimatedTaskBandCeiling = hasOverviewOrThesis && hasBodies ? 7.5 : 6.0,
                 VerdictSummary = hasOverviewOrThesis && hasBodies
-                    ? "Solid structural skeleton (Local Preview — add your DeepSeek API key in Settings for live prompt-specific validation)."
+                    ? "Solid structural skeleton (quick preview — live AI checking is unavailable right now, so this is a structural check only)."
                     : "Your plan is still too brief—spell out your exact macro overview/thesis and concrete evidence for both body paragraphs before starting the timer.",
                 OverviewOrThesisCheck = taskType == Ielts.Task1
                     ? "Ensure your Overview identifies 2–3 overarching trends or extremes WITHOUT quoting raw statistics (save exact numbers for Body 1 & Body 2)."
@@ -636,7 +636,7 @@ public sealed partial class ExaminerService(
                     "l1_check" => $"{l1Profile.Label} Transfer Scan (Preview)",
                     _ => "Paragraph Coherence & Topic-Sentence Check (Preview)",
                 },
-                Analysis = "Add your DeepSeek API key in Settings to unlock live context-aware rewrites of your exact selection. Meanwhile, verify that your sentence avoids sweeping absolutes ('always', 'everyone') and links back to the prompt's core claim without mechanical connectors.",
+                Analysis = "Live AI rewrites are unavailable right now, so this is a quick preview. Meanwhile, verify that your sentence avoids sweeping absolutes ('always', 'everyone') and links back to the prompt's core claim without mechanical connectors.",
                 Suggestions =
                 [
                     new()
@@ -731,7 +731,7 @@ public sealed partial class ExaminerService(
                         new JsonObject { ["year"] = "2015", ["nordic"] = 51, ["eastAsia"] = 56, ["latam"] = 24 },
                         new JsonObject { ["year"] = "2020", ["nordic"] = 64, ["eastAsia"] = 72, ["latam"] = 37 },
                         new JsonObject { ["year"] = "2025", ["nordic"] = 74, ["eastAsia"] = 83, ["latam"] = 49 }),
-                    ["sourceNote"] = "Generated Practice Dataset (Connect DeepSeek API key for infinite custom charts)",
+                    ["sourceNote"] = "Generated practice dataset",
                 });
         }
 
@@ -914,7 +914,7 @@ public sealed partial class ExaminerService(
                 ScoreOutOf10 = score,
                 EstimatedBandImpact = score >= 8 ? "Band 7.5–8.0 execution" : "Band 6.0–6.5 execution",
                 Feedback = score >= 8
-                    ? "Clean, compact academic phrasing! Compare your version against the Band 8.5 reference below (add your DeepSeek API key in Settings for live line-by-line drill scoring)."
+                    ? "Clean, compact academic phrasing! Compare your version against the Band 8.5 reference below (live line-by-line scoring is unavailable right now)."
                     : hasMechanical
                         ? "Watch out—a mechanical connector slipped in. Try linking clauses with demonstrative noun phrases ('This shift...') instead."
                         : "Expand your response into complete academic sentences addressing every flaw in the prompt.",
@@ -1078,7 +1078,7 @@ public sealed partial class ExaminerService(
                 + (usedWords.Count > 0
                     ? $"You used useful words like “{string.Join("”, “", usedWords.Take(2))}”. "
                     : "Try using 2 or 3 words from the word bank next time. ")
-                + "Compare your answer with the example below. (Add an AI key in Settings for personal feedback.)",
+                + "Compare your answer with the example below. (Personal AI feedback is unavailable right now.)",
             ImprovedVersion = challenge.ReferenceModelAnswer,
             KeyTakeaway = challenge.Hints?.FirstOrDefault() ?? "Short, clear sentences are better than long, confusing ones.",
             OneThingToFix = oneThingToFix,
@@ -1375,7 +1375,7 @@ public sealed partial class ExaminerService(
             CcBand = ccBand,
             LrBand = lrBand,
             GraBand = graBand,
-            ExaminerSummary = $"[Local Diagnostic Preview — Add your DeepSeek API key in Settings for full DeepSeek-V4-Pro grading & personalised Band {cfg.TargetBand.ToString("F1", CultureInfo.InvariantCulture)} rewrites.] Structural scan analysed {wordCount} words across {paragraphs.Count} paragraph(s).",
+            ExaminerSummary = $"[Quick preview — full AI grading and personalised Band {cfg.TargetBand.ToString("F1", CultureInfo.InvariantCulture)} rewrites are unavailable right now. Please try again later.] Structural scan analysed {wordCount} words across {paragraphs.Count} paragraph(s).",
             Criteria = new EvaluationCriteria
             {
                 TaTr = new CriterionFeedback
@@ -1420,16 +1420,16 @@ public sealed partial class ExaminerService(
                 },
             },
             InlineAnnotations = annotations,
-            TargetBandRewrite = "Connect your DeepSeek API key (or Gemini / OpenAI / Anthropic) in Settings → AI Engine to generate a full side-by-side Band 8.0+ rewrite of your exact essay arguments!",
+            TargetBandRewrite = "A full side-by-side Band 8.0+ rewrite of your essay appears here when AI grading is available. Please try again later.",
             RewriteKeyChanges =
             [
-                "Add DEEPSEEK_API_KEY in Settings (or .env) to activate DeepSeek-V4-Pro rewrites and multimodal Task 1 chart verification.",
+                "Try again later for AI rewrites and Task 1 chart checking.",
             ],
             TopPriorities =
             [
                 wordCount < minWords
                     ? $"Expand response past the {minWords}-word threshold ({wordCount} words written)."
-                    : "Configure your DeepSeek API key in Settings to unlock full examiner commentary.",
+                    : "Full examiner commentary is unavailable right now. Please try again later.",
                 "Eliminate mechanical sequence linkers in favour of thematic referencing.",
                 "Double-check L1 false cognates and comma-spliced conjunctive adverbs.",
             ],

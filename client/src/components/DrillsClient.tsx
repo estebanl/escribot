@@ -1,3 +1,6 @@
+import { AiLimitNotice } from "@/components/AiLimitNotice";
+import { clearCheckoutStash, peekCheckoutStash, stashForCheckout } from "@/lib/checkout-stash";
+import { aiLimitFrom, type AiLimit } from "@/lib/ai-limit";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -84,6 +87,16 @@ const LEVEL_OPTIONS: Array<{ value: DrillLevel; label: string }> = [
 ];
 
 const LEVEL_STORAGE_KEY = "escribot:drill-level";
+const DRILL_STASH_KEY = "drill";
+
+interface DrillStash {
+  type: DrillType;
+  drillId: string | null;
+  challenge: MicroDrillChallenge;
+  response: string;
+  secondsLeft: number;
+  totalSeconds: number;
+}
 
 function readStoredLevel(): DrillLevel | null {
   try {
@@ -112,19 +125,24 @@ export function DrillsClient({
   levelForcedByUrl?: boolean;
 }) {
   const [level, setLevel] = useState<DrillLevel>(defaultLevel);
-  const [selectedType, setSelectedType] = useState<DrillType>(recommendedDrill);
+  // A drill in progress stashed before an upgrade from the limit card, restored once on return.
+  const [stash] = useState(() => peekCheckoutStash<DrillStash>(DRILL_STASH_KEY));
+  useEffect(() => clearCheckoutStash(DRILL_STASH_KEY), []);
+
+  const [selectedType, setSelectedType] = useState<DrillType>(stash?.type ?? recommendedDrill);
   const [loadingChallenge, setLoadingChallenge] = useState(false);
-  const [drillId, setDrillId] = useState<string | null>(null);
-  const [challenge, setChallenge] = useState<MicroDrillChallenge | null>(null);
-  const [response, setResponse] = useState("");
-  const [secondsLeft, setSecondsLeft] = useState(0);
-  const [totalSeconds, setTotalSeconds] = useState(300);
+  const [drillId, setDrillId] = useState<string | null>(stash?.drillId ?? null);
+  const [challenge, setChallenge] = useState<MicroDrillChallenge | null>(stash?.challenge ?? null);
+  const [response, setResponse] = useState(stash?.response ?? "");
+  const [secondsLeft, setSecondsLeft] = useState(stash?.secondsLeft ?? 0);
+  const [totalSeconds, setTotalSeconds] = useState(stash?.totalSeconds ?? 300);
   // true while the focused drill view is shown instead of the drill cards.
-  const [focused, setFocused] = useState(false);
+  const [focused, setFocused] = useState(stash !== null);
   const [showHints, setShowHints] = useState(false);
   const [scoring, setScoring] = useState(false);
   const [scoreResult, setScoreResult] = useState<MicroDrillScore | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [aiLimit, setAiLimit] = useState<AiLimit | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const drillHeadingRef = useRef<HTMLHeadingElement>(null);
   // Bumped on every new request and on level change, so stale responses are ignored.
@@ -151,6 +169,7 @@ export function DrillsClient({
     setScoreResult(null);
     setResponse("");
     setError(null);
+    setAiLimit(null);
     setFocused(false);
   }
 
@@ -161,6 +180,7 @@ export function DrillsClient({
       setLoadingChallenge(false);
     }
     setError(null);
+    setAiLimit(null);
     setFocused(false);
     window.scrollTo(0, 0);
   }
@@ -212,6 +232,7 @@ export function DrillsClient({
     setResponse("");
     setShowHints(level === "beginner");
     setError(null);
+    setAiLimit(null);
     try {
       const res = await fetch("/api/drills", {
         method: "POST",
@@ -221,7 +242,9 @@ export function DrillsClient({
       const data = await res.json();
       if (seq !== requestSeq.current) return;
       if (!res.ok) {
-        setError(data.error || "Failed to generate micro-drill.");
+        const refused = aiLimitFrom(data);
+        if (refused) setAiLimit(refused);
+        else setError(data.error || "Failed to generate micro-drill.");
       } else {
         setDrillId(data.drillId);
         setChallenge(data.challenge);
@@ -242,6 +265,7 @@ export function DrillsClient({
     const seq = ++requestSeq.current;
     setScoring(true);
     setError(null);
+    setAiLimit(null);
     try {
       const res = await fetch("/api/drills", {
         method: "POST",
@@ -257,7 +281,9 @@ export function DrillsClient({
       const data = await res.json();
       if (seq !== requestSeq.current) return;
       if (!res.ok) {
-        setError(data.error || "Failed to score drill.");
+        const refused = aiLimitFrom(data);
+        if (refused) setAiLimit(refused);
+        else setError(data.error || "Failed to score drill.");
       } else {
         setScoreResult(data.score);
       }
@@ -525,6 +551,25 @@ export function DrillsClient({
         })}
       </section>
         </>
+      )}
+
+      {aiLimit && (
+        <AiLimitNotice
+          id="drill-limit-notice"
+          limit={aiLimit}
+          savedNote={challenge && response.trim() ? "Your answer stays here if you upgrade." : undefined}
+          onBeforeCheckout={() => {
+            if (!challenge) return;
+            stashForCheckout(DRILL_STASH_KEY, {
+              type: selectedType,
+              drillId,
+              challenge,
+              response,
+              secondsLeft,
+              totalSeconds,
+            } satisfies DrillStash);
+          }}
+        />
       )}
 
       {error && (

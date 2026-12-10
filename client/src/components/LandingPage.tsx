@@ -179,7 +179,7 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog; de
               <h2 className="font-serif text-2xl font-semibold">Find out your band today</h2>
               <p className="text-ink-secondary">
                 {free.evaluationsPerMonth} marked essays a month, free. Pro gives you{" "}
-                {pro.evaluationsPerMonth}, or bring your own AI key and write without limits.
+                {pro.evaluationsPerMonth} and your choice of examiner.
               </p>
             </div>
             <Link
