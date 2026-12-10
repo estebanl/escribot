@@ -76,6 +76,10 @@ param proPlanAssistsPerMonth string = ''
 param siteOperator string = ''
 param supportEmail string = ''
 param siteJurisdiction string = ''
+@description('Replicas kept running when idle. 0 scales to zero (no compute cost when idle, ~30 s cold start); 1 keeps the site warm.')
+@minValue(0)
+@maxValue(1)
+param minReplicas int = 0
 
 resource rg 'Microsoft.Resources/resourceGroups@2023-07-01' = {
   name: resourceGroupName
@@ -222,6 +226,7 @@ module api 'api/api-containerapp.bicep' = {
     siteOperator: siteOperator
     supportEmail: supportEmail
     siteJurisdiction: siteJurisdiction
+    minReplicas: minReplicas
   }
 }
 

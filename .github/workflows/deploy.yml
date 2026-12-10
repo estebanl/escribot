@@ -123,6 +123,7 @@ jobs:
           SITE_OPERATOR: ${{ vars.SITE_OPERATOR }}
           SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
           SITE_JURISDICTION: ${{ vars.SITE_JURISDICTION }}
+          MIN_REPLICAS: ${{ vars.MIN_REPLICAS }}
         run: |
           set -euo pipefail
           if ! [[ "$BUDGET_AMOUNT" =~ ^[1-9][0-9]*$ ]]; then
@@ -137,6 +138,12 @@ jobs:
               exit 1
             fi
           done
+          # 0 scales to zero when idle (no compute cost, ~30 s cold start); 1 keeps one replica warm.
+          MIN_REPLICAS="${MIN_REPLICAS:-0}"
+          if ! [[ "$MIN_REPLICAS" =~ ^[01]$ ]]; then
+            echo "::error::MIN_REPLICAS must be 0 (scale to zero) or 1 (always warm), or unset for 0."
+            exit 1
+          fi
           if [ "$BEHIND_CLOUDFLARE" = "true" ] && [ -z "$CUSTOM_DOMAIN" ]; then
             echo "::error::BEHIND_CLOUDFLARE is true but CUSTOM_DOMAIN is not set. Cloudflare proxies the custom domain."
             exit 1
@@ -187,6 +194,7 @@ jobs:
             --arg op "$SITE_OPERATOR" \
             --arg sup "$SUPPORT_EMAIL" \
             --arg jur "$SITE_JURISDICTION" \
+            --argjson minReplicas "$MIN_REPLICAS" \
             '{
               "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
               "contentVersion": "1.0.0.0",
@@ -227,7 +235,8 @@ jobs:
                 "proPlanAssistsPerMonth": { "value": $proAssists },
                 "siteOperator": { "value": $op },
                 "supportEmail": { "value": $sup },
-                "siteJurisdiction": { "value": $jur }
+                "siteJurisdiction": { "value": $jur },
+                "minReplicas": { "value": $minReplicas }
               }
             }' > "$params_file"
 

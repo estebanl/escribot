@@ -46,6 +46,9 @@ param proPlanAssistsPerMonth string = ''
 param siteOperator string = ''
 param supportEmail string = ''
 param siteJurisdiction string = ''
+@minValue(0)
+@maxValue(1)
+param minReplicas int = 0
 
 var effectivePublicUrl = !empty(publicUrl)
   ? publicUrl
@@ -279,7 +282,8 @@ resource api 'Microsoft.App/containerApps@2025-10-02-preview' = {
         }
       ]
       scale: {
-        minReplicas: 0
+        // 0 by default so an idle site costs nothing; the MIN_REPLICAS variable sets 1 to keep it warm.
+        minReplicas: minReplicas
         // One replica caps what a flood of requests can cost in compute and database calls.
         maxReplicas: 1
         cooldownPeriod: 300
