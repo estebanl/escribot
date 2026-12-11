@@ -257,6 +257,7 @@ public sealed partial class AiCompletionService(
     {
         var keySource = opts.KeySource == "platform" ? "platform" : "user";
         var feature = string.IsNullOrEmpty(rawFeature) ? "general" : rawFeature;
+        var billable = keySource == "platform" && BillableFeatures.Contains(feature);
 
         try
         {
@@ -278,22 +279,24 @@ public sealed partial class AiCompletionService(
                     CreatedAt = time.GetUtcNow(),
                 },
                 CancellationToken.None);
+
+            // Only a stored unit counts: otherwise the guard charges it when the request ends.
+            if (billable)
+            {
+                _meter.UnitRecorded();
+            }
         }
         catch (Exception ex)
         {
             LogUsageRecordFailed(logger, ex);
         }
 
-        if (keySource == "platform" && BillableFeatures.Contains(feature))
-        {
-            _meter.UnitBilled();
-        }
-
-        if (keySource == "platform" && opts.Plan == Plans.Free && BillableFeatures.Contains(feature))
+        if (billable && opts.Plan == Plans.Free)
         {
             try
             {
                 await freeDailyCounter.IncrementTodayAsync(CancellationToken.None);
+                _meter.DailyUnitCounted();
             }
             catch (Exception ex)
             {

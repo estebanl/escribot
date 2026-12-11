@@ -139,11 +139,13 @@ When a model's answer cannot be parsed, the call is recorded as `{feature}_inval
 which is not billable, so a retry on another model does not use two units.
 
 The provider bills a call whatever happens to it, so the allowance does too. `AiRequestMeter`
-(one per HTTP request) counts the calls sent on a platform key and the units they recorded.
+(one per HTTP request) counts the calls sent on a platform key, the usage records they
+stored and the Free daily counter increments they made; each counts only once its write
+succeeded, and the two are made up separately.
 When the guard's outcome is disposed at the end of the request, any admitted unit that was
 not recorded (the calls timed out, were cut off, failed to parse or failed outright) is
-recorded as `evaluation_charge` or `assist_charge`, both billable, and counted against the
-Free daily cap. A request that never reached a provider is not charged.
+recorded as `evaluation_charge` or `assist_charge`, both billable, and any missing daily
+increment is added for Free. A failure while charging is swallowed, so the answer still arrives. A request that never reached a provider is not charged.
 
 OpenRouter reports an exact USD cost with each HTTP response. `OpenRouterHttpHandler` adds the
 costs of every call a request makes, so a `drill_generate` that uses its tools records the

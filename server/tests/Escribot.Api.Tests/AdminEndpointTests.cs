@@ -30,6 +30,25 @@ public class AdminEndpointTests
         new(HttpMethod.Patch, $"/api/admin/users/{userId}") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
     [Fact]
+    public async Task An_admin_can_migrate_saved_keys_and_see_how_many_are_left()
+    {
+        await using var factory = CreateFactory();
+        var (admin, _) = await SignUpVerifiedAsync(factory, AdminEmail);
+        var (_, userId) = await SignUpVerifiedAsync(factory, $"keys-{Guid.NewGuid():N}@example.test");
+        factory.Data.Settings[userId] = factory.Data.Settings[userId] with
+        {
+            EncryptedApiKeys = new Dictionary<string, string> { ["openai"] = "not:a:stored-value" },
+        };
+
+        using var overview = await admin.GetAsync("/api/admin/overview");
+        Assert.Equal(1, (await AuthEndpointTests.Json(overview)).GetProperty("savedKeysToMigrate").GetInt32());
+
+        using var migrate = await admin.PostAsync("/api/admin/saved-keys/migrate", null);
+        Assert.Equal(HttpStatusCode.OK, migrate.StatusCode);
+        Assert.Equal("""{"reencrypted":0,"remaining":1}""", await migrate.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Admin_routes_do_not_exist_for_non_admins()
     {
         await using var factory = CreateFactory();
@@ -54,6 +73,8 @@ public class AdminEndpointTests
         }
 
         Assert.NotEqual(Plans.Pro, factory.Data.Settings.GetValueOrDefault(userId)?.Plan);
+        using var migrate = await user.PostAsync("/api/admin/saved-keys/migrate", null);
+        Assert.Equal(HttpStatusCode.NotFound, migrate.StatusCode);
 
         // Signed out, every /api route answers 401 alike.
         using var anon = await factory.CreateBrowser().GetAsync("/api/admin/overview");

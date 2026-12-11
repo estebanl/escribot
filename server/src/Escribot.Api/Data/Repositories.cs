@@ -308,4 +308,7 @@ public interface IAdminRepository
     Task<int> CountAiCallsAsync(DateTimeOffset since, IReadOnlyCollection<string> features, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<UserAiUsage>> GetAiUsageByUserAsync(IReadOnlyCollection<string> userIds, DateTimeOffset since, IReadOnlyCollection<string> countedFeatures, CancellationToken cancellationToken = default);
+
+    /// <summary>Every user with at least one saved provider key, with the stored (encrypted) values.</summary>
+    Task<IReadOnlyList<SavedApiKeys>> ListSavedApiKeysAsync(CancellationToken cancellationToken = default);
 }

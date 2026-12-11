@@ -50,6 +50,7 @@ internal static class AccountEndpoints
         ApiKeyProtector protector,
         UsageService usage,
         IConfiguration configuration,
+        PlanResolver plans,
         CancellationToken cancellationToken)
     {
         var account = context.GetSession()!.Account;
@@ -83,6 +84,9 @@ internal static class AccountEndpoints
                 ["status"] = subscription?.Status,
                 ["currentPeriodEnd"] = subscription?.CurrentPeriodEnd is { } end ? Wire.Time(end) : null,
                 ["cancelAtPeriodEnd"] = subscription?.CancelAtPeriodEnd ?? false,
+                // False for a subscription on a price that is not a Pro price: it bills, but
+                // does not grant Pro, and Manage billing is where it is switched.
+                ["includesPro"] = subscription is null || plans.IsProPrice(subscription.PriceId),
             },
         });
     }

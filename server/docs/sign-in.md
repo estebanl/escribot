@@ -61,7 +61,9 @@ straight to the `/reset-password?token=...` page.
 - **Email verification** is required only when email is configured. Until then a new
   account has no session and sign-in answers 403. Opening the link signs in only the browser
   that asked for it: sign-up and resend set the `escribot-verify` cookie (path `/api/auth`,
-  HttpOnly, 1 hour, hashes of up to 3 user ids). A link opened anywhere else verifies the
+  HttpOnly, 1 hour, up to 3 entries). Each entry is the tag of one link: an HMAC of its token
+  under a key derived from `App:EncryptionSecret`, so it binds this browser to that link only,
+  not to the account, and is spent with the link. A link opened anywhere else verifies the
   address and goes to `/login?verified=1`, so a link someone forwards cannot sign the
   reader into the sender's account. Where no link is sent because the address already has
   a verified account, the cookie gets a random entry of the same shape. Without email, outside production, the

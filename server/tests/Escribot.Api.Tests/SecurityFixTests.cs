@@ -85,7 +85,8 @@ public class SecurityFixTests
         {
             Assert.Null(outcome.Blocked);
             billed.PlatformCallSent();
-            billed.UnitBilled();
+            billed.UnitRecorded();
+            billed.DailyUnitCounted();
         }
 
         var unused = new AiRequestMeter();
@@ -95,6 +96,92 @@ public class SecurityFixTests
         }
 
         Assert.False(setup.Data.AiUsage.ContainsKey(user.Id));
+    }
+
+    [Fact]
+    public async Task A_failed_usage_write_is_made_up_without_counting_the_day_twice()
+    {
+        var setup = NewGuardSetup();
+        var user = new UserAccount { Id = "u-write", Email = "write@example.test", EmailVerified = true };
+        await setup.Data.CreateAsync(user);
+        var daily = (IFreeAiDailyCounter)setup.Data;
+
+        // The call succeeded and the daily counter went up, but storing its usage failed.
+        var usageFailed = new AiRequestMeter();
+        await using (var outcome = await setup.NewGuard(usageFailed).GuardWithConfigAsync(user, AiRequestKind.Assist))
+        {
+            usageFailed.PlatformCallSent();
+            usageFailed.DailyUnitCounted();
+            await daily.IncrementTodayAsync();
+        }
+
+        Assert.Equal(AiAccessGuard.AssistChargeFeature, Assert.Single(setup.Data.AiUsage[user.Id]).Feature);
+        Assert.Equal(1, await daily.GetTodayAsync());
+    }
+
+    [Fact]
+    public async Task A_failed_daily_counter_write_is_made_up_without_a_second_usage_record()
+    {
+        var setup = NewGuardSetup();
+        var user = new UserAccount { Id = "u-daily", Email = "daily@example.test", EmailVerified = true };
+        await setup.Data.CreateAsync(user);
+        var daily = (IFreeAiDailyCounter)setup.Data;
+
+        // The usage was stored, but the daily counter could not be incremented.
+        var dailyFailed = new AiRequestMeter();
+        await using (var outcome = await setup.NewGuard(dailyFailed).GuardWithConfigAsync(user, AiRequestKind.Assist))
+        {
+            dailyFailed.PlatformCallSent();
+            dailyFailed.UnitRecorded();
+        }
+
+        Assert.False(setup.Data.AiUsage.ContainsKey(user.Id));
+        Assert.Equal(1, await daily.GetTodayAsync());
+    }
+
+    private sealed class FailingUsage(bool failRecord, bool failDaily, InMemoryData inner) : IAiUsageRepository, IFreeAiDailyCounter
+    {
+        public Task RecordAsync(string userId, AiUsageRecord record, CancellationToken cancellationToken = default) =>
+            failRecord ? throw new InvalidOperationException("usage store down") : ((IAiUsageRepository)inner).RecordAsync(userId, record, cancellationToken);
+
+        public Task<int> CountAsync(string userId, DateTimeOffset since, IReadOnlyCollection<string> features, string? keySource = null, CancellationToken cancellationToken = default) =>
+            ((IAiUsageRepository)inner).CountAsync(userId, since, features, keySource, cancellationToken);
+
+        public Task<IReadOnlyList<AiUsageRecord>> ListSinceAsync(string userId, DateTimeOffset since, CancellationToken cancellationToken = default) =>
+            ((IAiUsageRepository)inner).ListSinceAsync(userId, since, cancellationToken);
+
+        public Task<long> GetTodayAsync(CancellationToken cancellationToken = default) => ((IFreeAiDailyCounter)inner).GetTodayAsync(cancellationToken);
+
+        public Task<long> IncrementTodayAsync(CancellationToken cancellationToken = default) =>
+            failDaily ? throw new InvalidOperationException("counter down") : ((IFreeAiDailyCounter)inner).IncrementTodayAsync(cancellationToken);
+    }
+
+    [Theory]
+    [InlineData(false, false, 1, 1)]
+    [InlineData(true, false, 0, 1)]
+    [InlineData(false, true, 1, 0)]
+    public async Task A_unit_counts_as_recorded_only_once_its_write_succeeded(bool failRecord, bool failDaily, int recorded, int dailyCounted)
+    {
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+        var store = new FailingUsage(failRecord, failDaily, new InMemoryData(clock));
+        var meter = new AiRequestMeter();
+        var fake = new FakeChatClientFactory((_, _) => new FakeChatResult("""{"ok":true}""", "m"));
+        var completion = new AiCompletionService(fake, new Escribot.Api.Ai.Agents.EscribotAgentFactory(), store, store, clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<AiCompletionService>.Instance, meter);
+
+        await completion.CallLlmAsync(new LlmCompletionRequest
+        {
+            UserId = "u-meter",
+            KeySource = "platform",
+            Plan = Plans.Free,
+            Provider = "openrouter",
+            ApiKey = "or-platform",
+            Model = "m",
+            Feature = "toolkit",
+            SystemPrompt = "s",
+            UserPrompt = "u",
+        });
+
+        Assert.Equal((1, recorded, dailyCounted), (meter.PlatformCalls, meter.RecordedUnits, meter.DailyCountedUnits));
     }
 
     // ---- H2: models on the platform's keys ----
@@ -271,6 +358,43 @@ public class SecurityFixTests
 
         data.Subscriptions[user.Id] = data.Subscriptions[user.Id] with { PriceId = "price_month" };
         Assert.Equal(Plans.Pro, await resolver.GetPlanAsync(user));
+    }
+
+    [Fact]
+    public async Task Saved_keys_used_for_ai_but_never_edited_are_migrated_before_the_previous_secret_goes()
+    {
+        var clock = new ManualTimeProvider(DateTimeOffset.UtcNow);
+        var data = new InMemoryData(clock);
+        var oldSecret = TestSecrets.NewSecret();
+        var newSecret = TestSecrets.NewSecret();
+        var before = new ApiKeyProtector(Options.Create(new AppOptions { EncryptionSecret = oldSecret }));
+        var rotating = new ApiKeyProtector(Options.Create(new AppOptions { EncryptionSecret = newSecret, PreviousEncryptionSecret = oldSecret }));
+        var after = new ApiKeyProtector(Options.Create(new AppOptions { EncryptionSecret = newSecret }));
+
+        var user = new UserAccount { Id = "u-key", Email = "key@example.test", EmailVerified = true };
+        await data.CreateAsync(user);
+        await ((ISettingsRepository)data).UpdateAsync(user.Id, s => s with
+        {
+            ActiveProvider = "openai",
+            EncryptedApiKeys = new Dictionary<string, string>
+            {
+                ["openai"] = before.Encrypt("sk-used-for-ai", user.Id, "openai"),
+                ["deepseek"] = "not:a:stored-value",
+            },
+        });
+
+        var migration = new SavedKeyMigration(data, data, rotating, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedKeyMigration>.Instance);
+        var first = await migration.RunAsync();
+        Assert.Equal(new SavedKeyMigrationResult(1, 1), first);
+
+        // Without the previous secret, the key still works for AI.
+        var config = Config(new Dictionary<string, string?>());
+        var resolver = new AiConfigResolver(data, data, new PlanResolver(data, data, new AuthSettings(config)), after, config);
+        var resolved = await resolver.ResolveAsync(user);
+        Assert.Equal(("openai", "sk-used-for-ai", "user"), (resolved.Grader.Provider, resolved.Grader.ApiKey, resolved.Grader.KeySource));
+
+        // A second run has nothing to move; the unreadable value is still reported.
+        Assert.Equal(new SavedKeyMigrationResult(0, 1), await migration.RunAsync());
     }
 
     [Theory]

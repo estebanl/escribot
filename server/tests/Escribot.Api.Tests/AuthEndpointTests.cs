@@ -273,6 +273,41 @@ public partial class AuthEndpointTests
     }
 
     [Fact]
+    public async Task Asking_again_from_another_browser_binds_that_browser_to_the_new_link_only()
+    {
+        await using var factory = new ApiFactory { Settings = ApiFactory.EmailConfigured() };
+        using var first = factory.CreateBrowser();
+        (await SignUpAsync(first, Email, _password)).Dispose();
+        var firstLink = Link(factory.Emails.Sent.Single().Text);
+
+        using var second = factory.CreateBrowser();
+        (await second.PostAsJsonAsync("/api/auth/send-verification-email", new { email = Email })).Dispose();
+        var secondLink = Link(factory.Emails.Sent[1].Text);
+        Assert.NotEqual(firstLink, secondLink);
+
+        // The second browser asked for the same account, but not for the first link.
+        using var opened = await second.GetAsync(firstLink);
+        Assert.Equal("/login?verified=1", opened.Headers.Location!.OriginalString);
+        Assert.DoesNotContain(SetCookies(opened), c => c.Contains("escribot-session="));
+        Assert.Empty(factory.Data.Sessions);
+        Assert.True(factory.Data.Accounts.Values.Single().EmailVerified);
+    }
+
+    [Fact]
+    public async Task The_browser_that_asked_for_a_link_is_signed_in_by_it()
+    {
+        await using var factory = new ApiFactory { Settings = ApiFactory.EmailConfigured() };
+        using var browser = factory.CreateBrowser();
+        (await SignUpAsync(browser, Email, _password)).Dispose();
+        (await browser.PostAsJsonAsync("/api/auth/send-verification-email", new { email = Email })).Dispose();
+
+        // Either of its two links signs it in.
+        using var opened = await browser.GetAsync(Link(factory.Emails.Sent[0].Text));
+        Assert.Equal("/", opened.Headers.Location!.OriginalString);
+        Assert.Single(factory.Data.Sessions);
+    }
+
+    [Fact]
     public async Task Sign_up_sets_the_same_cookies_for_a_new_and_a_verified_address()
     {
         await using var factory = new ApiFactory { Settings = ApiFactory.EmailConfigured() };

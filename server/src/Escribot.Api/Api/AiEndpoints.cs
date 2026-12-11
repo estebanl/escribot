@@ -853,6 +853,7 @@ internal static class AiEndpoints
                 DrillType = challenge.DrillType,
                 TargetCriterion = challenge.TargetCriterion,
                 PromptPayload = JsonSerializer.SerializeToElement(challenge, JsonExtractor.WebOptions),
+                ServerGenerated = true,
                 UserResponse = null,
                 Score = null,
                 CreatedAt = time.GetUtcNow(),
@@ -876,13 +877,19 @@ internal static class AiEndpoints
                 return ApiResults.Error(StatusCodes.Status400BadRequest, "Drill response exceeds the maximum allowed length.");
             }
 
-            // The drill is scored against the challenge stored when it was generated, never one
-            // the browser sends: anything in it goes into the prompt.
+            // The drill is scored against the challenge the server stored when it generated
+            // it, never one the browser sends or a backup restored: anything in it goes into
+            // the prompt.
             var drillId = body.Trimmed("drillId");
             var existing = drillId is null ? null : await drills.GetAsync(account.Id, drillId, cancellationToken);
             if (existing is null)
             {
                 return ApiResults.Error(StatusCodes.Status404NotFound, "This drill was not found. Start a new drill.");
+            }
+
+            if (!existing.ServerGenerated)
+            {
+                return ApiResults.Error(StatusCodes.Status409Conflict, "This drill can't be checked here. Start a new drill.", "drill_not_scorable");
             }
 
             var challenge = existing.PromptPayload is { ValueKind: JsonValueKind.Object } payload

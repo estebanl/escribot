@@ -126,6 +126,8 @@ public sealed record AdminAccountRow(
     string? StoredPlan,
     string? SubscriptionStatus);
 
+public sealed record SavedApiKeys(string UserId, IReadOnlyDictionary<string, string> EncryptedApiKeys);
+
 public sealed record AiUsageTotal(string? Plan, string KeySource, double CostUsd, int Calls);
 
 /// <param name="CountedCalls">Calls to the features the caller asked to count.</param>

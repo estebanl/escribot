@@ -133,6 +133,23 @@ internal sealed class CosmosAdminRepository(CosmosStore store, TimeProvider time
             .ToList();
     }
 
+    public async Task<IReadOnlyList<SavedApiKeys>> ListSavedApiKeysAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await QueryAsync(
+            "SELECT c.userId, c.encryptedApiKeys FROM c WHERE c.type = @type",
+            cancellationToken,
+            ("@type", DocumentTypes.Settings.Name));
+
+        return [.. rows
+            .Where(r => r["encryptedApiKeys"] is JsonObject { Count: > 0 })
+            .Select(r => new SavedApiKeys(
+                r["userId"]!.GetValue<string>(),
+                r["encryptedApiKeys"]!.AsObject()
+                    .Select(p => (p.Key, Value: p.Value is JsonValue v && v.TryGetValue<string>(out var text) ? text : null))
+                    .Where(p => p.Value is not null)
+                    .ToDictionary(p => p.Key, p => p.Value!)))];
+    }
+
     private Task<List<JsonObject>> QueryAsync(string sql, CancellationToken cancellationToken, params (string Name, object Value)[] parameters) =>
         CosmosStore.QueryAsync<JsonObject>(store.Users, null, UserDocuments.Query(sql, parameters), cancellationToken);
 }

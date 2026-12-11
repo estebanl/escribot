@@ -150,6 +150,7 @@ erDiagram
         string id "drill:{id}"
         string drillType
         string targetCriterion
+        bool serverGenerated
         json score
     }
     aiUsage {

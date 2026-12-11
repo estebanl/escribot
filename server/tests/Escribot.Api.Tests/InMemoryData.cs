@@ -746,6 +746,16 @@ public sealed class InMemoryData(TimeProvider time) :
         }
     }
 
+    Task<IReadOnlyList<SavedApiKeys>> IAdminRepository.ListSavedApiKeysAsync(CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<SavedApiKeys>>([.. Settings.Values
+                .Where(s => s.EncryptedApiKeys.Count > 0)
+                .Select(s => new SavedApiKeys(s.UserId, new Dictionary<string, string>(s.EncryptedApiKeys)))]);
+        }
+    }
+
     Task<IReadOnlyList<UserAiUsage>> IAdminRepository.GetAiUsageByUserAsync(IReadOnlyCollection<string> userIds, DateTimeOffset since, IReadOnlyCollection<string> countedFeatures, CancellationToken cancellationToken)
     {
         lock (_gate)

@@ -22,6 +22,8 @@ internal static class ApiExtensions
     {
         builder.Services.AddMemoryCache();
         builder.Services.AddSingleton<ApiKeyProtector>();
+        builder.Services.AddSingleton<SavedKeyMigration>();
+        builder.Services.AddHostedService<SavedKeyMigrationService>();
         builder.Services.AddSingleton<OpenRouterCatalogCache>();
         builder.Services.AddSingleton<PlanResolver>();
         builder.Services.AddSingleton<PlanCatalog>();

@@ -216,6 +216,7 @@ internal static partial class AuthEndpoints
         IOneTimeTokenStore tokens,
         UserManager<AppUser> users,
         SessionManager sessions,
+        AuthEmails emails,
         CancellationToken cancellationToken)
     {
         var destination = LocalPath.OrRoot(callbackURL);
@@ -237,10 +238,12 @@ internal static partial class AuthEndpoints
             return Results.Redirect(QueryHelpers.AddQueryString(destination, "error", "invalid_token"));
         }
 
-        // Only the browser that asked for the link is signed in. Anyone can forward their
+        // Only the browser that asked for this link is signed in. Anyone can forward their
         // own link to someone else, and opening it must not sign that person into an
-        // account that is not theirs (whatever they then wrote would land in it).
-        if (!AuthEmails.IsPendingVerificationFor(context, user.Id))
+        // account that is not theirs (whatever they then wrote would land in it). The
+        // binding is to the link, not the account: a link asked for in another browser,
+        // even for the same account, does not sign this one in.
+        if (!emails.IsPendingVerificationFor(context, token!))
         {
             var login = QueryHelpers.AddQueryString("/login", "verified", "1");
             return Results.Redirect(destination == "/" ? login : QueryHelpers.AddQueryString(login, "next", destination));
@@ -439,18 +442,28 @@ internal sealed partial class AuthEmails(
 
     private const string PendingVerificationCookie = "escribot-verify";
 
-    /// <summary>Whether this browser asked for a verification link for the user (see <see cref="AuthEndpoints"/>' verify-email).</summary>
-    public static bool IsPendingVerificationFor(HttpContext context, string userId) =>
+    /// <summary>
+    /// Whether this browser is the one that asked for this very link (see
+    /// <see cref="AuthEndpoints"/>' verify-email): its cookie holds the link's tag.
+    /// </summary>
+    public bool IsPendingVerificationFor(HttpContext context, string token) =>
         context.Request.Cookies[PendingVerificationCookie] is { Length: > 0 } pending
-        && pending.Split('|').Contains(PendingTag(userId), StringComparer.Ordinal);
+        && pending.Split('|').Contains(PendingTag(token), StringComparer.Ordinal);
 
     /// <summary>
-    /// The cookie holds a hash of each user id rather than the id, so that a request for an
-    /// address that already has a verified account can set a random entry of the same shape
-    /// (see <see cref="MarkPendingVerificationDecoy"/>) and the response does not tell the two apart.
+    /// The tag of one verification link: an HMAC of its token under a key derived from
+    /// <c>App:EncryptionSecret</c>. Only the server can make it, so a browser holds it only
+    /// if the server gave it with that link; it lasts as long as the link and is spent with
+    /// it. Being random-looking, a request for an address that already has a verified
+    /// account can set a random entry of the same shape (see
+    /// <see cref="MarkPendingVerificationDecoy"/>) and the response does not tell the two apart.
     /// </summary>
-    private static string PendingTag(string userId) =>
-        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"escribot/verify\n{userId}")).AsSpan(0, 12)).ToLowerInvariant();
+    private string PendingTag(string token)
+    {
+        var key = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"escribot/verify-browser-key\n{options.Value.EncryptionSecret}"));
+        var mac = System.Security.Cryptography.HMACSHA256.HashData(key, System.Text.Encoding.UTF8.GetBytes($"escribot/verify-browser\n{token}"));
+        return Convert.ToHexString(mac.AsSpan(0, 12)).ToLowerInvariant();
+    }
 
     public static void ClearPendingVerification(HttpContext context) =>
         context.Response.Cookies.Delete(PendingVerificationCookie, PendingVerificationOptions(context, null));
@@ -466,7 +479,7 @@ internal sealed partial class AuthEmails(
     };
 
     /// <summary>Remembers in this browser that it asked for the user's link, for the link's lifetime.</summary>
-    private void MarkPendingVerification(HttpContext context, string userId) => AppendPendingTag(context, PendingTag(userId));
+    private void MarkPendingVerification(HttpContext context, string token) => AppendPendingTag(context, PendingTag(token));
 
     /// <summary>
     /// Sets the same cookie as a real request for a link, with a random entry that matches no
@@ -487,11 +500,11 @@ internal sealed partial class AuthEmails(
         context.Response.Cookies.Append(PendingVerificationCookie, string.Join('|', tags), PendingVerificationOptions(context, time.GetUtcNow() + TokenLifetime));
     }
 
-    public Task TrySendVerificationAsync(HttpContext context, AppUser user, string? callbackUrl, CancellationToken cancellationToken)
-    {
-        MarkPendingVerification(context, user.Id);
-        return TrySendAsync(OneTimeTokenPurpose.EmailVerification, user, cancellationToken, token =>
+    public Task TrySendVerificationAsync(HttpContext context, AppUser user, string? callbackUrl, CancellationToken cancellationToken) =>
+        TrySendAsync(OneTimeTokenPurpose.EmailVerification, user, cancellationToken, token =>
         {
+            // This browser, and only it, is signed in when it opens this link.
+            MarkPendingVerification(context, token);
             var link = QueryHelpers.AddQueryString($"{BaseUrl(context)}/api/auth/verify-email", new Dictionary<string, string?>
             {
                 ["token"] = token,
@@ -502,7 +515,6 @@ internal sealed partial class AuthEmails(
                 "Verify your Escribot email",
                 $"Welcome to Escribot. Confirm your email address by opening this link:\n\n{link}");
         });
-    }
 
     public Task TrySendPasswordResetAsync(HttpContext context, AppUser user, CancellationToken cancellationToken) =>
         TrySendAsync(OneTimeTokenPurpose.PasswordReset, user, cancellationToken, token =>

@@ -310,6 +310,11 @@ public sealed class AiAccessGuard(
     /// calls that timed out, were cut off, failed to parse or failed outright are billed by
     /// the provider all the same, so they count against the allowance like any other.
     /// </summary>
+    /// <remarks>
+    /// The usage records and the Free daily counter are made up separately, each for the units
+    /// whose own write did not succeed. A failure here is swallowed: the answer has been
+    /// produced, and the request must not fail because its bookkeeping did.
+    /// </remarks>
     private async Task ChargeUnbilledAsync(string userId, string plan, AiRequestKind kind, int units)
     {
         if (_meter.PlatformCalls == 0)
@@ -317,29 +322,48 @@ public sealed class AiAccessGuard(
             return;
         }
 
-        var missing = units - _meter.BilledUnits;
-        for (var i = 0; i < missing; i++)
+        var missingRecords = Math.Max(0, units - _meter.RecordedUnits);
+        var missingDaily = plan == Plans.Free ? Math.Max(0, units - _meter.DailyCountedUnits) : 0;
+        try
         {
-            await usageRepo.RecordAsync(
-                userId,
-                new AiUsageRecord
-                {
-                    Id = $"use-{Guid.NewGuid()}",
-                    UserId = userId,
-                    Feature = kind == AiRequestKind.Evaluation ? EvaluationChargeFeature : AssistChargeFeature,
-                    Provider = string.Empty,
-                    KeySource = "platform",
-                    Plan = plan,
-                    ModelUsed = string.Empty,
-                    CreatedAt = time.GetUtcNow(),
-                },
-                CancellationToken.None);
-            if (plan == Plans.Free)
+            for (var i = 0; i < missingRecords; i++)
+            {
+                await RecordChargeAsync(userId, plan, kind);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Nothing more can be done for this request; the daily counter is still tried.
+        }
+
+        try
+        {
+            for (var i = 0; i < missingDaily; i++)
             {
                 await freeDailyCounter.IncrementTodayAsync(CancellationToken.None);
             }
         }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // As above.
+        }
     }
+
+    private Task RecordChargeAsync(string userId, string plan, AiRequestKind kind) =>
+        usageRepo.RecordAsync(
+            userId,
+            new AiUsageRecord
+            {
+                Id = $"use-{Guid.NewGuid()}",
+                UserId = userId,
+                Feature = kind == AiRequestKind.Evaluation ? EvaluationChargeFeature : AssistChargeFeature,
+                Provider = string.Empty,
+                KeySource = "platform",
+                Plan = plan,
+                ModelUsed = string.Empty,
+                CreatedAt = time.GetUtcNow(),
+            },
+            CancellationToken.None);
 
     public async Task<IResult?> GuardAsync(
         UserAccount account,

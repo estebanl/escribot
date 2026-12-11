@@ -85,9 +85,11 @@ AES-256-GCM with the SHA-256 of `App:EncryptionSecret` as the key, stored as
 `v2.{key id}:iv:tag:ciphertext` in Base64. The user id and provider are bound in as
 associated data, so a stored value copied to another account or provider does not decrypt.
 The key id names the secret: to rotate it, set the new one as `App:EncryptionSecret` and the
-old one as `App:PreviousEncryptionSecret`; keys are re-encrypted with the new secret when
-they are next read. The original form, `iv:tag:ciphertext` without associated data, is still
-read and is re-encrypted the same way. A key is never returned,
+old one as `App:PreviousEncryptionSecret`. The original form, `iv:tag:ciphertext` without
+associated data, is still read. `SavedKeyMigration` moves every saved key to the current form
+and secret: shortly after each start, from `POST /api/admin/saved-keys/migrate` (which answers
+`{ reencrypted, remaining }`), and for one account whenever its settings are saved. The admin
+overview shows `savedKeysToMigrate`; remove `App:PreviousEncryptionSecret` only once it is 0. A key is never returned,
 only whether one is saved and its first and last characters; exports name the provider only.
 
 Trying a pasted key (`POST /api/settings/providers/{id}/models` with `apiKey`) is limited to
@@ -118,7 +120,9 @@ rate limit or the allowance:
 - SVG transformation: raster `imageDataUrl` (PNG/JPEG/WebP/GIF) up to 2 MB, `category` 100, `promptText` 20,000.
 - Drills: `drillType` 100, `userResponse` 20,000. Scoring needs the `drillId` of a stored
   drill (404 otherwise) and uses the challenge stored when it was generated; a `challenge`
-  sent by the browser is ignored.
+  sent by the browser is ignored. Only a drill the server generated (`serverGenerated`) can be
+  scored: one restored from a backup keeps its history but answers 409 `drill_not_scorable`,
+  since its challenge came from a file.
 
 On the platform key, a request reserves its units (one per submission for evaluate) in
 `AiQuotaTracker` before reading stored usage, and checks the stored count plus the units
