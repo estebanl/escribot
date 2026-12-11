@@ -150,6 +150,7 @@ erDiagram
         string id "drill:{id}"
         string drillType
         string targetCriterion
+        bool serverGenerated
         json score
     }
     aiUsage {
@@ -264,6 +265,7 @@ is one point read.
 | `stripe` | Stripe customer id | Finding the user for a Stripe webhook |
 | `verify-email` | Token from a verification email | Verifying an address; expires by `ttl` after an hour |
 | `reset-password` | Token from a reset email | Choosing a new password; single use, expires by `ttl` after an hour |
+| `free-mailbox` | `MailboxKey` of the address (lower case, no `+tag`, Gmail without dots) | The one Free account that may use the platform's AI for that mailbox; deleted with the account |
 
 - **Uniqueness.** Creating a document fails if the id exists. Creating an account writes the
   email lookup first, as a reservation (`pending: true`), then the account, then confirms

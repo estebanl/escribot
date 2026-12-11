@@ -9,6 +9,7 @@ const TITLES: Record<AiLimit["code"], string> = {
   quota_exceeded: "You've reached this month's limit",
   free_capacity_reached: "Free grading is busy today",
   verification_required: "Verify your email to start grading",
+  free_allowance_taken: "This email already has a free account",
 };
 
 /**

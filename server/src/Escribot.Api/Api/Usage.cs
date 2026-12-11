@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Escribot.Api.Ai;
 using Escribot.Api.Auth;
 using Escribot.Api.Common;
 using Escribot.Api.Data;
@@ -193,8 +194,10 @@ public sealed class UsageService(
     TimeProvider time)
 {
     // The usage features that mark one billable unit of each kind.
-    public static readonly string[] EvaluationFeatures = ["rubric_score", "rubric_score_fallback"];
-    public static readonly string[] AssistFeatures = ["outline_check", "toolkit", "prompt_generation", "drill_generate", "drill_score", "svg_transform"];
+    // A charge is a unit for work that reached a provider but recorded no unit of its own
+    // (it timed out, was cut off or failed): see AiRequestMeter.
+    public static readonly string[] EvaluationFeatures = ["rubric_score", "rubric_score_fallback", AiAccessGuard.EvaluationChargeFeature];
+    public static readonly string[] AssistFeatures = ["outline_check", "toolkit", "prompt_generation", "drill_generate", "drill_score", "svg_transform", AiAccessGuard.AssistChargeFeature];
 
     /// <summary>
     /// Free AI on the platform's keys needs an account tied to a real address: verified
@@ -212,7 +215,7 @@ public sealed class UsageService(
         var limits = catalog[plan];
 
         // A user's own key always beats spending the platform's budget.
-        var keySource = settings.EncryptedApiKeys.Values.Any(v => protector.Decrypt(v) is not null) ? "user"
+        var keySource = settings.EncryptedApiKeys.Any(k => protector.Decrypt(k.Value, account.Id, k.Key) is not null) ? "user"
             : AiProviders.Ids.Any(HasPlatformKey) ? "platform"
             : "none";
 

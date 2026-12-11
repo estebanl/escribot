@@ -111,6 +111,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           STRIPE_PRICE_PRO_MONTHLY: ${{ vars.STRIPE_PRICE_PRO_MONTHLY }}
           STRIPE_PRICE_PRO_YEARLY: ${{ vars.STRIPE_PRICE_PRO_YEARLY }}
+          STRIPE_PRICE_PRO_ADDITIONAL: ${{ vars.STRIPE_PRICE_PRO_ADDITIONAL }}
+          WRITE_V2_API_KEYS: ${{ vars.WRITE_V2_API_KEYS }}
           OWNER_EMAIL: ${{ vars.OWNER_EMAIL }}
           ALLOWED_SIGNUP_EMAILS: ${{ vars.ALLOWED_SIGNUP_EMAILS }}
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
@@ -182,6 +184,8 @@ jobs:
             --arg googleId "$GOOGLE_CLIENT_ID" \
             --arg priceMo "$STRIPE_PRICE_PRO_MONTHLY" \
             --arg priceYr "$STRIPE_PRICE_PRO_YEARLY" \
+            --arg priceMore "$STRIPE_PRICE_PRO_ADDITIONAL" \
+            --arg keysV2 "$WRITE_V2_API_KEYS" \
             --arg owner "$OWNER_EMAIL" \
             --arg allowed "$ALLOWED_SIGNUP_EMAILS" \
             --arg admins "$ADMIN_EMAILS" \
@@ -224,6 +228,8 @@ jobs:
                 "googleClientId": { "value": $googleId },
                 "stripePriceProMonthly": { "value": $priceMo },
                 "stripePriceProYearly": { "value": $priceYr },
+                "stripePriceProAdditional": { "value": $priceMore },
+                "writeV2ApiKeys": { "value": $keysV2 },
                 "ownerEmail": { "value": $owner },
                 "allowedSignupEmails": { "value": $allowed },
                 "adminEmails": { "value": $admins },

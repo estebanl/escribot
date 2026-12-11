@@ -144,6 +144,9 @@ export function AuthForm({
     if (mode === "login" && searchParams.get("verify") === "1" && !linkError) {
       return "Check your email for a link to verify your address before signing in.";
     }
+    if (mode === "login" && searchParams.get("verified") === "1" && !linkError) {
+      return "Your email address is verified. Sign in to continue.";
+    }
     return null;
   });
   const [loading, setLoading] = useState(false);

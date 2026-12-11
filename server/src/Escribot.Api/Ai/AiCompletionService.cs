@@ -21,10 +21,13 @@ public sealed partial class AiCompletionService(
     IAiUsageRepository usageRepo,
     IFreeAiDailyCounter freeDailyCounter,
     TimeProvider time,
-    ILogger<AiCompletionService> logger)
+    ILogger<AiCompletionService> logger,
+    AiRequestMeter? meter = null)
 {
     private static readonly HashSet<string> BillableFeatures =
         new([.. UsageService.EvaluationFeatures, .. UsageService.AssistFeatures], StringComparer.Ordinal);
+
+    private readonly AiRequestMeter _meter = meter ?? new AiRequestMeter();
 
     public async Task<LlmResultWithMeta> CallLlmWithMetaAsync(
         LlmCompletionRequest opts,
@@ -113,7 +116,8 @@ public sealed partial class AiCompletionService(
             ReasoningEffort: opts.ReasoningEffort,
             MaxTokens: opts.MaxTokens,
             HasImage: !string.IsNullOrEmpty(opts.ImageDataUrl),
-            EnableTools: hasTools));
+            EnableTools: hasTools,
+            PlatformKey: opts.KeySource == "platform"));
 
         using var meteredClient = new MeteringChatClient(providerClient, captured);
 
@@ -145,6 +149,12 @@ public sealed partial class AiCompletionService(
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(TimeSpan.FromMilliseconds(opts.TimeoutMs));
+
+        // From here on the provider may bill for the call, whatever becomes of it.
+        if (opts.KeySource == "platform")
+        {
+            _meter.PlatformCallSent();
+        }
 
         var streamed = new StringBuilder();
         try
@@ -199,35 +209,46 @@ public sealed partial class AiCompletionService(
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeoutCts.IsCancellationRequested)
         {
+            // The provider bills for what it generated before the timeout, so the cost is
+            // recorded (estimated where the stream had not reported usage yet).
+            await RecordUsageAsync(opts, PartialResult(opts, instructions, captured, streamed), $"{FeatureName(opts)}_timeout");
             throw new TimeoutException($"AI model ({opts.Model}) timed out after {Math.Round(opts.TimeoutMs / 1000.0)}s.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested
             && (captured.TotalTokens is > 0 || captured.CostUsd is not null || streamed.Length > 0))
         {
             // Disconnect-safe metering: record partial usage if the client disconnected mid-stream.
-            // Streaming providers report usage only in the final chunk, so a mid-stream disconnect
-            // usually has no token counts yet; estimate them (about 4 characters per token) from the
-            // prompt and the text streamed so far rather than recording nothing.
-            int? promptTokens = captured.InputTokens is { } i
-                ? (int)Math.Min(i, int.MaxValue)
-                : EstimateTokens(instructions.Length + opts.UserPrompt.Length);
-            int? completionTokens = captured.OutputTokens is { } o
-                ? (int)Math.Min(o, int.MaxValue)
-                : EstimateTokens(streamed.Length);
-            int? totalTokens = captured.TotalTokens is { } t
-                ? (int)Math.Min(t, int.MaxValue)
-                : promptTokens + completionTokens;
-            var partial = new LlmResultWithMeta(
-                Content: string.Empty,
-                ModelUsed: !string.IsNullOrWhiteSpace(captured.ModelUsed) ? captured.ModelUsed : opts.Model,
-                CostUsd: captured.CostUsd,
-                PromptTokens: promptTokens,
-                CompletionTokens: completionTokens,
-                TotalTokens: totalTokens);
-            var baseFeature = string.IsNullOrEmpty(opts.Feature) ? "general" : opts.Feature;
-            await RecordUsageAsync(opts, partial, $"{baseFeature}_aborted");
+            await RecordUsageAsync(opts, PartialResult(opts, instructions, captured, streamed), $"{FeatureName(opts)}_aborted");
             throw;
         }
+    }
+
+    private static string FeatureName(LlmCompletionRequest opts) =>
+        string.IsNullOrEmpty(opts.Feature) ? "general" : opts.Feature;
+
+    /// <summary>
+    /// What a call that ended early cost. Streaming providers report usage only in the final
+    /// chunk, so an interrupted stream usually has no token counts yet; they are estimated
+    /// (about 4 characters per token) from the prompt and the text streamed so far.
+    /// </summary>
+    private static LlmResultWithMeta PartialResult(LlmCompletionRequest opts, string? instructions, CapturedLlmUsage captured, StringBuilder streamed)
+    {
+        int? promptTokens = captured.InputTokens is { } i
+            ? (int)Math.Min(i, int.MaxValue)
+            : EstimateTokens((instructions?.Length ?? 0) + opts.UserPrompt.Length);
+        int? completionTokens = captured.OutputTokens is { } o
+            ? (int)Math.Min(o, int.MaxValue)
+            : EstimateTokens(streamed.Length);
+        int? totalTokens = captured.TotalTokens is { } t
+            ? (int)Math.Min(t, int.MaxValue)
+            : promptTokens + completionTokens;
+        return new LlmResultWithMeta(
+            Content: string.Empty,
+            ModelUsed: !string.IsNullOrWhiteSpace(captured.ModelUsed) ? captured.ModelUsed : opts.Model,
+            CostUsd: captured.CostUsd,
+            PromptTokens: promptTokens,
+            CompletionTokens: completionTokens,
+            TotalTokens: totalTokens);
     }
 
     private static int EstimateTokens(long characters) => (int)Math.Min((characters + 3) / 4, int.MaxValue);
@@ -236,6 +257,7 @@ public sealed partial class AiCompletionService(
     {
         var keySource = opts.KeySource == "platform" ? "platform" : "user";
         var feature = string.IsNullOrEmpty(rawFeature) ? "general" : rawFeature;
+        var billable = keySource == "platform" && BillableFeatures.Contains(feature);
 
         try
         {
@@ -257,17 +279,24 @@ public sealed partial class AiCompletionService(
                     CreatedAt = time.GetUtcNow(),
                 },
                 CancellationToken.None);
+
+            // Only a stored unit counts: otherwise the guard charges it when the request ends.
+            if (billable)
+            {
+                _meter.UnitRecorded();
+            }
         }
         catch (Exception ex)
         {
             LogUsageRecordFailed(logger, ex);
         }
 
-        if (keySource == "platform" && opts.Plan == Plans.Free && BillableFeatures.Contains(feature))
+        if (billable && opts.Plan == Plans.Free)
         {
             try
             {
                 await freeDailyCounter.IncrementTodayAsync(CancellationToken.None);
+                _meter.DailyUnitCounted();
             }
             catch (Exception ex)
             {

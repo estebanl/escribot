@@ -22,6 +22,8 @@ internal static class ApiExtensions
     {
         builder.Services.AddMemoryCache();
         builder.Services.AddSingleton<ApiKeyProtector>();
+        builder.Services.AddSingleton<SavedKeyMigration>();
+        builder.Services.AddHostedService<SavedKeyMigrationService>();
         builder.Services.AddSingleton<OpenRouterCatalogCache>();
         builder.Services.AddSingleton<PlanResolver>();
         builder.Services.AddSingleton<PlanCatalog>();
@@ -50,6 +52,7 @@ internal static class ApiExtensions
         builder.Services.AddScoped<UserHistoryTools>();
         builder.Services.AddSingleton<AiConfigResolver>();
         builder.Services.AddSingleton<AiQuotaTracker>();
+        builder.Services.AddScoped<AiRequestMeter>();
         builder.Services.AddScoped<AiCompletionService>();
         builder.Services.AddScoped<AiAccessGuard>();
         builder.Services.AddScoped<ExaminerService>();

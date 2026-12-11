@@ -23,7 +23,8 @@ public sealed record AiChatClientRequest(
     string ReasoningEffort,
     int? MaxTokens,
     bool HasImage,
-    bool EnableTools);
+    bool EnableTools,
+    bool PlatformKey = false);
 
 /// <summary>
 /// Creates a per-request <see cref="IChatClient"/> for the resolved provider, model, and key.
@@ -92,6 +93,19 @@ public sealed class UserChatClientFactory(
         return new ChatClient(request.Model, new ApiKeyCredential(request.ApiKey), options).AsIChatClient();
     }
 
+    /// <summary>The price ceiling for calls on the platform's OpenRouter key (see <see cref="AiConfigResolver"/>).</summary>
+    private OpenRouterMaxPrice PlatformMaxPrice()
+    {
+        static double Read(string? raw, double fallback) =>
+            double.TryParse(raw, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value) && value >= 0
+                ? value
+                : fallback;
+
+        return new OpenRouterMaxPrice(
+            Read(configuration["PLATFORM_MAX_PROMPT_PRICE_PER_M"], AiConfigResolver.DefaultMaxPromptPricePerM),
+            Read(configuration["PLATFORM_MAX_COMPLETION_PRICE_PER_M"], AiConfigResolver.DefaultMaxCompletionPricePerM));
+    }
+
     private IChatClient CreateOpenRouterClient(AiChatClientRequest request)
     {
         var baseUrl = (configuration["OPENROUTER_BASE_URL"]?.Trim() is { Length: > 0 } u ? u : "https://openrouter.ai/api/v1").TrimEnd('/') + "/";
@@ -102,7 +116,8 @@ public sealed class UserChatClientFactory(
             request.ThinkingMode,
             request.ReasoningEffort,
             request.MaxTokens,
-            inner);
+            inner,
+            request.PlatformKey ? PlatformMaxPrice() : null);
 
         var httpClient = new HttpClient(handler, disposeHandler: true)
         {

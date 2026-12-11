@@ -217,7 +217,7 @@ public partial class AuthEndpointTests
 
         Assert.Equal(HttpStatusCode.OK, signUp.StatusCode);
         Assert.True((await Json(signUp)).GetProperty("verificationRequired").GetBoolean());
-        Assert.False(signUp.Headers.Contains("Set-Cookie"));
+        Assert.DoesNotContain(SetCookies(signUp), c => c.Contains("escribot-session="));
         Assert.Empty(factory.Data.Sessions);
 
         using var tooEarly = await SignInAsync(browser, Email, _password);
@@ -248,6 +248,84 @@ public partial class AuthEndpointTests
 
         using var madeUp = await other.GetAsync("/api/auth/verify-email?token=not-a-token");
         Assert.Equal("/?error=invalid_token", madeUp.Headers.Location!.OriginalString);
+    }
+
+    [Fact]
+    public async Task A_verification_link_opened_in_another_browser_verifies_but_does_not_sign_in()
+    {
+        // Someone can sign up with their own address and send the link to someone else:
+        // opening it must not sign that person into the sender's account.
+        await using var factory = new ApiFactory { Settings = ApiFactory.EmailConfigured() };
+        using var sender = factory.CreateBrowser();
+        (await SignUpAsync(sender, Email, _password)).Dispose();
+        var link = Link(factory.Emails.Sent.Single().Text);
+
+        using var victim = factory.CreateBrowser();
+        using var opened = await victim.GetAsync(link);
+
+        Assert.Equal(HttpStatusCode.Redirect, opened.StatusCode);
+        Assert.Equal("/login?verified=1", opened.Headers.Location!.OriginalString);
+        Assert.DoesNotContain(SetCookies(opened), c => c.Contains("escribot-session="));
+        Assert.Empty(factory.Data.Sessions);
+        Assert.True(factory.Data.Accounts.Values.Single().EmailVerified);
+        using var me = await victim.GetAsync("/api/auth/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, me.StatusCode);
+    }
+
+    [Fact]
+    public async Task Asking_again_from_another_browser_binds_that_browser_to_the_new_link_only()
+    {
+        await using var factory = new ApiFactory { Settings = ApiFactory.EmailConfigured() };
+        using var first = factory.CreateBrowser();
+        (await SignUpAsync(first, Email, _password)).Dispose();
+        var firstLink = Link(factory.Emails.Sent.Single().Text);
+
+        using var second = factory.CreateBrowser();
+        (await second.PostAsJsonAsync("/api/auth/send-verification-email", new { email = Email })).Dispose();
+        var secondLink = Link(factory.Emails.Sent[1].Text);
+        Assert.NotEqual(firstLink, secondLink);
+
+        // The second browser asked for the same account, but not for the first link.
+        using var opened = await second.GetAsync(firstLink);
+        Assert.Equal("/login?verified=1", opened.Headers.Location!.OriginalString);
+        Assert.DoesNotContain(SetCookies(opened), c => c.Contains("escribot-session="));
+        Assert.Empty(factory.Data.Sessions);
+        Assert.True(factory.Data.Accounts.Values.Single().EmailVerified);
+    }
+
+    [Fact]
+    public async Task The_browser_that_asked_for_a_link_is_signed_in_by_it()
+    {
+        await using var factory = new ApiFactory { Settings = ApiFactory.EmailConfigured() };
+        using var browser = factory.CreateBrowser();
+        (await SignUpAsync(browser, Email, _password)).Dispose();
+        (await browser.PostAsJsonAsync("/api/auth/send-verification-email", new { email = Email })).Dispose();
+
+        // Either of its two links signs it in.
+        using var opened = await browser.GetAsync(Link(factory.Emails.Sent[0].Text));
+        Assert.Equal("/", opened.Headers.Location!.OriginalString);
+        Assert.Single(factory.Data.Sessions);
+    }
+
+    [Fact]
+    public async Task Sign_up_sets_the_same_cookies_for_a_new_and_a_verified_address()
+    {
+        await using var factory = new ApiFactory { Settings = ApiFactory.EmailConfigured() };
+        using var owner = factory.CreateBrowser();
+        using var first = await SignUpAsync(owner, Email, _password);
+        (await owner.GetAsync(Link(factory.Emails.Sent.Single().Text))).Dispose();
+
+        using var other = factory.CreateBrowser();
+        using var taken = await SignUpAsync(other, Email, $"pw-{TestSecrets.NewSecret()}");
+
+        // Each sets one pending-verification entry of the same shape; only the first matches an account.
+        foreach (var response in new[] { first, taken })
+        {
+            var cookie = Assert.Single(SetCookies(response), c => c.StartsWith("escribot-verify=", StringComparison.Ordinal));
+            Assert.Matches("^escribot-verify=[0-9a-f]{24};", cookie);
+        }
+
+        Assert.Equal(SetCookies(first).Count(), SetCookies(taken).Count());
     }
 
     [Fact]
@@ -607,7 +685,7 @@ public partial class AuthEndpointTests
         Assert.InRange(limited.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, windowSeconds);
 
         // Another address is not affected, and the limit lifts when the window ends.
-        Assert.All(factory.Data.RateCounts.Keys, key => Assert.Contains(":unknown:", key));
+        Assert.All(factory.Data.AddressRateKeys, key => Assert.Contains(":unknown:", key));
         factory.Clock.Now += TimeSpan.FromSeconds(windowSeconds);
         using var later = await browser.PostAsJsonAsync(path, body);
         Assert.NotEqual(HttpStatusCode.TooManyRequests, later.StatusCode);
@@ -630,6 +708,33 @@ public partial class AuthEndpointTests
 
         Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
         Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task Guesses_spread_over_time_and_addresses_still_hit_the_per_account_limit()
+    {
+        await using var factory = new ApiFactory();
+        factory.Clock.Now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000 - (1_800_000_000 % 3600));
+        using var browser = factory.CreateBrowser();
+        (await SignUpAsync(browser, Email, _password)).Dispose();
+        using var attacker = factory.CreateBrowser();
+
+        // One guess a minute stays under the per-address limit.
+        for (var i = 0; i < 10; i++)
+        {
+            using var guess = await SignInAsync(attacker, Email, $"guess-{i}-long-enough");
+            Assert.Equal(HttpStatusCode.Unauthorized, guess.StatusCode);
+            factory.Clock.Now += TimeSpan.FromSeconds(61);
+        }
+
+        using var limited = await SignInAsync(attacker, Email, _password);
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.Equal("RATE_LIMITED", (await Json(limited)).GetProperty("code").GetString());
+
+        // The next window lets the owner in again.
+        factory.Clock.Now += TimeSpan.FromMinutes(15);
+        using var later = await SignInAsync(browser, Email, _password);
+        Assert.Equal(HttpStatusCode.OK, later.StatusCode);
     }
 
     // ---- Every /api route ----
@@ -787,6 +892,9 @@ public partial class AuthEndpointTests
 
     internal static async Task<JsonElement> Json(HttpResponseMessage response) =>
         await response.Content.ReadFromJsonAsync<JsonElement>();
+
+    private static IEnumerable<string> SetCookies(HttpResponseMessage response) =>
+        response.Headers.TryGetValues("Set-Cookie", out var values) ? values : [];
 
     internal static string SessionCookie(HttpResponseMessage response) =>
         response.Headers.GetValues("Set-Cookie").Single(c => c.Contains("escribot-session="));

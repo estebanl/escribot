@@ -379,7 +379,7 @@ public class DataApiTests(AppHostFixture fixture)
         Assert.Equal(nextMonth, usage.GetProperty("resetsAt").GetDateTimeOffset());
 
         Assert.Equal(
-            """{"enabled":false,"hasSubscription":false,"status":null,"currentPeriodEnd":null,"cancelAtPeriodEnd":false}""",
+            """{"enabled":false,"hasSubscription":false,"status":null,"currentPeriodEnd":null,"cancelAtPeriodEnd":false,"includesPro":true}""",
             response.GetProperty("billing").GetRawText());
     }
 

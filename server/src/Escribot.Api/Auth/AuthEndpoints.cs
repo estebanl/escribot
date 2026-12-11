@@ -79,6 +79,7 @@ internal static partial class AuthEndpoints
         AuthSettings settings,
         EmailSettings emailSettings,
         AuthEmails emails,
+        IPasswordBreachChecker breaches,
         CancellationToken cancellationToken)
     {
         var email = request.Email?.Trim() ?? string.Empty;
@@ -96,6 +97,11 @@ internal static partial class AuthEndpoints
         if (name.Length > MaxNameLength)
         {
             return ApiResults.Error(StatusCodes.Status400BadRequest, $"A name can be at most {MaxNameLength} characters long.", "INVALID_NAME");
+        }
+
+        if (await breaches.IsBreachedAsync(request.Password!, cancellationToken))
+        {
+            return ApiResults.Error(StatusCodes.Status400BadRequest, BreachedPasswordMessage, "INVALID_PASSWORD");
         }
 
         var result = await accounts.CreateAsync(new AppUser { Email = email, Name = name }, request.Password, cancellationToken);
@@ -117,6 +123,10 @@ internal static partial class AuthEndpoints
                 if (await users.FindByEmailAsync(email) is { EmailVerified: false } existing)
                 {
                     await emails.TrySendVerificationAsync(context, existing, request.CallbackURL, cancellationToken);
+                }
+                else
+                {
+                    emails.MarkPendingVerificationDecoy(context);
                 }
 
                 return Results.Ok(new { user = (UserResponse?)null, verificationRequired = true });
@@ -145,10 +155,23 @@ internal static partial class AuthEndpoints
         SessionManager sessions,
         AuthSettings settings,
         EmailSettings emailSettings,
+        IRateLimiter limiter,
         CancellationToken cancellationToken)
     {
         var email = request.Email?.Trim() ?? string.Empty;
         var password = request.Password ?? string.Empty;
+
+        // Per address as well as per client address: guesses spread over many client
+        // addresses still hit this. It answers the same whether or not the account exists.
+        if (IsEmailAddress(email))
+        {
+            var perAccount = await limiter.CheckAsync($"auth:sign-in-account:{email.ToLowerInvariant()}", SignInAttemptsPerAccount, SignInAccountWindow, cancellationToken);
+            if (!perAccount.Allowed)
+            {
+                context.Response.Headers.RetryAfter = perAccount.RetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return ApiResults.Error(StatusCodes.Status429TooManyRequests, "Too many sign-in attempts for this account. Try again later, or reset your password.", "RATE_LIMITED");
+            }
+        }
         var user = IsEmailAddress(email) && password.Length <= MaxPasswordLength ? await users.FindByEmailAsync(email) : null;
 
         if (user?.PasswordHash is null)
@@ -193,6 +216,7 @@ internal static partial class AuthEndpoints
         IOneTimeTokenStore tokens,
         UserManager<AppUser> users,
         SessionManager sessions,
+        AuthEmails emails,
         CancellationToken cancellationToken)
     {
         var destination = LocalPath.OrRoot(callbackURL);
@@ -214,6 +238,18 @@ internal static partial class AuthEndpoints
             return Results.Redirect(QueryHelpers.AddQueryString(destination, "error", "invalid_token"));
         }
 
+        // Only the browser that asked for this link is signed in. Anyone can forward their
+        // own link to someone else, and opening it must not sign that person into an
+        // account that is not theirs (whatever they then wrote would land in it). The
+        // binding is to the link, not the account: a link asked for in another browser,
+        // even for the same account, does not sign this one in.
+        if (!emails.IsPendingVerificationFor(context, token!))
+        {
+            var login = QueryHelpers.AddQueryString("/login", "verified", "1");
+            return Results.Redirect(destination == "/" ? login : QueryHelpers.AddQueryString(login, "next", destination));
+        }
+
+        AuthEmails.ClearPendingVerification(context);
         await sessions.StartAsync(context, user.Id, cancellationToken);
         return Results.Redirect(destination);
     }
@@ -231,6 +267,10 @@ internal static partial class AuthEndpoints
             && await users.FindByEmailAsync(email) is { EmailVerified: false } user)
         {
             await emails.TrySendVerificationAsync(context, user, request.CallbackURL, cancellationToken);
+        }
+        else if (emailSettings.SendsVerificationLinks && IsEmailAddress(email))
+        {
+            emails.MarkPendingVerificationDecoy(context);
         }
 
         // The same answer whether or not the address has an account.
@@ -267,6 +307,7 @@ internal static partial class AuthEndpoints
         IOneTimeTokenStore tokens,
         IAuthSessionStore sessionStore,
         EmailSettings emailSettings,
+        IPasswordBreachChecker breaches,
         CancellationToken cancellationToken)
     {
         if (!emailSettings.PasswordResetAvailable)
@@ -278,6 +319,11 @@ internal static partial class AuthEndpoints
         if (PasswordProblem(request.NewPassword) is { } problem)
         {
             return ApiResults.Error(StatusCodes.Status400BadRequest, problem, "INVALID_PASSWORD");
+        }
+
+        if (await breaches.IsBreachedAsync(request.NewPassword!, cancellationToken))
+        {
+            return ApiResults.Error(StatusCodes.Status400BadRequest, BreachedPasswordMessage, "INVALID_PASSWORD");
         }
 
         var userId = string.IsNullOrEmpty(request.Token) ? null : await tokens.RedeemAsync(OneTimeTokenPurpose.PasswordReset, request.Token, cancellationToken);
@@ -348,6 +394,12 @@ internal static partial class AuthEndpoints
             ? Results.Challenge(new AuthenticationProperties { RedirectUri = LocalPath.OrRoot(callbackURL) }, [GoogleDefaults.AuthenticationScheme])
             : ApiResults.Error(StatusCodes.Status404NotFound, "Google sign-in is not enabled.", "PROVIDER_NOT_FOUND");
 
+    private const int SignInAttemptsPerAccount = 10;
+
+    private static readonly TimeSpan SignInAccountWindow = TimeSpan.FromMinutes(15);
+
+    private const string BreachedPasswordMessage = "This password has appeared in a data breach, so it is one of the first that attackers try. Choose a different one.";
+
     private static readonly AppUser DummyUser = new() { Email = "nobody@invalid" };
 
     private static readonly Lazy<string> DummyHash = new(() => new PasswordHasher<AppUser>().HashPassword(DummyUser, Guid.NewGuid().ToString()));
@@ -388,9 +440,71 @@ internal sealed partial class AuthEmails(
 {
     private static readonly TimeSpan TokenLifetime = TimeSpan.FromHours(1);
 
+    private const string PendingVerificationCookie = "escribot-verify";
+
+    /// <summary>
+    /// Whether this browser is the one that asked for this very link (see
+    /// <see cref="AuthEndpoints"/>' verify-email): its cookie holds the link's tag.
+    /// </summary>
+    public bool IsPendingVerificationFor(HttpContext context, string token) =>
+        context.Request.Cookies[PendingVerificationCookie] is { Length: > 0 } pending
+        && pending.Split('|').Contains(PendingTag(token), StringComparer.Ordinal);
+
+    /// <summary>
+    /// The tag of one verification link: an HMAC of its token under a key derived from
+    /// <c>App:EncryptionSecret</c>. Only the server can make it, so a browser holds it only
+    /// if the server gave it with that link; it lasts as long as the link and is spent with
+    /// it. Being random-looking, a request for an address that already has a verified
+    /// account can set a random entry of the same shape (see
+    /// <see cref="MarkPendingVerificationDecoy"/>) and the response does not tell the two apart.
+    /// </summary>
+    private string PendingTag(string token)
+    {
+        var key = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"escribot/verify-browser-key\n{options.Value.EncryptionSecret}"));
+        var mac = System.Security.Cryptography.HMACSHA256.HashData(key, System.Text.Encoding.UTF8.GetBytes($"escribot/verify-browser\n{token}"));
+        return Convert.ToHexString(mac.AsSpan(0, 12)).ToLowerInvariant();
+    }
+
+    public static void ClearPendingVerification(HttpContext context) =>
+        context.Response.Cookies.Delete(PendingVerificationCookie, PendingVerificationOptions(context, null));
+
+    private static CookieOptions PendingVerificationOptions(HttpContext context, DateTimeOffset? expires) => new()
+    {
+        HttpOnly = true,
+        Secure = context.Request.IsHttps || context.RequestServices.GetRequiredService<IHostEnvironment>().IsProduction(),
+        SameSite = SameSiteMode.Lax,
+        Path = "/api/auth",
+        Expires = expires,
+        IsEssential = true,
+    };
+
+    /// <summary>Remembers in this browser that it asked for the user's link, for the link's lifetime.</summary>
+    private void MarkPendingVerification(HttpContext context, string token) => AppendPendingTag(context, PendingTag(token));
+
+    /// <summary>
+    /// Sets the same cookie as a real request for a link, with a random entry that matches no
+    /// account, where no link is sent because the address already has a verified account.
+    /// </summary>
+    public void MarkPendingVerificationDecoy(HttpContext context) =>
+        AppendPendingTag(context, Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(12)).ToLowerInvariant());
+
+    private void AppendPendingTag(HttpContext context, string tag)
+    {
+        if (context.Response.HasStarted)
+        {
+            return;
+        }
+
+        var existing = context.Request.Cookies[PendingVerificationCookie]?.Split('|', StringSplitOptions.RemoveEmptyEntries) ?? [];
+        var tags = existing.Where(t => t != tag).TakeLast(2).Append(tag);
+        context.Response.Cookies.Append(PendingVerificationCookie, string.Join('|', tags), PendingVerificationOptions(context, time.GetUtcNow() + TokenLifetime));
+    }
+
     public Task TrySendVerificationAsync(HttpContext context, AppUser user, string? callbackUrl, CancellationToken cancellationToken) =>
         TrySendAsync(OneTimeTokenPurpose.EmailVerification, user, cancellationToken, token =>
         {
+            // This browser, and only it, is signed in when it opens this link.
+            MarkPendingVerification(context, token);
             var link = QueryHelpers.AddQueryString($"{BaseUrl(context)}/api/auth/verify-email", new Dictionary<string, string?>
             {
                 ["token"] = token,

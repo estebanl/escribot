@@ -117,18 +117,24 @@ public class AiUnitTests
         Assert.Equal("or-platform", platformCfg.Grader.ApiKey);
         Assert.Equal(AiProviders.Defaults["openrouter"].GraderModel, platformCfg.Grader.Model);
 
-        // 2. Pro plan honours model choice when platform key exists for preferred provider
+        // 2. Pro plan honours a listed model choice when a platform key exists for the preferred provider
         await ((ISettingsRepository)data).UpdateAsync("u1", s => s with
         {
             Plan = Plans.Pro,
             ActiveProvider = "deepseek",
-            GraderModel = "deepseek-custom-pro",
+            GraderModel = "deepseek-flash",
         });
         var proPlatformCfg = await resolver.ResolveAsync(user);
         Assert.Equal("platform", proPlatformCfg.KeySource);
         Assert.Equal("deepseek", proPlatformCfg.Grader.Provider);
         Assert.Equal("ds-platform", proPlatformCfg.Grader.ApiKey);
-        Assert.Equal("deepseek-custom-pro", proPlatformCfg.Grader.Model);
+        Assert.Equal("deepseek-flash", proPlatformCfg.Grader.Model);
+
+        // 2b. ...but a model that is not on the platform's list falls back to the default,
+        // so a Pro account cannot run an expensive model on the platform's key.
+        await ((ISettingsRepository)data).UpdateAsync("u1", s => s with { GraderModel = "deepseek-custom-pro" });
+        var unlisted = await resolver.ResolveAsync(user);
+        Assert.Equal(("deepseek", AiProviders.Defaults["deepseek"].GraderModel), (unlisted.Grader.Provider, unlisted.Grader.Model));
 
         // 3. User's own key for another provider beats platform key
         await ((ISettingsRepository)data).UpdateAsync("u1", s => s with
@@ -137,7 +143,7 @@ public class AiUnitTests
             ActiveProvider = "deepseek",
             EncryptedApiKeys = new Dictionary<string, string>
             {
-                ["openai"] = protector.Encrypt("sk-user-openai"),
+                ["openai"] = protector.Encrypt("sk-user-openai", "u1", "openai"),
             },
         });
         var otherUserCfg = await resolver.ResolveAsync(user);
@@ -152,8 +158,8 @@ public class AiUnitTests
             GraderModel = "deepseek-v4-custom",
             EncryptedApiKeys = new Dictionary<string, string>
             {
-                ["openai"] = protector.Encrypt("sk-user-openai"),
-                ["deepseek"] = protector.Encrypt("sk-user-deepseek"),
+                ["openai"] = protector.Encrypt("sk-user-openai", "u1", "openai"),
+                ["deepseek"] = protector.Encrypt("sk-user-deepseek", "u1", "deepseek"),
             },
         });
         var preferredUserCfg = await resolver.ResolveAsync(user);
@@ -186,8 +192,8 @@ public class AiUnitTests
             FastModel = "anthropic/claude-haiku-5.5",
             EncryptedApiKeys = new Dictionary<string, string>
             {
-                ["deepseek"] = protector.Encrypt("sk-ds"),
-                ["openrouter"] = protector.Encrypt("sk-or"),
+                ["deepseek"] = protector.Encrypt("sk-ds", "u1", "deepseek"),
+                ["openrouter"] = protector.Encrypt("sk-or", "u1", "openrouter"),
             },
         });
         var mixed = await resolver.ResolveAsync(user);
@@ -208,7 +214,7 @@ public class AiUnitTests
             GraderModel = "deepseek-v4-pro",
             FastModel = "deepseek-flash",
             VisionModel = "deepseek-flash",
-            EncryptedApiKeys = new Dictionary<string, string> { ["deepseek"] = protector.Encrypt("sk-ds") },
+            EncryptedApiKeys = new Dictionary<string, string> { ["deepseek"] = protector.Encrypt("sk-ds", "u1", "deepseek") },
         });
         var legacy = await resolver.ResolveAsync(user);
         Assert.All([legacy.Grader, legacy.Fast, legacy.Vision], t => Assert.Equal(("deepseek", "sk-ds"), (t.Provider, t.ApiKey)));
@@ -288,7 +294,7 @@ public class AiUnitTests
         // User's own key bypasses monthly quota and daily cap
         await ((ISettingsRepository)data).UpdateAsync(freeUser.Id, s => s with
         {
-            EncryptedApiKeys = new Dictionary<string, string> { ["openrouter"] = protector.Encrypt("sk-own") },
+            EncryptedApiKeys = new Dictionary<string, string> { ["openrouter"] = protector.Encrypt("sk-own", freeUser.Id, "openrouter") },
         });
         Assert.Null(await guard.GuardAsync(freeUser, AiRequestKind.Evaluation, units: 2));
 

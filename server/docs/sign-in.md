@@ -25,7 +25,7 @@ All under `/api/auth`. Errors are `{ "error": "...", "code": "..." }`.
 | `POST /sign-in/email` | `email`, `password` | `{ user }`; 401 `INVALID_EMAIL_OR_PASSWORD`; 403 `EMAIL_NOT_VERIFIED` |
 | `POST /sign-out` | | `{ success }` |
 | `GET /me` | | `{ user }`, or 401 |
-| `GET /verify-email` | `token`, `callbackURL?` | Redirect to `callbackURL`, signed in; `?error=invalid_token` on failure |
+| `GET /verify-email` | `token`, `callbackURL?` | Redirect to `callbackURL`, signed in if this browser asked for the link, otherwise to `/login?verified=1`; `?error=invalid_token` on failure |
 | `POST /send-verification-email` | `email`, `callbackURL?` | `{ success }` always |
 | `POST /request-password-reset` | `email` | `{ success }` always; the emailed link always opens `/reset-password` |
 | `POST /reset-password` | `token`, `newPassword` | `{ success }`; 400 `INVALID_TOKEN` |
@@ -53,9 +53,20 @@ straight to the `/reset-password?token=...` page.
 
 ## Rules
 
-- **Passwords:** 8 to 128 characters, no other rule. Stored as Identity's PBKDF2 hash.
+- **Passwords:** 8 to 128 characters. Stored as Identity's PBKDF2 hash. In production, sign-up
+  and reset also refuse a password listed in Have I Been Pwned (`PwnedPasswordsChecker`: the
+  k-anonymity range API with padding, so only 5 hex characters of the SHA-1 leave the server;
+  3-second timeout; if the check fails the password is accepted). `PWNED_PASSWORDS_CHECK=false`
+  turns it off.
 - **Email verification** is required only when email is configured. Until then a new
-  account has no session and sign-in answers 403. Without email, outside production, the
+  account has no session and sign-in answers 403. Opening the link signs in only the browser
+  that asked for it: sign-up and resend set the `escribot-verify` cookie (path `/api/auth`,
+  HttpOnly, 1 hour, up to 3 entries). Each entry is the tag of one link: an HMAC of its token
+  under a key derived from `App:EncryptionSecret`, so it binds this browser to that link only,
+  not to the account, and is spent with the link. A link opened anywhere else verifies the
+  address and goes to `/login?verified=1`, so a link someone forwards cannot sign the
+  reader into the sender's account. Where no link is sent because the address already has
+  a verified account, the cookie gets a random entry of the same shape. Without email, outside production, the
   link is printed to the console and the account is signed in straight away.
 - **Password reset** needs a way to deliver the link: email, or the console outside
   production. In production without email it is disabled and says so.
@@ -71,6 +82,9 @@ straight to the `/reset-password?token=...` page.
 - **Rate limits per client address:** sign-in 5 a minute, sign-up 10 an hour, reset request
   3 an hour (the same for sending the verification email again), reset 5 in 10 minutes,
   and 100 a minute over all of `/api/auth`. They are always on, counted by `IRateLimiter`.
+  Sign-in is also limited per address signed in to: 10 attempts in 15 minutes
+  (`auth:sign-in-account:{email}`), 429 `RATE_LIMITED`, so guesses spread over many client
+  addresses still stop.
 - **Signed-out API calls** get 401 with `{"error":"Unauthorized — please sign in."}`. Public:
   `/api/auth/...`, `/api/stripe/webhook`, `/api/errors`, `/api/billing/prices`.
 

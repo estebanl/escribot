@@ -278,7 +278,7 @@ public class SvgTransformTests
     }
 
     [Fact]
-    public async Task Transform_svg_records_non_billable_invalid_output_when_model_returns_invalid_svg()
+    public async Task Transform_svg_with_invalid_output_records_it_and_charges_one_unit()
     {
         var fake = new FakeChatClientFactory((_, _) => new FakeChatResult("Sorry, I cannot draw that."));
         await using var factory = CreateFactory(fake);
@@ -289,8 +289,11 @@ public class SvgTransformTests
         Assert.Equal(HttpStatusCode.BadGateway, res.StatusCode);
 
         var usageRepo = factory.Services.GetRequiredService<IAiUsageRepository>();
+        // The provider billed the call, so the request uses one unit: the invalid output is
+        // recorded as such, and the unit as a charge (not twice).
         var billableCount = await usageRepo.CountAsync(userId, DateTimeOffset.UtcNow.AddDays(-1), UsageService.AssistFeatures, "platform");
-        Assert.Equal(0, billableCount);
+        Assert.Equal(1, billableCount);
+        Assert.Equal(1, await usageRepo.CountAsync(userId, DateTimeOffset.UtcNow.AddDays(-1), [AiAccessGuard.AssistChargeFeature], "platform"));
 
         var invalidCount = await usageRepo.CountAsync(userId, DateTimeOffset.UtcNow.AddDays(-1), ["svg_transform_invalid_output"], "platform");
         Assert.Equal(1, invalidCount);

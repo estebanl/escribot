@@ -26,7 +26,18 @@ internal static class AdminEndpoints
 
         admin.MapGet("/overview", GetOverviewAsync).OnFailure("Failed to load the admin data.");
         admin.MapPatch("/users/{id}", SetPlanAsync).OnFailure("Failed to update the user.");
+        admin.MapPost("/saved-keys/migrate", MigrateSavedKeysAsync).OnFailure("Failed to re-encrypt the saved API keys.");
         return api;
+    }
+
+    /// <summary>
+    /// Re-encrypts every saved provider key with the current secret and says how many still
+    /// depend on an old form or <c>App:PreviousEncryptionSecret</c> (see <see cref="SavedKeyMigration"/>).
+    /// </summary>
+    private static async Task<IResult> MigrateSavedKeysAsync(SavedKeyMigration migration, CancellationToken cancellationToken)
+    {
+        var result = await migration.RunAsync(cancellationToken);
+        return Results.Json(new JsonObject { ["reencrypted"] = result.Reencrypted, ["remaining"] = result.Remaining });
     }
 
     /// <summary>Everything the admin page shows: users, sign-ups, subscribers, platform AI cost by plan and recent errors.</summary>
@@ -36,6 +47,7 @@ internal static class AdminEndpoints
         IErrorEventRepository errors,
         AuthSettings auth,
         TimeProvider time,
+        ApiKeyProtector protector,
         CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
@@ -52,6 +64,9 @@ internal static class AdminEndpoints
         var usage = (await admin.GetAiUsageByUserAsync([.. accounts.Select(a => a.Id)], since, UsageService.EvaluationFeatures, cancellationToken))
             .ToDictionary(u => u.UserId);
         var recentErrors = await errors.ListRecentAsync(ErrorLimit, cancellationToken);
+        // Saved keys not yet in the current form; while above 0, keep App__PreviousEncryptionSecret.
+        var keysToMigrate = (await admin.ListSavedApiKeysAsync(cancellationToken))
+            .Sum(u => u.EncryptedApiKeys.Values.Count(protector.NeedsReencryption));
 
         int Count(string status) => statuses.GetValueOrDefault(status);
         var platform = spend.Where(s => s.KeySource == "platform").ToList();
@@ -90,6 +105,7 @@ internal static class AdminEndpoints
             },
             ["essaysGraded"] = essays,
             ["errorsLast24Hours"] = errorsLastDay,
+            ["savedKeysToMigrate"] = keysToMigrate,
             ["accounts"] = new JsonArray([.. accounts.Select(a => (JsonNode)Account(a, usage.GetValueOrDefault(a.Id), auth))]),
             ["accountLimit"] = AccountLimit,
             ["recentErrors"] = new JsonArray([.. recentErrors.Select(e => (JsonNode)new JsonObject

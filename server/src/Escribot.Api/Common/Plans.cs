@@ -61,8 +61,30 @@ public static class Plans
 }
 
 /// <summary>Works out which plan applies to a user right now: owner, paid or complimentary Pro, or Free.</summary>
-public sealed class PlanResolver(ISettingsRepository settings, ISubscriptionRepository subscriptions, AuthSettings auth)
+public sealed class PlanResolver(ISettingsRepository settings, ISubscriptionRepository subscriptions, AuthSettings auth, IConfiguration? configuration = null)
 {
+    /// <summary>
+    /// Whether a subscription's price is one of the Pro prices: <c>STRIPE_PRICE_PRO_MONTHLY</c>,
+    /// <c>STRIPE_PRICE_PRO_YEARLY</c>, or one listed in <c>STRIPE_PRICE_PRO_ADDITIONAL</c>
+    /// (comma-separated, for prices retired but still billing). Any other price on the same
+    /// Stripe account, a cheaper one for instance, does not grant Pro. A subscription stored
+    /// before prices were recorded has none and is accepted.
+    /// </summary>
+    public bool IsProPrice(string? priceId)
+    {
+        if (string.IsNullOrEmpty(priceId) || configuration is null)
+        {
+            return true;
+        }
+
+        var configured = new[] { configuration["STRIPE_PRICE_PRO_MONTHLY"], configuration["STRIPE_PRICE_PRO_YEARLY"] }
+            .Concat((configuration["STRIPE_PRICE_PRO_ADDITIONAL"] ?? string.Empty).Split(','))
+            .Select(p => p?.Trim())
+            .Where(p => !string.IsNullOrEmpty(p))
+            .ToList();
+        return configured.Count == 0 || configured.Contains(priceId, StringComparer.Ordinal);
+    }
+
     public async Task<string> GetPlanAsync(UserAccount account, CancellationToken cancellationToken = default)
     {
         // The owner plan needs a verified OWNER_EMAIL, so it cannot be claimed by signing
@@ -74,7 +96,7 @@ public sealed class PlanResolver(ISettingsRepository settings, ISubscriptionRepo
 
         var stored = await settings.GetOrCreateAsync(account.Id, cancellationToken);
         var subscription = await subscriptions.GetAsync(account.Id, cancellationToken);
-        return Resolve(stored.Plan, isOwner: false, Plans.HasProAccess(subscription));
+        return Resolve(stored.Plan, isOwner: false, Plans.HasProAccess(subscription) && IsProPrice(subscription?.PriceId));
     }
 
     /// <param name="storedPlan">The manual override in the user's settings; "pro" is complimentary Pro.</param>
