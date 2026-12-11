@@ -33,6 +33,8 @@ param hasAcsConnectionString bool = false
 param googleClientId string = ''
 param stripePriceProMonthly string = ''
 param stripePriceProYearly string = ''
+param stripePriceProAdditional string = ''
+param writeV2ApiKeys string = ''
 param ownerEmail string = ''
 param allowedSignupEmails string = ''
 param adminEmails string = ''
@@ -181,6 +183,8 @@ var containerEnv = concat(
   !empty(googleClientId) ? [{ name: 'GOOGLE_CLIENT_ID', value: googleClientId }] : [],
   !empty(stripePriceProMonthly) ? [{ name: 'STRIPE_PRICE_PRO_MONTHLY', value: stripePriceProMonthly }] : [],
   !empty(stripePriceProYearly) ? [{ name: 'STRIPE_PRICE_PRO_YEARLY', value: stripePriceProYearly }] : [],
+  !empty(stripePriceProAdditional) ? [{ name: 'STRIPE_PRICE_PRO_ADDITIONAL', value: stripePriceProAdditional }] : [],
+  !empty(writeV2ApiKeys) ? [{ name: 'App__WriteV2ApiKeys', value: writeV2ApiKeys }] : [],
   !empty(ownerEmail) ? [{ name: 'OWNER_EMAIL', value: ownerEmail }] : [],
   !empty(allowedSignupEmails) ? [{ name: 'ALLOWED_SIGNUP_EMAILS', value: allowedSignupEmails }] : [],
   !empty(adminEmails) ? [{ name: 'ADMIN_EMAILS', value: adminEmails }] : [],

@@ -81,12 +81,18 @@ the route then answers with its own message. On top of that:
 
 ## Saved API keys
 
-AES-256-GCM with the SHA-256 of `App:EncryptionSecret` as the key, stored as
-`v2.{key id}:iv:tag:ciphertext` in Base64. The user id and provider are bound in as
+AES-256-GCM with the SHA-256 of `App:EncryptionSecret` as the key. Two stored forms are
+read: the original `iv:tag:ciphertext` (Base64) and `v2.{key id}:iv:tag:ciphertext`. Until
+`App:WriteV2ApiKeys` is `true`, keys are still written in the original form and nothing is
+migrated, so the release before v2 stays a working rollback target. Turn it on (GitHub variable
+`WRITE_V2_API_KEYS`, then re-run the deploy) only once a release that reads v2 is what a
+rollback would return to; after that, rolling back past it would leave v2 keys unreadable.
+Rotate the secret as a separate, later step (it needs v2 writes on).
+
+In the v2 form, the user id and provider are bound in as
 associated data, so a stored value copied to another account or provider does not decrypt.
 The key id names the secret: to rotate it, set the new one as `App:EncryptionSecret` and the
-old one as `App:PreviousEncryptionSecret`. The original form, `iv:tag:ciphertext` without
-associated data, is still read. `SavedKeyMigration` moves every saved key to the current form
+old one as `App:PreviousEncryptionSecret`. `SavedKeyMigration` (only with v2 writes on) moves every saved key to the current form
 and secret: shortly after each start, from `POST /api/admin/saved-keys/migrate` (which answers
 `{ reencrypted, remaining }`), and for one account whenever its settings are saved. The admin
 overview shows `savedKeysToMigrate`; remove `App:PreviousEncryptionSecret` only once it is 0. A key is never returned,

@@ -12,7 +12,9 @@ namespace Escribot.Api.Common;
 /// with, so <c>App:PreviousEncryptionSecret</c> can still read it after a rotation, and the
 /// user id and provider are bound in as associated data, so a stored key copied to another
 /// account or provider does not decrypt. The original form, <c>{nonce}:{tag}:{ciphertext}</c>
-/// without associated data, is still read.
+/// without associated data, is always read, and is what is written until
+/// <c>App:WriteV2ApiKeys</c> is on (see <see cref="AppOptions.WriteV2ApiKeys"/>), so a release
+/// that only reads the original form can still be rolled back to.
 /// </summary>
 public sealed class ApiKeyProtector
 {
@@ -25,8 +27,12 @@ public sealed class ApiKeyProtector
     private readonly byte[]? _previousKey;
     private readonly string? _previousKeyId;
 
+    /// <summary>Whether <see cref="Encrypt"/> writes the v2 form; otherwise the original one.</summary>
+    public bool WritesV2 { get; }
+
     public ApiKeyProtector(IOptions<AppOptions> options)
     {
+        WritesV2 = options.Value.WriteV2ApiKeys;
         _key = DeriveKey(options.Value.EncryptionSecret);
         _keyId = KeyId(_key);
         if (options.Value.PreviousEncryptionSecret is { } previous && !string.IsNullOrWhiteSpace(previous))
@@ -44,6 +50,12 @@ public sealed class ApiKeyProtector
         var encrypted = new byte[data.Length];
 
         using var aes = new AesGcm(_key, TagSize);
+        if (!WritesV2)
+        {
+            aes.Encrypt(nonce, data, encrypted, tag);
+            return $"{Convert.ToBase64String(nonce)}:{Convert.ToBase64String(tag)}:{Convert.ToBase64String(encrypted)}";
+        }
+
         aes.Encrypt(nonce, data, encrypted, tag, AssociatedData(userId, provider));
         return $"{Version}.{_keyId}:{Convert.ToBase64String(nonce)}:{Convert.ToBase64String(tag)}:{Convert.ToBase64String(encrypted)}";
     }
@@ -61,9 +73,12 @@ public sealed class ApiKeyProtector
         };
     }
 
-    /// <summary>Whether a stored value should be saved again: it is in the original form or made with the previous secret.</summary>
+    /// <summary>
+    /// Whether a stored value should be saved again: once v2 is written, any value in the
+    /// original form or made with the previous secret. Before that, nothing is moved.
+    /// </summary>
     public bool NeedsReencryption(string? payload) =>
-        payload is not null && !payload.StartsWith($"{Version}.{_keyId}:", StringComparison.Ordinal);
+        WritesV2 && payload is not null && !payload.StartsWith($"{Version}.{_keyId}:", StringComparison.Ordinal);
 
     public static string? Mask(string? key)
     {

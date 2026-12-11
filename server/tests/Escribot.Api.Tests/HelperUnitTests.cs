@@ -180,10 +180,30 @@ public class ChartSpecNormalizerTests
 public class ApiKeyProtectorTests
 {
     private static ApiKeyProtector Protector(string? secret = null) =>
-        new(Options.Create(new AppOptions { EncryptionSecret = secret ?? TestSecrets.NewSecret() }));
+        new(Options.Create(new AppOptions { EncryptionSecret = secret ?? TestSecrets.NewSecret(), WriteV2ApiKeys = true }));
 
-    private static ApiKeyProtector Protector(string secret, string? previous) =>
-        new(Options.Create(new AppOptions { EncryptionSecret = secret, PreviousEncryptionSecret = previous }));
+    private static ApiKeyProtector Protector(string secret, string? previous, bool v2 = true) =>
+        new(Options.Create(new AppOptions { EncryptionSecret = secret, PreviousEncryptionSecret = previous, WriteV2ApiKeys = v2 }));
+
+    [Fact]
+    public void Until_v2_writes_are_on_keys_are_written_in_the_original_form_and_both_forms_are_read()
+    {
+        var secret = TestSecrets.NewSecret();
+        var reader = Protector(secret, null, v2: false);
+
+        // Written in the original form, which the release before this one reads.
+        var written = reader.Encrypt("sk-staged", "u1", "openai");
+        Assert.Equal(3, written.Split(':').Length);
+        Assert.Equal("sk-staged", LegacyDecrypt(written, secret));
+        Assert.False(reader.NeedsReencryption(written));
+
+        // And a v2 value (written after v2 is turned on) is still read: this release is a
+        // safe rollback target once v2 writes start.
+        var v2 = Protector(secret, null).Encrypt("sk-v2", "u1", "openai");
+        Assert.Equal("sk-v2", reader.Decrypt(v2, "u1", "openai"));
+        Assert.Null(LegacyDecrypt(v2, secret));
+        Assert.False(reader.NeedsReencryption(v2));
+    }
 
     [Fact]
     public void A_key_round_trips_and_is_not_readable_in_its_stored_form()
@@ -256,6 +276,23 @@ public class ApiKeyProtectorTests
 
         // Without the previous secret, the old values are unreadable.
         Assert.Null(Protector(newSecret, null).Decrypt(before, "u1", "openai"));
+    }
+
+    /// <summary>How the release before v2 reads a stored key; null where it cannot.</summary>
+    private static string? LegacyDecrypt(string stored, string secret)
+    {
+        var parts = stored.Split(':');
+        if (parts.Length != 3)
+        {
+            return null;
+        }
+
+        var key = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(secret.Trim()));
+        var encrypted = Convert.FromBase64String(parts[2]);
+        var data = new byte[encrypted.Length];
+        using var aes = new System.Security.Cryptography.AesGcm(key, 16);
+        aes.Decrypt(Convert.FromBase64String(parts[0]), encrypted, Convert.FromBase64String(parts[1]), data);
+        return System.Text.Encoding.UTF8.GetString(data);
     }
 
     /// <summary>The stored form before key ids and associated data: <c>{nonce}:{tag}:{ciphertext}</c>.</summary>

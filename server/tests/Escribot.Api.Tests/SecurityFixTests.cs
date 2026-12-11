@@ -28,7 +28,7 @@ public class SecurityFixTests
         new ConfigurationBuilder().AddInMemoryCollection(values).Build();
 
     private static ApiKeyProtector Protector() =>
-        new(Options.Create(new AppOptions { EncryptionSecret = TestSecrets.NewSecret() }));
+        new(Options.Create(new AppOptions { EncryptionSecret = TestSecrets.NewSecret(), WriteV2ApiKeys = true }));
 
     private sealed record GuardSetup(InMemoryData Data, ManualTimeProvider Clock, IConfiguration Config, AiConfigResolver Resolver, AiQuotaTracker Tracker)
     {
@@ -361,40 +361,53 @@ public class SecurityFixTests
     }
 
     [Fact]
-    public async Task Saved_keys_used_for_ai_but_never_edited_are_migrated_before_the_previous_secret_goes()
+    public async Task Saved_keys_stay_readable_through_each_rollout_step_and_a_rollback()
     {
+        // One secret throughout: rotating it is a separate step.
         var clock = new ManualTimeProvider(DateTimeOffset.UtcNow);
         var data = new InMemoryData(clock);
-        var oldSecret = TestSecrets.NewSecret();
-        var newSecret = TestSecrets.NewSecret();
-        var before = new ApiKeyProtector(Options.Create(new AppOptions { EncryptionSecret = oldSecret }));
-        var rotating = new ApiKeyProtector(Options.Create(new AppOptions { EncryptionSecret = newSecret, PreviousEncryptionSecret = oldSecret }));
-        var after = new ApiKeyProtector(Options.Create(new AppOptions { EncryptionSecret = newSecret }));
+        var secret = TestSecrets.NewSecret();
+        ApiKeyProtector Release(bool v2) => new(Options.Create(new AppOptions { EncryptionSecret = secret, WriteV2ApiKeys = v2 }));
+        var config = Config(new Dictionary<string, string?>());
+
+        async Task<string?> AiKeyWith(ApiKeyProtector protector, UserAccount account)
+        {
+            var resolver = new AiConfigResolver(data, data, new PlanResolver(data, data, new AuthSettings(config)), protector, config);
+            var resolved = await resolver.ResolveAsync(account);
+            return resolved.Grader.KeySource == "user" ? resolved.Grader.ApiKey : null;
+        }
 
         var user = new UserAccount { Id = "u-key", Email = "key@example.test", EmailVerified = true };
         await data.CreateAsync(user);
+
+        // A key saved before this release (original form), used for AI and never edited.
+        var legacy = Release(v2: false).Encrypt("sk-used-for-ai", user.Id, "openai");
         await ((ISettingsRepository)data).UpdateAsync(user.Id, s => s with
         {
             ActiveProvider = "openai",
-            EncryptedApiKeys = new Dictionary<string, string>
-            {
-                ["openai"] = before.Encrypt("sk-used-for-ai", user.Id, "openai"),
-                ["deepseek"] = "not:a:stored-value",
-            },
+            EncryptedApiKeys = new Dictionary<string, string> { ["openai"] = legacy, ["deepseek"] = "not:a:stored-value" },
         });
 
-        var migration = new SavedKeyMigration(data, data, rotating, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedKeyMigration>.Instance);
-        var first = await migration.RunAsync();
-        Assert.Equal(new SavedKeyMigrationResult(1, 1), first);
+        // Step 1, this release with v2 writes off: reads it, migrates nothing.
+        var staged = Release(v2: false);
+        Assert.Equal("sk-used-for-ai", await AiKeyWith(staged, user));
+        Assert.Equal(new SavedKeyMigrationResult(0, 0), await Migration(staged).RunAsync());
+        Assert.Equal(legacy, data.Settings[user.Id].EncryptedApiKeys["openai"]);
 
-        // Without the previous secret, the key still works for AI.
-        var config = Config(new Dictionary<string, string?>());
-        var resolver = new AiConfigResolver(data, data, new PlanResolver(data, data, new AuthSettings(config)), after, config);
-        var resolved = await resolver.ResolveAsync(user);
-        Assert.Equal(("openai", "sk-used-for-ai", "user"), (resolved.Grader.Provider, resolved.Grader.ApiKey, resolved.Grader.KeySource));
+        // Step 2, v2 writes on: the key is moved to v2; the unreadable value is reported.
+        var v2 = Release(v2: true);
+        Assert.Equal(new SavedKeyMigrationResult(1, 1), await Migration(v2).RunAsync());
+        Assert.StartsWith("v2.", data.Settings[user.Id].EncryptedApiKeys["openai"]);
+        Assert.Equal("sk-used-for-ai", await AiKeyWith(v2, user));
 
-        // A second run has nothing to move; the unreadable value is still reported.
-        Assert.Equal(new SavedKeyMigrationResult(0, 1), await migration.RunAsync());
+        // Rollback to step 1's release against the same data: the v2 key still works.
+        Assert.Equal("sk-used-for-ai", await AiKeyWith(Release(v2: false), user));
+
+        // A second run has nothing to move.
+        Assert.Equal(new SavedKeyMigrationResult(0, 1), await Migration(v2).RunAsync());
+
+        SavedKeyMigration Migration(ApiKeyProtector protector) =>
+            new(data, data, protector, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedKeyMigration>.Instance);
     }
 
     [Theory]

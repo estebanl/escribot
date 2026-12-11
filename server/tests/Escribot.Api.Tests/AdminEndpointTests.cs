@@ -32,7 +32,10 @@ public class AdminEndpointTests
     [Fact]
     public async Task An_admin_can_migrate_saved_keys_and_see_how_many_are_left()
     {
-        await using var factory = CreateFactory();
+        await using var factory = new ApiFactory
+        {
+            Settings = new() { ["ADMIN_EMAILS"] = AdminEmail, ["App:WriteV2ApiKeys"] = "true" },
+        };
         var (admin, _) = await SignUpVerifiedAsync(factory, AdminEmail);
         var (_, userId) = await SignUpVerifiedAsync(factory, $"keys-{Guid.NewGuid():N}@example.test");
         factory.Data.Settings[userId] = factory.Data.Settings[userId] with
