@@ -650,7 +650,7 @@ public partial class AuthEndpointTests
         Assert.InRange(limited.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, windowSeconds);
 
         // Another address is not affected, and the limit lifts when the window ends.
-        Assert.All(factory.Data.RateCounts.Keys, key => Assert.Contains(":unknown:", key));
+        Assert.All(factory.Data.AddressRateKeys, key => Assert.Contains(":unknown:", key));
         factory.Clock.Now += TimeSpan.FromSeconds(windowSeconds);
         using var later = await browser.PostAsJsonAsync(path, body);
         Assert.NotEqual(HttpStatusCode.TooManyRequests, later.StatusCode);

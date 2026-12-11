@@ -305,6 +305,10 @@ public sealed class InMemoryData(TimeProvider time) :
 
     // ---- Rate limits ----
 
+    /// <summary>Rate-limit keys counted per client address: all but the per-account sign-in limit.</summary>
+    public IEnumerable<string> AddressRateKeys =>
+        RateCounts.Keys.Where(k => !k.StartsWith("auth:sign-in-account:", StringComparison.Ordinal));
+
     public Task<RateLimitResult> CheckAsync(string key, int limit, TimeSpan window, CancellationToken cancellationToken = default)
     {
         var seconds = (long)window.TotalSeconds;
