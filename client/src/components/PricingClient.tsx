@@ -69,12 +69,14 @@ export function PricingClient({
 
   const freeFeatures = [
     limitText(free.evaluationsPerMonth, "graded essays"),
+    limitText(free.builderEssaysPerMonth, "guided essays"),
     limitText(free.assistsPerMonth, "coaching requests"),
     "Coach Studio, Inspera exam simulator, drills and Vault",
     "Standard examiner models",
   ];
   const proFeatures = [
     limitText(pro.evaluationsPerMonth, "graded essays"),
+    limitText(pro.builderEssaysPerMonth, "guided essays"),
     limitText(pro.assistsPerMonth, "coaching requests"),
     "Everything in Free",
     "Choose your examiner and coaching models",

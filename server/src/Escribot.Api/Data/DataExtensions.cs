@@ -34,6 +34,7 @@ internal static class DataExtensions
 
         services.AddSingleton<IWritingRepository, CosmosWritingRepository>();
         services.AddSingleton<IVaultRepository, CosmosVaultRepository>();
+        services.AddSingleton<IBuilderRepository, CosmosBuilderRepository>();
         services.AddSingleton<IDrillRepository, CosmosDrillRepository>();
         services.AddSingleton<IAiUsageRepository, CosmosAiUsageRepository>();
         services.AddSingleton<IImageRepository, CosmosImageRepository>();

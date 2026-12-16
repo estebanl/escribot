@@ -92,6 +92,7 @@ public sealed record UserDataExport
 
     public IReadOnlyList<VaultItem> VaultItems { get; init; } = [];
 
+    public IReadOnlyList<BuilderSession> BuilderSessions { get; init; } = [];
     public IReadOnlyList<MicroDrill> MicroDrills { get; init; } = [];
 
     public IReadOnlyList<AiUsageRecord> AiUsage { get; init; } = [];
@@ -112,6 +113,7 @@ public sealed record UserDataImport
 
     public IReadOnlyList<VaultItem> VaultItems { get; init; } = [];
 
+    public IReadOnlyList<BuilderSession> BuilderSessions { get; init; } = [];
     public IReadOnlyList<MicroDrill> MicroDrills { get; init; } = [];
 }
 

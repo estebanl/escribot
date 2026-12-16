@@ -124,8 +124,10 @@ jobs:
           FREE_PLAN_DAILY_AI_CAP: ${{ vars.FREE_PLAN_DAILY_AI_CAP }}
           FREE_PLAN_EVALUATIONS_PER_MONTH: ${{ vars.FREE_PLAN_EVALUATIONS_PER_MONTH }}
           FREE_PLAN_ASSISTS_PER_MONTH: ${{ vars.FREE_PLAN_ASSISTS_PER_MONTH }}
+          FREE_PLAN_BUILDER_ESSAYS_PER_MONTH: ${{ vars.FREE_PLAN_BUILDER_ESSAYS_PER_MONTH }}
           PRO_PLAN_EVALUATIONS_PER_MONTH: ${{ vars.PRO_PLAN_EVALUATIONS_PER_MONTH }}
           PRO_PLAN_ASSISTS_PER_MONTH: ${{ vars.PRO_PLAN_ASSISTS_PER_MONTH }}
+          PRO_PLAN_BUILDER_ESSAYS_PER_MONTH: ${{ vars.PRO_PLAN_BUILDER_ESSAYS_PER_MONTH }}
           SITE_OPERATOR: ${{ vars.SITE_OPERATOR }}
           SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
           SITE_JURISDICTION: ${{ vars.SITE_JURISDICTION }}
@@ -137,7 +139,7 @@ jobs:
             exit 1
           fi
           # The app refuses to start with a bad allowance; catch it here, before deploying.
-          for name in FREE_PLAN_EVALUATIONS_PER_MONTH FREE_PLAN_ASSISTS_PER_MONTH PRO_PLAN_EVALUATIONS_PER_MONTH PRO_PLAN_ASSISTS_PER_MONTH; do
+          for name in FREE_PLAN_EVALUATIONS_PER_MONTH FREE_PLAN_ASSISTS_PER_MONTH PRO_PLAN_EVALUATIONS_PER_MONTH PRO_PLAN_ASSISTS_PER_MONTH FREE_PLAN_BUILDER_ESSAYS_PER_MONTH PRO_PLAN_BUILDER_ESSAYS_PER_MONTH; do
             value="${!name}"
             if [ -n "$value" ] && { ! [[ "$value" =~ ^[0-9]{1,7}$ ]] || [ "$((10#$value))" -gt 1000000 ]; }; then
               echo "::error::$name must be a whole number from 0 to 1000000, or unset for the default."
@@ -201,8 +203,10 @@ jobs:
             --arg cap "$FREE_PLAN_DAILY_AI_CAP" \
             --arg freeEvals "$FREE_PLAN_EVALUATIONS_PER_MONTH" \
             --arg freeAssists "$FREE_PLAN_ASSISTS_PER_MONTH" \
+            --arg freeBuilderEssays "$FREE_PLAN_BUILDER_ESSAYS_PER_MONTH" \
             --arg proEvals "$PRO_PLAN_EVALUATIONS_PER_MONTH" \
             --arg proAssists "$PRO_PLAN_ASSISTS_PER_MONTH" \
+            --arg proBuilderEssays "$PRO_PLAN_BUILDER_ESSAYS_PER_MONTH" \
             --arg op "$SITE_OPERATOR" \
             --arg sup "$SUPPORT_EMAIL" \
             --arg jur "$SITE_JURISDICTION" \
@@ -249,8 +253,10 @@ jobs:
                 "freePlanDailyAiCap": { "value": $cap },
                 "freePlanEvaluationsPerMonth": { "value": $freeEvals },
                 "freePlanAssistsPerMonth": { "value": $freeAssists },
+                "freePlanBuilderEssaysPerMonth": { "value": $freeBuilderEssays },
                 "proPlanEvaluationsPerMonth": { "value": $proEvals },
                 "proPlanAssistsPerMonth": { "value": $proAssists },
+                "proPlanBuilderEssaysPerMonth": { "value": $proBuilderEssays },
                 "siteOperator": { "value": $op },
                 "supportEmail": { "value": $sup },
                 "siteJurisdiction": { "value": $jur },

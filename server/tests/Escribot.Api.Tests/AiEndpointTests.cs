@@ -50,6 +50,129 @@ public class AiEndpointTests
     }
 
     [Fact]
+    public void All_builder_topics_have_valid_scaffolding()
+    {
+        foreach (var id in BuilderTemplates.Ids)
+        {
+            var prompt = CuratedPromptSeed.LoadEmbedded().Single(x => x.Prompt.Id == id).Prompt;
+            foreach (var level in new[] { "beginner", "intermediate", "advanced" })
+            {
+                var topic = BuilderTemplates.Build(prompt, level);
+                Assert.True(BuilderAi.ValidTopic(topic), id);
+                Assert.All(topic.Blueprint.SelectMany(p => p.Slots), s => Assert.Equal(level == "beginner", s.WordBank.Length > 0));
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Builder_checks_are_batched_cached_and_charged_once()
+    {
+        var calls = 0;
+        var fake = new FakeChatClientFactory((_, _) =>
+        {
+            calls++;
+            return new FakeChatResult("""{"cards":[{"slotId":0,"strength":"Clear","issue":"Register","suggestion":"the proportion of"}]}""", "m");
+        });
+        await using var factory = CreateAiFactory(fake, new() { ["FREE_PLAN_BUILDER_ESSAYS_PER_MONTH"] = "1" });
+        var (client, user) = await SignUpAsync(factory, "builder");
+        var start = new { templateId = BuilderTemplates.Ids[0], level = "beginner" };
+        var session = (await (await client.PostAsJsonAsync("/api/builder/sessions", start)).Content.ReadFromJsonAsync<BuilderSession>())!;
+        var path = "/api/builder/sessions/" + session.Id;
+        var progress = session.Progress;
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(path, new { revision = 0, progress = progress with { Stage = "essay" } })).StatusCode);
+        for (int i = 0; i < 3; i++)
+        {
+            progress.Paragraphs[0].Sentences[0] = $"The graph illustrates energy use {i}.";
+            var change = new { revision = i, progress };
+            (await client.PutAsJsonAsync(path, change)).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync(path, change)).StatusCode);
+            for (int j = 0; j < 2; j++)
+                (await client.PostAsJsonAsync(path + "/check-sentences", new { revision = i + 1 })).EnsureSuccessStatusCode();
+        }
+        Assert.Equal(3, calls);
+        var usage = (await client.GetFromJsonAsync<JsonElement>("/api/pages/builder")).GetProperty("builderEssays");
+        Assert.Equal(1, usage.GetProperty("used").GetInt32());
+        Assert.Equal(1, usage.GetProperty("limit").GetInt32());
+        Assert.NotNull(factory.Data.Builders[user].Single().CountedAt);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.PostAsJsonAsync("/api/builder/generate", new { level = "advanced", taskType = "task2" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Generated_builder_bills_once_and_a_late_batch_cannot_replace_edits()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fake = new FakeChatClientFactory(async (_, text, ct) =>
+        {
+            if (text.Contains("Generate a fresh", StringComparison.Ordinal))
+                return new FakeChatResult(text.Split("Example: ")[^1], "m");
+            started.TrySetResult();
+            await finish.Task.WaitAsync(ct);
+            return new FakeChatResult("""{"cards":[{"slotId":0,"strength":"A","issue":"B","suggestion":"the rise"},{"slotId":1,"strength":"C","issue":"D","suggestion":"less likely"}]}""", "m");
+        });
+        await using var factory = CreateAiFactory(fake, new() { ["FREE_PLAN_BUILDER_ESSAYS_PER_MONTH"] = "1" });
+        var (client, user) = await SignUpAsync(factory, "generated");
+        var res = await client.PostAsJsonAsync("/api/builder/generate", new { taskType = "task2", level = "beginner" });
+        res.EnsureSuccessStatusCode();
+        var b = Assert.Single(factory.Data.Builders[user]);
+        Assert.NotNull(b.CountedAt);
+        var path = "/api/builder/sessions/" + b.Id;
+        var progress = (await res.Content.ReadFromJsonAsync<BuilderSession>())!.Progress;
+        var sentences = progress.Paragraphs[0].Sentences;
+        sentences[0] = new string('a', 951);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(path, new { revision = 0, progress })).StatusCode);
+        sentences[0] = "A first thought.";
+        sentences[1] = "My thesis.";
+        (await client.PutAsJsonAsync(path, new { revision = 0, progress })).EnsureSuccessStatusCode();
+        var check = client.PostAsJsonAsync(path + "/check-sentences", new { revision = 1 });
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(path + "/check-sentences", new { revision = 1 })).StatusCode);
+        sentences[1] = "A new thesis.";
+        (await client.PutAsJsonAsync(path, new { revision = 1, progress })).EnsureSuccessStatusCode();
+        finish.SetResult();
+        Assert.Equal(HttpStatusCode.Conflict, (await check).StatusCode);
+        var updated = Assert.Single(factory.Data.Builders[user]);
+        Assert.Empty(updated.Checks["sentences-0"].Cards);
+        Assert.Equal(sentences, updated.Progress.Paragraphs[0].Sentences);
+    }
+
+    [Fact]
+    public async Task Builder_manual_finish_and_exam_retry_preserve_writing()
+    {
+        await using var factory = CreateAiFactory();
+        var (client, user) = await SignUpAsync(factory, "manual");
+        var templateId = BuilderTemplates.Ids[^1];
+        factory.Data.CuratedPrompts.Add(CuratedPromptSeed.LoadEmbedded().Single(x => x.Prompt.Id == templateId).Prompt);
+        var session = (await (await client.PostAsJsonAsync("/api/builder/sessions", new { templateId, level = "advanced" })).Content.ReadFromJsonAsync<BuilderSession>())!;
+        var path = "/api/builder/sessions/" + session.Id;
+        var work = session.Progress.Paragraphs.Select(w =>
+        {
+            var sentences = w.Sentences.Select(_ => "This is a sentence.").ToArray();
+            return new ParagraphWork(sentences, string.Join(" ", sentences), sentences);
+        }).ToArray();
+        var texts = work.Select(w => w.Text).ToArray();
+        var progress = new BuilderProgress(3, "essay", work, string.Join("\n\n", texts), texts);
+        (await client.PutAsJsonAsync(path, new { revision = 0, progress })).EnsureSuccessStatusCode();
+        var action = new { revision = 1 };
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.PostAsJsonAsync(path + "/check-essay", action)).StatusCode);
+        (await client.PostAsJsonAsync(path + "/complete", action)).EnsureSuccessStatusCode();
+        var result = await AuthEndpointTests.Json(await client.PostAsJsonAsync(path + "/promote-to-exam", action));
+        var again = await AuthEndpointTests.Json(await client.PostAsJsonAsync(path + "/promote-to-exam", action));
+        Assert.Equal(result.GetRawText(), again.GetRawText());
+        Assert.Single(factory.Data.SessionsByUser[user]);
+        Assert.Empty(factory.Data.Drafts.GetValueOrDefault(user) ?? []);
+        var submission = new { promptId = templateId, taskType = "task2", essayText = progress.Essay };
+        (await client.PostAsJsonAsync("/api/ai/evaluate", new { sessionId = result.GetProperty("sessionId").GetString(), submissions = new[] { submission } })).EnsureSuccessStatusCode();
+        Assert.Equal(1, Assert.Single(factory.Data.Drafts[user]).Version);
+        Assert.True((await client.GetFromJsonAsync<JsonElement>(path)).GetProperty("graded").GetBoolean());
+        var stats = (await client.GetFromJsonAsync<JsonElement>("/api/pages/analytics")).GetProperty("builderSummary");
+        Assert.Equal(1, stats.GetProperty("completed").GetInt32());
+        Assert.Equal(4, stats.GetProperty("paragraphs").GetInt32());
+        (await client.DeleteAsync(path)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path)).StatusCode);
+    }
+
+    [Fact]
     public async Task Signed_out_requests_to_ai_routes_return_401()
     {
         await using var factory = CreateAiFactory();

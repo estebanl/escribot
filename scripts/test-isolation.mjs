@@ -128,12 +128,22 @@ async function main() {
   check("A adds a Vault item", Boolean(vaultItem?.id));
 
   const drills = (await a.get("/api/drills")).json?.drills ?? [];
-  const aSecrets = [prompt?.id, session?.id, draftId, vaultItem?.id, imageId, `orig-${run}`].filter(Boolean);
+  const builder = (await a.post("/api/builder/sessions", { templateId: "t2-opinion-pure-research", level: "beginner" })).json;
+  check("A starts a Builder essay", Boolean(builder?.id));
+  const builderPath = `/api/builder/sessions/${builder?.id}`;
+  const builderRoutes = [["GET", builderPath], ["PUT", builderPath], ["DELETE", builderPath],
+    ...["check-sentences", "check-paragraph", "check-essay", "complete", "promote-to-exam"].map(action => ["POST", builderPath + "/" + action])];
+  for (const [method, path] of builderRoutes) {
+    const response = await b.req(method, path, method === "GET" ? undefined : {});
+    check(method + " " + path + " → 404", response.status === 404);
+  }
+  check("Builder page is private", (await b.get("/builder/" + builder?.id)).status === 404);
+  const aSecrets = [builder?.id, prompt?.id, session?.id, draftId, vaultItem?.id, imageId, `orig-${run}`].filter(Boolean);
 
   // ---------- user B attacks ----------
   console.log("\nUser B cannot read A's data");
   const leaks = (res) => aSecrets.filter((s) => res.text.includes(s));
-  for (const path of ["/api/sessions", "/api/prompts", "/api/vault", "/api/drills", "/api/settings", "/api/backup", "/api/account/export"]) {
+  for (const path of ["/api/pages/builder", "/api/pages/analytics", "/api/sessions", "/api/prompts", "/api/vault", "/api/drills", "/api/settings", "/api/backup", "/api/account/export"]) {
     const res = await b.get(path);
     check(`GET ${path} contains none of A's data`, res.status === 200 && leaks(res).length === 0, `HTTP ${res.status}, leaked: ${leaks(res).join(", ")}`);
   }
@@ -169,6 +179,7 @@ async function main() {
   // ---------- signed out ----------
   console.log("\nSigned-out requests are refused");
   for (const [method, path] of [
+    ...builderRoutes, ["GET", "/api/pages/builder"], ["POST", "/api/builder/sessions"], ["POST", "/api/builder/generate"],
     ["GET", "/api/sessions"], ["POST", "/api/sessions"], ["GET", `/api/sessions/${session?.id}`],
     ["GET", "/api/prompts"], ["POST", "/api/prompts"], ["PATCH", `/api/prompts/${prompt?.id}`],
     ["DELETE", `/api/prompts/${prompt?.id}`], ["GET", "/api/vault"], ["GET", "/api/drills"],

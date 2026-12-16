@@ -1,10 +1,12 @@
 import type { ComponentProps } from "react";
-import { useLoaderData } from "react-router";
+import { Link, useLoaderData } from "react-router";
 import { AnalyticsClient } from "@/components/AnalyticsClient";
 import { AppShell } from "@/components/AppShell";
 import { loadJson, requireUser } from "@/lib/api";
 
-type AnalyticsData = ComponentProps<typeof AnalyticsClient>;
+type AnalyticsData = ComponentProps<typeof AnalyticsClient> & {
+  builderSummary: { completed: number; inProgress: number; paragraphs: number; recent: { id: string; title: string }[] };
+};
 
 export async function loader({ request }: { request: Request }) {
   const [user, analytics] = await Promise.all([
@@ -18,6 +20,11 @@ export function AnalyticsPage() {
   const { user, analytics } = useLoaderData<typeof loader>();
   return (
     <AppShell user={user}>
+      <section className="max-w-5xl mx-auto mt-6 p-5 editorial-surface rounded-2xl">
+        <Link to="/builder" className="text-accent font-semibold">Essay Builder →</Link>
+        <p>{analytics.builderSummary.completed} completed · {analytics.builderSummary.inProgress} in progress · {analytics.builderSummary.paragraphs} paragraphs crafted</p>
+        {analytics.builderSummary.recent.map(b => <Link key={b.id} className="block text-sm mt-2 hover:underline" to={"/builder/" + b.id}>{b.title}</Link>)}
+      </section>
       <AnalyticsClient {...analytics} />
     </AppShell>
   );

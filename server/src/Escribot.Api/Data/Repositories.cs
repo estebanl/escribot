@@ -312,3 +312,12 @@ public interface IAdminRepository
     /// <summary>Every user with at least one saved provider key, with the stored (encrypted) values.</summary>
     Task<IReadOnlyList<SavedApiKeys>> ListSavedApiKeysAsync(CancellationToken cancellationToken = default);
 }
+
+public interface IBuilderRepository
+{
+    Task<IReadOnlyList<BuilderSession>> ListAsync(string userId, CancellationToken ct = default);
+    Task<BuilderSession?> GetAsync(string userId, string id, CancellationToken ct = default);
+    Task SaveAsync(string userId, BuilderSession session, CancellationToken ct = default);
+    Task<BuilderSession?> UpdateAsync(string userId, string id, Func<BuilderSession, BuilderSession> change, CancellationToken ct = default);
+    Task<bool> DeleteAsync(string userId, string id, CancellationToken ct = default);
+}

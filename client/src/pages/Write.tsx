@@ -1,4 +1,4 @@
-import { useLoaderData } from "react-router";
+import { redirect, useLoaderData } from "react-router";
 import { AppShell } from "@/components/AppShell";
 import {
   CoachWorkspace,
@@ -11,6 +11,7 @@ import { loadJson, requireUser } from "@/lib/api";
 import type { SessionMode } from "@/lib/types";
 
 interface WriteData {
+  builderId?: string;
   sessionId: string;
   mode: SessionMode;
   coach?: {
@@ -33,6 +34,7 @@ export async function loader({ request, params }: { request: Request; params: { 
     requireUser(request),
     loadJson<WriteData>(`/api/pages/write/${encodeURIComponent(params.sessionId ?? "")}`, request),
   ]);
+  if (page.builderId) throw redirect("/builder/" + page.builderId);
   return { user, page };
 }
 

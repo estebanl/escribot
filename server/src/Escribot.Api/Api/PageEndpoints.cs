@@ -99,6 +99,7 @@ internal static class PageEndpoints
     {
         ["label"] = limits.Label,
         ["evaluationsPerMonth"] = limits.EvaluationsPerMonth,
+        ["builderEssaysPerMonth"] = limits.BuilderEssaysPerMonth,
         ["assistsPerMonth"] = limits.AssistsPerMonth,
         ["canChooseModels"] = limits.CanChooseModels,
         ["canTransformSvg"] = limits.CanTransformSvg,
@@ -129,7 +130,7 @@ internal static class PageEndpoints
         var visible = (await prompts.ListVisibleAsync(userId, cancellationToken)).OrderByDescending(p => p.CreatedAt).ToList();
         var promptsById = visible.ToDictionary(p => p.Id);
         var allSessions = await writing.ListSessionsAsync(userId, cancellationToken);
-        var sessions = allSessions.Take(RecentSessionLimit);
+        var sessions = allSessions.Where(s => s.BuilderId is null || s.Status == "completed").Take(RecentSessionLimit);
 
         // How many sessions use each of the user's uploaded prompts, for the edit window's notice.
         var promptUsage = new JsonObject();
@@ -205,6 +206,8 @@ internal static class PageEndpoints
         }
 
         var session = bundle.Session;
+        if (session is { BuilderId: { } builderId, Status: "in_progress" })
+            return Results.Json(new { builderId });
         var task1Prompt = session.Task1PromptId is { } t1 ? await prompts.GetVisibleAsync(userId, t1, cancellationToken) : null;
         var task2Prompt = session.Task2PromptId is { } t2 ? await prompts.GetVisibleAsync(userId, t2, cancellationToken) : null;
 
@@ -333,6 +336,7 @@ internal static class PageEndpoints
         IWritingRepository writing,
         IPromptRepository prompts,
         IAiUsageRepository usage,
+        IBuilderRepository builderRepository,
         AiConfigResolver aiConfig,
         TimeProvider time,
         CancellationToken cancellationToken)
@@ -351,6 +355,7 @@ internal static class PageEndpoints
             draftsById.TryAdd(draft.Id, draft);
         }
 
+        var builders = await builderRepository.ListAsync(userId, cancellationToken);
         var trendPoints = evaluations.Reverse().Select((evaluation, index) =>
         {
             var draft = draftsById.GetValueOrDefault(evaluation.DraftId);
@@ -385,7 +390,7 @@ internal static class PageEndpoints
         var evaluatedIds = evaluations.Select(e => e.DraftId).ToHashSet();
         var evaluatedDrafts = drafts.Where(d => evaluatedIds.Contains(d.Id)).ToList();
 
-        var sessionRows = sessions.Select(s =>
+        var sessionRows = sessions.Where(s => s.BuilderId is null || s.Status == "completed").Select(s =>
         {
             var sessionDrafts = evaluatedDrafts.Where(d => d.SessionId == s.Id).ToList();
             var t1 = Title(promptsById, s.Task1PromptId);
@@ -423,10 +428,17 @@ internal static class PageEndpoints
             ["totalWordsWritten"] = evaluatedDrafts.Sum(d => d.WordCount),
             ["averages"] = new JsonObject { ["overall"] = overall, ["TA_TR"] = taTr, ["CC"] = cc, ["LR"] = lr, ["GRA"] = gra },
             ["weakestCriterion"] = weakest,
+            ["builderSummary"] = JsonSerializer.SerializeToNode(new
+            {
+                completed = builders.Count(b => b.CompletedAt != null),
+                inProgress = builders.Count(b => b.CompletedAt == null),
+                paragraphs = builders.Sum(b => b.Progress.Paragraphs.Count(w => !string.IsNullOrWhiteSpace(w.Text))),
+                recent = builders.Take(5).Select(Wire.BuilderSummary)
+            }, JsonSerializerOptions.Web),
             ["trendPoints"] = Wire.Array(trendPoints),
             ["sessionRows"] = new JsonArray([.. sessionRows]),
             ["monthlySpendUsd"] = Math.Round(Math.Max(usageSpend, evaluationSpend), 4, MidpointRounding.AwayFromZero),
-            ["usageCallsCount"] = monthlyUsage.Count,
+            ["usageCallsCount"] = monthlyUsage.Count(u => u.Feature != "builder_charge"),
             ["featureSpend"] = featureSpend,
         });
 

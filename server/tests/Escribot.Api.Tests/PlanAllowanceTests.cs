@@ -22,6 +22,9 @@ public class PlanAllowanceTests
     public void Defaults_are_3_and_30_for_free_100_and_1500_for_pro_and_unlimited_for_owner()
     {
         var catalog = Catalog();
+        Assert.Equal(5, catalog[Plans.Free].BuilderEssaysPerMonth);
+        Assert.Equal(100, catalog[Plans.Pro].BuilderEssaysPerMonth);
+        Assert.Null(catalog[Plans.Owner].BuilderEssaysPerMonth);
         Assert.Equal(3, catalog[Plans.Free].EvaluationsPerMonth);
         Assert.Equal(30, catalog[Plans.Free].AssistsPerMonth);
         Assert.Equal(100, catalog[Plans.Pro].EvaluationsPerMonth);

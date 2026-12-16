@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { useSyncExternalStore } from "react";
 import {
   Feather,
+  Layers,
   BookOpen,
   Zap,
   Bookmark,
@@ -18,6 +19,7 @@ import { BillingReturnNotice } from "@/components/BillingReturnNotice";
 
 const NAV_ITEMS = [
   { href: "/", label: "Studio", icon: BookOpen, id: "nav-studio" },
+  { href: "/builder", label: "Builder", icon: Layers, id: "nav-builder" },
   { href: "/drills", label: "Drills", icon: Zap, id: "nav-drills" },
   { href: "/vault", label: "Vault", icon: Bookmark, id: "nav-vault" },
   { href: "/analytics", label: "Progress", icon: LineChart, id: "nav-analytics" },
@@ -203,7 +205,7 @@ export function AppShell({
               key={item.href}
               id={`${item.id}-mobile`}
               to={item.href}
-              className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
+              className={`flex flex-col items-center gap-0.5 flex-1 min-w-0 py-1.5 rounded-lg text-[10px] sm:text-xs font-medium transition ${
                 active ? "text-accent font-semibold" : "text-ink-muted hover:text-ink"
               }`}
             >

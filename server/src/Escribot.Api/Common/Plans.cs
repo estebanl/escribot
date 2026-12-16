@@ -14,6 +14,7 @@ public sealed record PlanLimits(
     string Label,
     int? EvaluationsPerMonth,
     int? AssistsPerMonth,
+    int? BuilderEssaysPerMonth,
     bool CanChooseModels,
     bool CanTransformSvg,
     long? StorageBytes);
@@ -36,10 +37,10 @@ public static class Plans
     /// </summary>
     public static readonly IReadOnlyDictionary<string, PlanLimits> Defaults = new Dictionary<string, PlanLimits>
     {
-        [Free] = new("Free", 3, 30, false, false, 25 * Megabyte),
-        [Pro] = new("Pro", 100, 1500, true, true, 250 * Megabyte),
+        [Free] = new("Free", 3, 30, 5, false, false, 25 * Megabyte),
+        [Pro] = new("Pro", 100, 1500, 100, true, true, 250 * Megabyte),
         // The deployment owner pays for the platform keys.
-        [Owner] = new("Owner", null, null, true, true, null),
+        [Owner] = new("Owner", null, null, null, true, true, null),
     };
 
     /// <summary>
@@ -138,6 +139,7 @@ public sealed class PlanCatalog
             _limits[plan] = defaults with
             {
                 EvaluationsPerMonth = Read(configuration, evaluations, defaults.EvaluationsPerMonth),
+                BuilderEssaysPerMonth = Read(configuration, $"{plan.ToUpperInvariant()}_PLAN_BUILDER_ESSAYS_PER_MONTH", defaults.BuilderEssaysPerMonth),
                 AssistsPerMonth = Read(configuration, assists, defaults.AssistsPerMonth),
             };
         }

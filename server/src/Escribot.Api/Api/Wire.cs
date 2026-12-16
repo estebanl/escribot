@@ -135,6 +135,22 @@ internal static class Wire
         ["createdAt"] = Time(v.CreatedAt),
     };
 
+    public static object BuilderSummary(BuilderSession b) => new
+    {
+        b.Id, b.Topic.Title, b.Topic.TaskType, b.Level, b.UpdatedAt, b.CompletedAt,
+        status = b.CompletedAt is null ? "in_progress" : "completed",
+        paragraphs = b.Progress.Paragraphs.Count(w => !string.IsNullOrWhiteSpace(w.Text))
+    };
+
+    public static JsonObject Builder(BuilderSession b)
+    {
+        var row = JsonSerializer.SerializeToNode(b, JsonSerializerOptions.Web)!.AsObject();
+        row.Remove("userId");
+        row["source"] = b.TemplateId is null ? "ai_generated" : "curated";
+        row["status"] = b.CompletedAt is null ? "in_progress" : "completed";
+        return row;
+    }
+
     public static JsonObject Drill(MicroDrill d, string userId) => new()
     {
         ["id"] = d.Id,

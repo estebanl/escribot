@@ -81,8 +81,10 @@ param emailFrom string = ''
 param freePlanDailyAiCap string = ''
 param freePlanEvaluationsPerMonth string = ''
 param freePlanAssistsPerMonth string = ''
+param freePlanBuilderEssaysPerMonth string = ''
 param proPlanEvaluationsPerMonth string = ''
 param proPlanAssistsPerMonth string = ''
+param proPlanBuilderEssaysPerMonth string = ''
 param siteOperator string = ''
 param supportEmail string = ''
 param siteJurisdiction string = ''
@@ -238,8 +240,10 @@ module api 'api/api-containerapp.bicep' = {
     freePlanDailyAiCap: freePlanDailyAiCap
     freePlanEvaluationsPerMonth: freePlanEvaluationsPerMonth
     freePlanAssistsPerMonth: freePlanAssistsPerMonth
+    freePlanBuilderEssaysPerMonth: freePlanBuilderEssaysPerMonth
     proPlanEvaluationsPerMonth: proPlanEvaluationsPerMonth
     proPlanAssistsPerMonth: proPlanAssistsPerMonth
+    proPlanBuilderEssaysPerMonth: proPlanBuilderEssaysPerMonth
     siteOperator: siteOperator
     supportEmail: supportEmail
     siteJurisdiction: siteJurisdiction

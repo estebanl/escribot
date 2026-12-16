@@ -13,7 +13,7 @@ namespace Escribot.Api.Tests;
 public sealed class InMemoryData(TimeProvider time) :
     IUserAccountRepository, IAuthSessionStore, IOneTimeTokenStore, ISettingsRepository,
     IVaultRepository, IImageRepository, IRateLimiter, IUserDataRepository, IErrorEventRepository,
-    IPromptRepository, IWritingRepository, IDrillRepository, IAiUsageRepository, IFreeAiDailyCounter, IFreeAllowanceClaims, ISubscriptionRepository,
+    IPromptRepository, IWritingRepository, IBuilderRepository, IDrillRepository, IAiUsageRepository, IFreeAiDailyCounter, IFreeAllowanceClaims, ISubscriptionRepository,
     IAdminRepository
 {
     private readonly object _gate = new();
@@ -332,6 +332,7 @@ public sealed class InMemoryData(TimeProvider time) :
             (Drafts.TryGetValue(userId, out var d) ? d : Drafts[userId] = []).AddRange(import.Drafts.Select(x => x with { UserId = userId }));
             (Evaluations.TryGetValue(userId, out var e) ? e : Evaluations[userId] = []).AddRange(import.Evaluations.Select(x => x with { UserId = userId }));
             (Vault.TryGetValue(userId, out var v) ? v : Vault[userId] = []).AddRange(import.VaultItems.Select(x => x with { UserId = userId }));
+            (Builders.TryGetValue(userId, out var b) ? b : Builders[userId] = []).AddRange(import.BuilderSessions);
             (Drills.TryGetValue(userId, out var m) ? m : Drills[userId] = []).AddRange(import.MicroDrills.Select(x => x with { UserId = userId }));
             return Task.CompletedTask;
         }
@@ -385,6 +386,7 @@ public sealed class InMemoryData(TimeProvider time) :
             SessionsByUser.Remove(userId);
             Drafts.Remove(userId);
             Evaluations.Remove(userId);
+            Builders.Remove(userId);
             Drills.Remove(userId);
             AiUsage.Remove(userId);
             Subscriptions.Remove(userId);
@@ -604,6 +606,54 @@ public sealed class InMemoryData(TimeProvider time) :
         lock (_gate)
         {
             return Task.FromResult(Drills.TryGetValue(userId, out var list) && list.RemoveAll(d => d.Id == drillId) > 0);
+        }
+    }
+
+    Task<IReadOnlyList<BuilderSession>> IBuilderRepository.ListAsync(string userId, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            IReadOnlyList<BuilderSession> list = [.. (Builders.GetValueOrDefault(userId) ?? []).OrderByDescending(d => d.UpdatedAt)];
+            return Task.FromResult(list);
+        }
+    }
+
+    Task<BuilderSession?> IBuilderRepository.GetAsync(string userId, string builderId, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult((Builders.GetValueOrDefault(userId) ?? []).FirstOrDefault(d => d.Id == builderId));
+        }
+    }
+
+    Task IBuilderRepository.SaveAsync(string userId, BuilderSession builder, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            var list = Builders.TryGetValue(userId, out var existing) ? existing : Builders[userId] = [];
+            list.RemoveAll(d => d.Id == builder.Id);
+            list.Add(builder with { UserId = userId });
+            return Task.CompletedTask;
+        }
+    }
+
+    Task<bool> IBuilderRepository.DeleteAsync(string userId, string builderId, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(Builders.TryGetValue(userId, out var list) && list.RemoveAll(d => d.Id == builderId) > 0);
+        }
+    }
+
+    public Dictionary<string, List<BuilderSession>> Builders { get; } = [];
+
+    Task<BuilderSession?> IBuilderRepository.UpdateAsync(string userId, string id, Func<BuilderSession, BuilderSession> change, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            var list = Builders.GetValueOrDefault(userId);
+            var index = list?.FindIndex(x => x.Id == id) ?? -1;
+            return Task.FromResult(index < 0 ? null : list![index] = change(list[index]));
         }
     }
 

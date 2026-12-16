@@ -110,6 +110,7 @@ interface UsageSummary {
   keySource: "platform" | "user" | "none";
   canChooseModels: boolean;
   evaluations: { used: number; limit: number | null };
+  builderEssays: { used: number; limit: number | null };
   assists: { used: number; limit: number | null };
   verificationRequired: boolean;
   resetsAt: string;
@@ -452,6 +453,11 @@ export function SettingsClient({
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <UsageMeter
+              label="Guided essays"
+              used={usage.builderEssays.used}
+              limit={usage.builderEssays.limit}
+            />
             <UsageMeter
               label="Graded essays"
               used={usage.evaluations.used}

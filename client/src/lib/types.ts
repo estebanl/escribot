@@ -349,3 +349,68 @@ export type EvaluationStreamEvent =
         payload?: EvaluationPayload;
       }>;
     };
+
+export interface BuilderProgress {
+  stage: "sentences" | "paragraph" | "essay";
+  index: number;
+  paragraphs: { sentences: string[]; text: string; wovenFrom?: string[] }[];
+  essay: string;
+  assembledFrom?: string[];
+}
+export interface BuilderAdvice {
+  slotId: number;
+  strength: string;
+  issue: string;
+  suggestion: string;
+  vaultCandidate?: {
+    originalText: string;
+    upgradedText: string;
+    explanation: string;
+  };
+}
+export interface BuilderSession {
+  id: string;
+  revision: number;
+  level: DrillLevel;
+  completedAt?: string;
+  countedAt?: string;
+  linkedSessionId?: string;
+  graded?: boolean;
+  imported: boolean;
+  progress: BuilderProgress;
+  checks: Record<string, { count: number; cards: BuilderAdvice[] }>;
+  topic: {
+    taskType: TaskType;
+    title: string;
+    promptText: string;
+    chartSpec?: ChartSpec;
+    blueprint: {
+      title: string;
+      slots: {
+        role: string;
+        technique: string;
+        starter: string;
+        wordBank: string[];
+      }[];
+    }[];
+  };
+}
+export interface BuilderHome {
+  currentBand: number;
+  keySource: string;
+  builderEssays: { used: number; limit: number | null };
+  templates: {
+    id: string;
+    title: string;
+    promptText: string;
+    category: string;
+    taskType: TaskType;
+  }[];
+  sessions: {
+    id: string;
+    title: string;
+    level: DrillLevel;
+    paragraphs: number;
+    completedAt?: string;
+  }[];
+}

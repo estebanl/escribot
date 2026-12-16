@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Escribot.Api.Auth;
+using Escribot.Api.Ai;
 using Escribot.Api.Common;
 using Escribot.Api.Data;
 using Escribot.Api.Data.Models;
@@ -62,6 +63,7 @@ internal static class BackupEndpoints
             ["drafts"] = Wire.Array(export.Drafts.Select(d => Wire.Draft(d, userId).WithoutOwner())),
             ["evaluations"] = Wire.Array(export.Evaluations.Select(e => Wire.Evaluation(e, userId).WithoutOwner())),
             ["vaultItems"] = Wire.Array(export.VaultItems.Select(v => Wire.VaultItem(v, userId).WithoutOwner())),
+            ["builderSessions"] = Wire.Array(export.BuilderSessions.Select(b => new JsonObject { ["sessionJson"] = Wire.Builder(b).ToJsonString() })),
             ["microDrills"] = Wire.Array(export.MicroDrills.Select(d => Wire.Drill(d, userId).WithoutOwner())),
         };
         if (includeAiUsage)
@@ -125,16 +127,23 @@ internal static class BackupEndpoints
             prompts.Add(prompt with { Id = promptIds[prompt.Id], UserId = account.Id, ImageUrl = imageUrl });
         }
 
+        var builders = file.BuilderSessions.Select(b => b with
+        {
+            Id = NewId("builder"), UserId = account.Id, Imported = true, CountedAt = null, Revision = 0,
+            LinkedSessionId = b.LinkedSessionId is { } link ? sessionIds.GetValueOrDefault(link) : null,
+        }).ToList();
+        var linked = builders.Where(b => b.LinkedSessionId != null).ToLookup(b => b.LinkedSessionId);
         var import = new UserDataImport
         {
             Prompts = prompts,
-            Sessions = [.. file.Sessions.Select(s => s with { Id = sessionIds[s.Id], Task1PromptId = MapPrompt(s.Task1PromptId), Task2PromptId = MapPrompt(s.Task2PromptId) })],
+            Sessions = [.. file.Sessions.Select(s => s with { Id = sessionIds[s.Id], BuilderId = linked[sessionIds[s.Id]].FirstOrDefault()?.Id, Task1PromptId = MapPrompt(s.Task1PromptId), Task2PromptId = MapPrompt(s.Task2PromptId) })],
             // A draft whose session is not in the file is left out, and so is its evaluation.
             Drafts = [.. file.Drafts.Where(d => sessionIds.ContainsKey(d.SessionId))
                 .Select(d => d with { Id = draftIds[d.Id], SessionId = sessionIds[d.SessionId], PromptId = MapPrompt(d.PromptId)! })],
             Evaluations = [.. file.Evaluations.Where(e => draftIds.ContainsKey(e.DraftId))
                 .Select(e => e with { Id = NewId("eval"), DraftId = draftIds[e.DraftId], SessionId = sessionIds[sessionOfDraft[e.DraftId]] })],
             VaultItems = [.. file.VaultItems.Select(v => v with { Id = NewId("vault"), SourceDraftId = v.SourceDraftId is not null ? draftIds.GetValueOrDefault(v.SourceDraftId) : null })],
+            BuilderSessions = builders,
             MicroDrills = [.. file.MicroDrills.Select(d => d with { Id = NewId("drill") })],
         };
         try
@@ -152,7 +161,7 @@ internal static class BackupEndpoints
             throw;
         }
 
-        var importedCount = import.Prompts.Count + import.Sessions.Count + import.Drafts.Count + import.Evaluations.Count + import.VaultItems.Count + import.MicroDrills.Count;
+        var importedCount = import.Prompts.Count + import.Sessions.Count + import.Drafts.Count + import.Evaluations.Count + import.VaultItems.Count + import.MicroDrills.Count + import.BuilderSessions.Count;
         return Results.Json(new JsonObject { ["ok"] = true, ["importedCount"] = importedCount });
     }
 
@@ -170,6 +179,7 @@ internal sealed record BackupFile(
     List<Draft> Drafts,
     List<Evaluation> Evaluations,
     List<VaultItem> VaultItems,
+    List<BuilderSession> BuilderSessions,
     List<MicroDrill> MicroDrills)
 {
     private const int MaxShortText = 300;
@@ -274,6 +284,18 @@ internal sealed record BackupFile(
                     ReviewCount = r.IntegerOr("reviewCount", 0),
                     NextReviewAt = r.OptionalTime("nextReviewAt"),
                     CreatedAt = r.Time("createdAt"),
+                }),
+                Rows(data, "builderSessions", ref remaining, r =>
+                {
+                    try
+                    {
+                        var b = r.Json("sessionJson", 800000).Deserialize<BuilderSession>(BuilderAi.Json);
+                        if (b is null || !BuilderAi.ValidTopic(b.Topic) || !BuilderEndpoints.Valid(b.Topic, b.Progress)
+                            || b.Level is not ("beginner" or "intermediate" or "advanced") || b.Checks is null
+                            || b.Checks.Values.Any(c => c?.Cards is null || c.Cards.Any(a => a is null))) throw new FormatException();
+                        return b;
+                    }
+                    catch (JsonException) { throw new FormatException(); }
                 }),
                 Rows(data, "microDrills", ref remaining, r => new MicroDrill
                 {

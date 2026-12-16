@@ -1,0 +1,750 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLoaderData, useNavigate, useBlocker } from "react-router";
+import { AppShell } from "@/components/AppShell";
+import { TaskVisualRenderer } from "@/components/TaskVisualRenderer";
+import { AiLimitNotice } from "@/components/AiLimitNotice";
+import { loadJson, requireUser } from "@/lib/api";
+import { aiLimitFrom, type AiLimit } from "@/lib/ai-limit";
+import { submitEvaluationStream } from "@/lib/client-evaluate";
+import {
+  countEssayWords,
+  getMinimumWords,
+  levelFromBand,
+} from "@/lib/ielts-utils";
+import type {
+  BuilderHome,
+  BuilderSession,
+  BuilderProgress,
+  BuilderAdvice,
+  TaskType,
+} from "@/lib/types";
+
+const root = "/api/builder/sessions";
+const card = "editorial-surface rounded-2xl p-5 sm:p-6 space-y-4 min-w-0";
+const button =
+  "inline-flex justify-center items-center px-4 py-2 rounded-xl border border-line font-semibold text-sm hover:border-accent cursor-pointer disabled:opacity-50 disabled:cursor-default";
+const primary = button + " bg-accent text-accent-fg hover:bg-accent-hover";
+const row = "flex items-center gap-2 flex-wrap";
+const input =
+  "w-full rounded-xl border border-line p-4 bg-canvas text-base leading-7 focus:outline-accent";
+const label = "text-xs font-bold tracking-widest uppercase text-accent";
+const unavailable =
+  "AI is unavailable. You can still write, save and finish a curated essay.";
+
+export async function loader({
+  request,
+  params,
+}: {
+  request: Request;
+  params: { id?: string };
+}) {
+  const [user, home, session] = await Promise.all([
+    requireUser(request),
+    loadJson<BuilderHome>("/api/pages/builder", request),
+    params.id
+      ? loadJson<BuilderSession>(
+          root + "/" + encodeURIComponent(params.id),
+          request,
+        )
+      : null,
+  ]);
+  return { user, home, session };
+}
+export function Page() {
+  const { user, home, session } = useLoaderData<typeof loader>();
+  return (
+    <AppShell user={user}>
+      <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+        {session ? (
+          <Workspace initial={session} home={home} />
+        ) : (
+          <Catalog home={home} />
+        )}
+      </div>
+    </AppShell>
+  );
+}
+async function send<T>(
+  url: string,
+  body: unknown,
+  method = "POST",
+): Promise<T> {
+  const response = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw result ?? new Error("Request failed. Try again.");
+  return result;
+}
+function useAction() {
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [limit, setLimit] = useState<AiLimit | null>(null);
+  async function run(message: string, work: () => Promise<void>) {
+    setBusy(message);
+    setError("");
+    setLimit(null);
+    try {
+      await work();
+    } catch (e) {
+      const issue = aiLimitFrom(e);
+      if (issue) setLimit(issue);
+      else
+        setError(
+          e instanceof Error
+            ? e.message
+            : ((e as { error?: string })?.error ?? "Please try again."),
+        );
+    } finally {
+      setBusy("");
+    }
+  }
+  return {
+    run,
+    busy,
+    setBusy,
+    notice: (
+      <div aria-live="polite">
+        {busy && <p>{busy}</p>}
+        {error && <p role="alert">{error}</p>}
+        {limit && <AiLimitNotice limit={limit} />}
+      </div>
+    ),
+  };
+}
+function Catalog({ home }: { home: BuilderHome }) {
+  const [level, setLevel] = useState(levelFromBand(home.currentBand));
+  const [task, setTask] = useState<TaskType>("task2");
+  const [sessions, setSessions] = useState(home.sessions);
+  const navigate = useNavigate();
+  const { busy, run, notice } = useAction();
+  const start = (templateId?: string) =>
+    run(templateId ? "Opening…" : "Creating your topic…", async () => {
+      const b = await send<BuilderSession>(
+        templateId ? root : "/api/builder/generate",
+        { level, templateId, taskType: task },
+      );
+      navigate("/builder/" + b.id);
+    });
+  return (
+    <>
+      <header className="space-y-2">
+        <p className={label}>Guided writing</p>
+        <h1 className="text-4xl font-semibold">Essay Builder</h1>
+        <p>Craft sentences, weave paragraphs and bring your essay together.</p>
+      </header>
+      <div className="grid lg:grid-cols-[2fr_1fr] gap-6">
+        <section className="space-y-4 min-w-0">
+          <div className={row}>
+            {(["beginner", "intermediate", "advanced"] as const).map((l) => (
+              <button
+                key={l}
+                aria-pressed={level === l}
+                className={(level === l ? primary : button) + " capitalize"}
+                onClick={() => setLevel(l)}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+          <div className={row}>
+            {(["task1", "task2"] as const).map((t) => (
+              <button
+                key={t}
+                className={task === t ? primary : button}
+                aria-pressed={task === t}
+                onClick={() => setTask(t)}
+              >
+                Task {t.at(-1)}
+              </button>
+            ))}
+          </div>
+          <div className="p-4 bg-accent-soft rounded-xl space-y-2">
+            <button
+              className={button}
+              disabled={!!busy || home.keySource === "none"}
+              onClick={() => start()}
+            >
+              Generate fresh topic with AI
+            </button>
+            <p className="text-sm">
+              {home.keySource === "none"
+                ? unavailable
+                : home.keySource === "user"
+                  ? "Using your own API key."
+                  : "Uses one guided essay. " +
+                    home.builderEssays.used +
+                    " of " +
+                    (home.builderEssays.limit ?? "unlimited") +
+                    " used this month."}
+            </p>
+            {notice}
+          </div>
+          {home.templates
+            .filter((t) => t.taskType === task)
+            .map((t) => (
+              <article key={t.id} className={card}>
+                <p className={label}>{t.category.replaceAll("_", " ")}</p>
+                <h2 className="text-xl font-semibold">{t.title}</h2>
+                <p>{t.promptText.split("\n")[0]}</p>
+                <button
+                  disabled={!!busy}
+                  className={button}
+                  onClick={() => start(t.id)}
+                >
+                  Start writing →
+                </button>
+              </article>
+            ))}
+        </section>
+        <aside className="space-y-5 min-w-0">
+          {[false, true].map((done) => (
+            <section className={card} key={String(done)}>
+              <h2 className="font-semibold text-lg">
+                {done ? "Completed" : "In progress"}
+              </h2>
+              {!sessions.some((s) => !!s.completedAt === done) && (
+                <p className="text-ink-muted text-sm">No essays here yet.</p>
+              )}
+              {sessions
+                .filter((s) => !!s.completedAt === done)
+                .map((s) => (
+                  <div key={s.id} className="border-t border-line pt-3">
+                    <Link
+                      className="font-semibold hover:underline"
+                      to={"/builder/" + s.id}
+                    >
+                      {s.title}
+                    </Link>
+                    <p className="text-sm capitalize">
+                      {s.level} · {s.paragraphs}/4 paragraphs
+                    </p>
+                    <button
+                      className="text-xs underline cursor-pointer"
+                      disabled={!!busy}
+                      onClick={() => {
+                        if (confirm("Delete this Builder essay?"))
+                          void run("Deleting…", async () => {
+                            await send(root + "/" + s.id, undefined, "DELETE");
+                            setSessions(sessions.filter((x) => x.id !== s.id));
+                          });
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))}
+            </section>
+          ))}
+        </aside>
+      </div>
+    </>
+  );
+}
+function Feedback({ advice }: { advice: BuilderAdvice }) {
+  const [saved, setSaved] = useState(false);
+  const { run, busy, notice } = useAction();
+  return (
+    <div className="rounded-xl bg-accent-soft p-4 text-sm space-y-2">
+      <p>
+        <strong>Working well</strong> {advice.strength}
+      </p>
+      <p>
+        <strong>Improve</strong> {advice.issue}
+      </p>
+      <p>
+        <strong>Coach suggestion</strong> {advice.suggestion}
+      </p>
+      {advice.vaultCandidate && (
+        <>
+          <p>
+            {advice.vaultCandidate.originalText} →{" "}
+            {advice.vaultCandidate.upgradedText}
+          </p>
+          <button
+            className={button}
+            disabled={saved || !!busy}
+            onClick={() =>
+              run("Saving…", async () => {
+                await send("/api/vault", advice.vaultCandidate);
+                setSaved(true);
+              })
+            }
+          >
+            {saved ? "Saved" : "Save to Vault"}
+          </button>
+        </>
+      )}
+      {notice}
+    </div>
+  );
+}
+
+// Serialize writes. A late response only updates metadata, never the editor.
+function useDraft(initial: BuilderSession) {
+  const [session, setSession] = useState(initial);
+  const [progress, setProgress] = useState(initial.progress);
+  const latest = useRef(progress);
+  const stored = useRef(initial);
+  const queue = useRef(Promise.resolve());
+  const [status, setStatus] = useState("Saved");
+  const [dirty, setDirty] = useState(false);
+  function edit(p: BuilderProgress) {
+    latest.current = p;
+    setProgress(p);
+    setDirty(true);
+    setStatus("Saving…");
+  }
+  const flush = useCallback(() => {
+    const save = queue.current.then(async () => {
+      const next = latest.current;
+      if (next === stored.current.progress) return;
+      const saved = await send<BuilderSession>(
+        root + "/" + initial.id,
+        { progress: next, revision: stored.current.revision },
+        "PUT",
+      );
+      stored.current = { ...saved, progress: next };
+      setSession(saved);
+      if (next === latest.current) {
+        setDirty(false);
+        setStatus("Saved");
+      }
+    });
+    queue.current = save.catch((error) =>
+      setStatus(error?.error ?? "Not saved. Check your connection and retry."),
+    );
+    return save;
+  }, [initial.id]);
+  const blocker = useBlocker(dirty);
+  useEffect(() => {
+    if (blocker.state === "blocked" && !dirty) blocker.proceed();
+  }, [blocker, dirty]);
+  useEffect(() => {
+    if (!dirty) return;
+    const timer = setTimeout(() => {
+      void flush().catch(() => {});
+    }, 450);
+    function warn(e: BeforeUnloadEvent) {
+      e.preventDefault();
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [dirty, progress, flush]);
+  return {
+    session,
+    progress,
+    edit,
+    status,
+    dirty,
+    flush,
+    blocker,
+    stored,
+    setSession,
+  };
+}
+function Workspace({
+  initial,
+  home,
+}: {
+  initial: BuilderSession;
+  home: BuilderHome;
+}) {
+  const {
+    session: b,
+    progress: p,
+    edit,
+    status,
+    dirty,
+    flush,
+    blocker,
+    stored,
+    setSession,
+  } = useDraft(initial);
+  const { busy, setBusy, run, notice } = useAction();
+  const navigate = useNavigate();
+  const { topic } = b;
+  const i = p.index,
+    w = p.paragraphs[i],
+    plan = topic.blueprint[i];
+  const final = p.stage === "essay",
+    batch = p.stage === "sentences";
+  const filled = w.sentences.every((s) => s.trim());
+  const texts = p.paragraphs.map((x) => x.text);
+  const allWoven = p.paragraphs.every(
+    (x) =>
+      x.text.trim() &&
+      x.sentences.every((s) => s.trim()) &&
+      same(x.sentences, x.wovenFrom),
+  );
+  const stale = final
+    ? !same(texts, p.assembledFrom)
+    : !batch && !same(w.sentences, w.wovenFrom);
+  const ai = home.keySource !== "none" && !b.imported;
+  const key = final ? "essay" : p.stage + "-" + i;
+  const check = b.checks[key];
+  const cards = dirty ? [] : (check?.cards ?? []);
+  const left = (final ? 1 : batch ? 3 : 2) - (check?.count ?? 0);
+  const ready =
+    !stale && (batch ? filled : final ? p.essay.trim() : w.text.trim());
+  function same(a: string[], previous?: string[]) {
+    return a.every((s, n) => s === previous?.[n]);
+  }
+  function paragraph(change: Partial<typeof w>, stage = p.stage) {
+    edit({
+      ...p,
+      stage,
+      paragraphs: p.paragraphs.map((x, n) =>
+        n === i ? { ...x, ...change } : x,
+      ),
+    });
+  }
+  function sentence(n: number, value: string) {
+    paragraph({
+      sentences: w.sentences.map((s, k) => (n === k ? value.slice(0, 950) : s)),
+    });
+  }
+  function assemble() {
+    edit({
+      ...p,
+      stage: "essay",
+      ...(p.assembledFrom
+        ? {}
+        : { essay: texts.join("\n\n"), assembledFrom: texts }),
+    });
+  }
+  function act(action: string) {
+    void run(action === "complete" ? "Finishing…" : "Reviewing…", async () => {
+      await flush();
+      const url = root + "/" + b.id + "/" + action;
+      const body = { revision: stored.current.revision };
+      if (action === "promote-to-exam") {
+        const { sessionId, promptId, graded } = await send<{
+          sessionId: string;
+          promptId: string;
+          graded: boolean;
+        }>(url, body);
+        if (!graded) {
+          const result = await submitEvaluationStream(
+            {
+              sessionId,
+              submissions: [
+                { promptId, taskType: topic.taskType, essayText: p.essay },
+              ],
+            },
+            setBusy,
+          );
+          if (!result.ok)
+            throw result.limit
+              ? { ...result.limit, error: result.limit.message }
+              : new Error(result.error);
+        }
+        navigate("/session/" + sessionId);
+      } else {
+        const updated = await send<BuilderSession>(url, body);
+        stored.current = { ...updated, progress: p };
+        setSession(updated);
+      }
+    });
+  }
+  return (
+    <>
+      <div className="flex justify-between gap-3">
+        <Link className="text-accent" to="/builder">
+          ← All topics
+        </Link>
+        <span role="status" className="text-sm">
+          {status}{" "}
+          {dirty && (
+            <button
+              className="underline"
+              onClick={() => void flush().catch(() => {})}
+            >
+              Save now
+            </button>
+          )}
+        </span>
+      </div>
+      {blocker.state === "blocked" && (
+        <div>
+          Waiting for save.{" "}
+          <button className={button} onClick={blocker.reset}>
+            Stay
+          </button>{" "}
+          <button className={button} onClick={blocker.proceed}>
+            Leave without saving
+          </button>
+        </div>
+      )}
+      <header className="space-y-2">
+        <p className={label}>
+          Task {topic.taskType.at(-1)} · {b.level}{" "}
+          {b.completedAt ? "· Completed" : ""}
+        </p>
+        <h1 className="text-3xl font-semibold">{topic.title}</h1>
+      </header>
+      <fieldset disabled={!!busy} className="space-y-5 min-w-0">
+        <div className={row}>
+          {topic.blueprint.map((x, n) => (
+            <button
+              key={n}
+              className={!final && n === i ? primary : button}
+              disabled={
+                n > 0 &&
+                !p.paragraphs
+                  .slice(0, n)
+                  .every((x) => x.text.trim() && same(x.sentences, x.wovenFrom))
+              }
+              onClick={() => edit({ ...p, index: n, stage: "sentences" })}
+            >
+              {n + 1}. {x.title}
+            </button>
+          ))}
+          <button
+            className={final ? primary : button}
+            disabled={!allWoven}
+            onClick={assemble}
+          >
+            Full essay
+          </button>
+        </div>
+        <div className="grid lg:grid-cols-[2fr_3fr] gap-5 items-start">
+          <details
+            open
+            className={
+              card + " lg:sticky lg:top-20 lg:max-h-[80vh] overflow-auto"
+            }
+          >
+            <summary className="font-semibold cursor-pointer">
+              Writing prompt
+            </summary>
+            <p className="whitespace-pre-line">{topic.promptText}</p>
+            {topic.chartSpec && (
+              <TaskVisualRenderer chartSpecDirect={topic.chartSpec} />
+            )}
+          </details>
+          <section className={card}>
+            <p className={label}>
+              {final
+                ? "03 · Full essay"
+                : batch
+                  ? "01 · Sentence craft"
+                  : "02 · Weave paragraph"}
+            </p>
+            <h2 className="text-2xl font-semibold">
+              {final ? "Review your essay" : plan.title}
+            </h2>
+            {batch ? (
+              plan.slots.map((slot, n) => (
+                <div key={n} className="space-y-2 border-t border-line pt-4">
+                  <label className="font-semibold" htmlFor={"sentence" + n}>
+                    {n + 1}. {slot.role}
+                  </label>
+                  {b.level === "intermediate" ? (
+                    <details>
+                      <summary className="text-accent cursor-pointer">
+                        Craft hint
+                      </summary>
+                      {slot.technique}
+                    </details>
+                  ) : (
+                    <p className="text-sm">{slot.technique}</p>
+                  )}
+                  {b.level === "beginner" && (
+                    <div className={row}>
+                      {[slot.starter, ...slot.wordBank].map((word, k) => (
+                        <button
+                          className="px-3 py-1 rounded-full text-xs bg-accent-soft cursor-pointer"
+                          key={k}
+                          onClick={() =>
+                            sentence(
+                              n,
+                              (
+                                w.sentences[n].trimEnd() +
+                                " " +
+                                word +
+                                " "
+                              ).trimStart(),
+                            )
+                          }
+                        >
+                          {word}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <textarea
+                    id={"sentence" + n}
+                    className={input}
+                    rows={2}
+                    maxLength={950}
+                    value={w.sentences[n]}
+                    onChange={(e) => sentence(n, e.target.value)}
+                  />
+                  {cards
+                    .filter((c) => c.slotId === n)
+                    .map((c) => (
+                      <Feedback key={c.slotId + c.suggestion} advice={c} />
+                    ))}
+                </div>
+              ))
+            ) : (
+              <>
+                <p>
+                  {final
+                    ? "Check how each paragraph develops your thesis or overview. Read the transitions aloud."
+                    : "Keep one main idea. Replace repetition with references like “This shift” or “Such policies” and smooth the transitions."}
+                </p>
+                {stale && (
+                  <div className="bg-accent-soft p-4 rounded-xl space-y-2">
+                    <p>Earlier writing changed. Your edits are still here.</p>
+                    <div className={row}>
+                      {[false, true].map((rebuild) => (
+                        <button
+                          key={String(rebuild)}
+                          className={button}
+                          onClick={() =>
+                            final
+                              ? edit({
+                                  ...p,
+                                  assembledFrom: texts,
+                                  essay: rebuild ? texts.join("\n\n") : p.essay,
+                                })
+                              : paragraph({
+                                  wovenFrom: w.sentences,
+                                  text: rebuild
+                                    ? w.sentences.join(" ")
+                                    : w.text,
+                                })
+                          }
+                        >
+                          {rebuild
+                            ? "Rebuild from earlier writing"
+                            : "Keep my edits"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <textarea
+                  aria-label={final ? "Full essay" : "Woven paragraph"}
+                  className={input}
+                  rows={final ? 18 : 9}
+                  maxLength={final ? 20000 : 4998}
+                  value={final ? p.essay : w.text}
+                  onChange={(e) =>
+                    final
+                      ? edit({ ...p, essay: e.target.value })
+                      : paragraph({ text: e.target.value })
+                  }
+                />
+                {final && (
+                  <p>
+                    {countEssayWords(p.essay)} words · Minimum{" "}
+                    {getMinimumWords(topic.taskType)}
+                  </p>
+                )}
+                {cards.map((c, n) => (
+                  <Feedback key={n + c.suggestion} advice={c} />
+                ))}
+              </>
+            )}
+            <div className="space-y-2 border-t border-line pt-4">
+              <p className="text-sm">
+                {b.imported
+                  ? "Restored essay · Manual writing only"
+                  : !ai
+                    ? unavailable
+                    : !b.countedAt && home.keySource === "platform"
+                      ? "The first check uses one guided essay. Later checks are included."
+                      : "Checks are optional."}
+              </p>
+              <button
+                className={button}
+                disabled={!ai || !ready || left <= 0 || cards.length > 0}
+                onClick={() => act("check-" + p.stage)}
+              >
+                {final
+                  ? "Final flow check"
+                  : batch
+                    ? "Check sentences"
+                    : "Check paragraph"}{" "}
+                · {left} left
+              </button>
+              {notice}
+            </div>
+            <div className={row}>
+              {batch ? (
+                <button
+                  className={primary}
+                  disabled={!filled}
+                  onClick={() =>
+                    paragraph(
+                      w.wovenFrom
+                        ? {}
+                        : {
+                            text: w.sentences.join(" "),
+                            wovenFrom: w.sentences,
+                          },
+                      "paragraph",
+                    )
+                  }
+                >
+                  Weave paragraph →
+                </button>
+              ) : final ? (
+                <>
+                  <button
+                    disabled={!ready || !!b.completedAt}
+                    className={button}
+                    onClick={() => act("complete")}
+                  >
+                    {b.completedAt ? "Completed" : "Finish without grading"}
+                  </button>
+                  {initial.graded && initial.linkedSessionId ? (
+                    <Link className={primary} to={"/session/" + initial.linkedSessionId}>
+                      View grade and redraft →
+                    </Link>
+                  ) : (
+                    <button
+                      disabled={!ready || !ai}
+                      className={primary}
+                      onClick={() => act("promote-to-exam")}
+                    >
+                      Grade with full IELTS Examiner · 1 evaluation
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button
+                    className={button}
+                    onClick={() => edit({ ...p, stage: "sentences" })}
+                  >
+                    Edit sentences
+                  </button>
+                  <button
+                    className={primary}
+                    disabled={!ready || (i === 3 && !allWoven)}
+                    onClick={() =>
+                      i === 3
+                        ? assemble()
+                        : edit({ ...p, index: i + 1, stage: "sentences" })
+                    }
+                  >
+                    {i === 3 ? "Assemble essay" : "Next paragraph"} →
+                  </button>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      </fieldset>
+    </>
+  );
+}

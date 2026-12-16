@@ -26,6 +26,7 @@ internal static class DocumentTypes
     public static readonly DocumentType<Draft> Draft = new("draft", d => d.Id);
     public static readonly DocumentType<Evaluation> Evaluation = new("evaluation", e => e.Id);
     public static readonly DocumentType<VaultItem> VaultItem = new("vaultItem", v => v.Id);
+    public static readonly DocumentType<BuilderSession> Builder = new("builderSession", b => b.Id);
     public static readonly DocumentType<MicroDrill> Drill = new("drill", d => d.Id);
     public static readonly DocumentType<AiUsageRecord> AiUsage = new("aiUsage", u => u.Id);
     public static readonly DocumentType<ImageMetadata> Image = new("image", i => i.Id);

@@ -227,7 +227,13 @@ public sealed class AiAccessGuard(
 
         var dailyCap = cfg.Plan == Plans.Free ? GetFreeDailyCap() : null;
         var limits = planCatalog[cfg.Plan];
-        var limit = kind == AiRequestKind.Evaluation ? limits.EvaluationsPerMonth : limits.AssistsPerMonth;
+        int? Allowance(PlanLimits plan) => kind switch
+        {
+            AiRequestKind.Builder => plan.BuilderEssaysPerMonth,
+            AiRequestKind.Evaluation => plan.EvaluationsPerMonth,
+            _ => plan.AssistsPerMonth,
+        };
+        var limit = Allowance(limits);
         if (dailyCap is null && limit is null)
         {
             return new AiGuardOutcome(null, cfg);
@@ -241,14 +247,16 @@ public sealed class AiAccessGuard(
             : new AiQuotaTracker.MonthlyKey(account.Id, kind, $"{now.Year:D4}-{now.Month:D2}");
 
         // Reserve before reading stored usage; see AiQuotaTracker for why this cannot over-admit.
-        var reservation = quotaTracker.Reserve(monthlyKey, dailyCap is null ? null : dayKey, units);
+        // A follow-up check still uses daily capacity but must not reserve another essay.
+        var dailyUnits = kind == AiRequestKind.Builder ? 1 : units;
+        var reservation = quotaTracker.Reserve(units == 0 ? null : monthlyKey, dailyCap is null ? null : dayKey, dailyUnits);
         var admitted = false;
         try
         {
             if (dailyCap is { } cap)
             {
                 var usedToday = await freeDailyCounter.GetTodayAsync(cancellationToken);
-                if (usedToday + reservation.DailyAhead + units > cap)
+                if (usedToday + reservation.DailyAhead + dailyUnits > cap)
                 {
                     return new AiGuardOutcome(
                         TooManyRequests(
@@ -262,11 +270,14 @@ public sealed class AiAccessGuard(
                 }
             }
 
-            if (limit is { } monthlyLimit)
+            if (units > 0 && limit is { } monthlyLimit)
             {
-                var features = kind == AiRequestKind.Evaluation
-                    ? UsageService.EvaluationFeatures
-                    : UsageService.AssistFeatures;
+                var features = kind switch
+                {
+                    AiRequestKind.Builder => UsageService.BuilderFeatures,
+                    AiRequestKind.Evaluation => UsageService.EvaluationFeatures,
+                    _ => UsageService.AssistFeatures,
+                };
 
                 var used = await usageRepo.CountAsync(account.Id, monthStart, features, "platform", cancellationToken);
                 var effectiveUsed = used + reservation.MonthlyAhead;
@@ -274,9 +285,7 @@ public sealed class AiAccessGuard(
                 {
                     var resetsAt = monthStart.AddMonths(1);
                     var canUpgrade = cfg.Plan == Plans.Free && billingEnabled;
-                    var proLimit = kind == AiRequestKind.Evaluation
-                        ? planCatalog[Plans.Pro].EvaluationsPerMonth
-                        : planCatalog[Plans.Pro].AssistsPerMonth;
+                    var proLimit = Allowance(planCatalog[Plans.Pro]);
                     var remaining = Math.Max(0, monthlyLimit - effectiveUsed);
 
                     return new AiGuardOutcome(
@@ -323,7 +332,7 @@ public sealed class AiAccessGuard(
         }
 
         var missingRecords = Math.Max(0, units - _meter.RecordedUnits);
-        var missingDaily = plan == Plans.Free ? Math.Max(0, units - _meter.DailyCountedUnits) : 0;
+        var missingDaily = plan == Plans.Free ? Math.Max(0, (kind == AiRequestKind.Builder ? 1 : units) - _meter.DailyCountedUnits) : 0;
         try
         {
             for (var i = 0; i < missingRecords; i++)
@@ -356,7 +365,12 @@ public sealed class AiAccessGuard(
             {
                 Id = $"use-{Guid.NewGuid()}",
                 UserId = userId,
-                Feature = kind == AiRequestKind.Evaluation ? EvaluationChargeFeature : AssistChargeFeature,
+                Feature = kind switch
+                {
+                    AiRequestKind.Builder => "builder_charge",
+                    AiRequestKind.Evaluation => EvaluationChargeFeature,
+                    _ => AssistChargeFeature,
+                },
                 Provider = string.Empty,
                 KeySource = "platform",
                 Plan = plan,
@@ -403,9 +417,12 @@ public sealed class AiAccessGuard(
         var english = CultureInfo.GetCultureInfo("en-US");
         var month = monthStart.UtcDateTime.ToString("MMMM", english);
         var reset = resetsAt.UtcDateTime.ToString("MMMM d", english);
-        string Noun(int n) => kind == AiRequestKind.Evaluation
-            ? (n == 1 ? "graded essay" : "graded essays")
-            : (n == 1 ? "coaching request" : "coaching requests");
+        string Noun(int n) => kind switch
+        {
+            AiRequestKind.Builder => n == 1 ? "guided essay" : "guided essays",
+            AiRequestKind.Evaluation => n == 1 ? "graded essay" : "graded essays",
+            _ => n == 1 ? "coaching request" : "coaching requests",
+        };
         string Count(int n) => n.ToString("N0", english);
 
         string detail;
