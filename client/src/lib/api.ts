@@ -42,9 +42,35 @@ export interface Viewer {
   onboarded: boolean;
 }
 
+const SIGNED_IN_KEY = "escribot-signed-in";
+
+/**
+ * Whether this browser was signed in the last time it asked. The sign-in cookie can't be
+ * read from script, so this lets a page that looks different to signed-out visitors (the
+ * home page) show at once, without waiting on a server that may be starting from zero.
+ * It is only a hint: the server decides.
+ */
+export function mightBeSignedIn(): boolean {
+  try {
+    return window.localStorage.getItem(SIGNED_IN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function rememberSignedIn(signedIn: boolean) {
+  try {
+    if (signedIn) window.localStorage.setItem(SIGNED_IN_KEY, "1");
+    else window.localStorage.removeItem(SIGNED_IN_KEY);
+  } catch {
+    // Storage blocked: every visit is treated as signed out until the server says otherwise.
+  }
+}
+
 /** The viewer, or null when nobody is signed in. */
 export async function getViewer(request: Request): Promise<Viewer | null> {
   const { user } = await loadJson<{ user: Viewer | null }>("/api/viewer", request);
+  rememberSignedIn(user !== null);
   return user;
 }
 

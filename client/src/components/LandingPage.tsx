@@ -51,9 +51,10 @@ const STEPS = [
   { title: "Get marked, then redraft", body: "See what held the score back and fix it in the next draft." },
 ];
 
-export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog; deleted?: boolean }) {
-  const free = plans.free;
-  const pro = plans.pro;
+/** `plans` is null while the server is still starting; the page reads well without the numbers. */
+export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | null; deleted?: boolean }) {
+  const free = plans?.free;
+  const pro = plans?.pro;
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
@@ -102,7 +103,8 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog; de
               </Link>
             </div>
             <p className="text-sm text-ink-muted">
-              {free.evaluationsPerMonth} free marked essays every month. No card needed.
+              {free ? <>{free.evaluationsPerMonth} free marked essays</> : "Free marked essays"} every
+              month. No card needed.
             </p>
           </div>
 
@@ -178,8 +180,14 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog; de
             <div className="space-y-2">
               <h2 className="font-serif text-2xl font-semibold">Find out your band today</h2>
               <p className="text-ink-secondary">
-                {free.evaluationsPerMonth} marked essays a month, free. Pro gives you{" "}
-                {pro.evaluationsPerMonth} and your choice of examiner.
+                {free && pro ? (
+                  <>
+                    {free.evaluationsPerMonth} marked essays a month, free. Pro gives you{" "}
+                    {pro.evaluationsPerMonth} and your choice of examiner.
+                  </>
+                ) : (
+                  "Marked essays every month, free. Pro gives you more and your choice of examiner."
+                )}
               </p>
             </div>
             <Link
