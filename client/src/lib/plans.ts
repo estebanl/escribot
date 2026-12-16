@@ -12,6 +12,7 @@ export interface PlanLimits {
   /** Graded essays per calendar month (UTC). null = unlimited. */
   evaluationsPerMonth: number | null;
   /** Outline checks, toolkit runs, drills and prompt generation per month. */
+  builderEssaysPerMonth: number | null;
   assistsPerMonth: number | null;
   /** Whether the provider/model chosen in Settings is honoured on platform keys. */
   canChooseModels: boolean;

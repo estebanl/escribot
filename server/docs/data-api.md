@@ -168,3 +168,12 @@ the pages make in the browser, so the status is right: signed-out visitors are r
 `/login?next=...` (except on the public pages), and `/admin` for non-admins, another user's
 `/write/{id}` or `/session/{id}`, and unknown addresses answer 404. An unmatched `/api` address
 is a JSON 404, never the page.
+
+## Essay Builder
+
+All endpoints require sign-in. A missing or foreign essay returns 404. The catalog at `GET /api/pages/builder` includes current band, monthly allowance, key source, templates and recent sessions. Analytics includes `builderSummary` with completion, in-progress and paragraph counts and five recent essays.
+
+* `POST /api/builder/sessions` accepts templateId and level. `POST /api/builder/generate` accepts taskType and level. Both return the created essay.
+* `GET`, `PUT` and `DELETE /api/builder/sessions/{id}` load, save and remove one essay. PUT takes revision and progress. A stale revision returns 409. Each sentence allows 950 characters, a paragraph 4,998 and the essay 20,000.
+* POST to the session URL with suffix `/check-sentences`, `/check-paragraph`, `/check-essay`, `/complete` or `/promote-to-exam` and the saved revision. Checks use stored text and structure. Completion requires all paragraphs and an assembled essay. The final check and successful grading also mark completion.
+* Promotion returns sessionId, promptId and graded. Reuse the session on retry. Only the examiner stream creates the first draft.

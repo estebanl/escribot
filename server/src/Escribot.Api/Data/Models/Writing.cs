@@ -47,6 +47,7 @@ public sealed record Prompt
 
 public sealed record WritingSession
 {
+    public string? BuilderId { get; init; }
     public required string Id { get; init; }
 
     public string UserId { get; init; } = string.Empty;

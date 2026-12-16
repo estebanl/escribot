@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { createBrowserRouter, Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
 import * as Admin from "@/pages/Admin";
+import * as Builder from "@/pages/Builder";
 import * as Analytics from "@/pages/Analytics";
 import * as Auth from "@/pages/Auth";
 import * as Drills from "@/pages/Drills";
@@ -60,6 +61,8 @@ export const router = createBrowserRouter([
           { path: "/write/:sessionId", caseSensitive: true, loader: Write.loader, element: <Write.WritePage /> },
           { path: "/session/:sessionId", caseSensitive: true, loader: Session.loader, element: <Session.SessionPage /> },
           { path: "/vault", caseSensitive: true, loader: Vault.loader, element: <Vault.VaultPage /> },
+          { path: "/builder", caseSensitive: true, loader: Builder.loader, element: <Builder.Page />, handle: title("Essay Builder") },
+          { path: "/builder/:id", caseSensitive: true, loader: Builder.loader, element: <Builder.Page />, handle: title("Essay Builder") },
           { path: "/drills", caseSensitive: true, loader: Drills.loader, element: <Drills.DrillsPage /> },
           { path: "/analytics", caseSensitive: true, loader: Analytics.loader, element: <Analytics.AnalyticsPage /> },
           { path: "/settings", caseSensitive: true, loader: Settings.loader, element: <Settings.SettingsPage /> },

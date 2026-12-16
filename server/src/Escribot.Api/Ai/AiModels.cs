@@ -76,6 +76,7 @@ public sealed record LlmResultWithMeta(
 
 public enum AiRequestKind
 {
+    Builder,
     Evaluation,
     Assist,
 }

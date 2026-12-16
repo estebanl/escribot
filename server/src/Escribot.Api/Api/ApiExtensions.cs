@@ -88,6 +88,7 @@ internal static class ApiExtensions
     {
         var api = app.MapGroup("/api");
         api.MapWritingEndpoints();
+        api.MapBuilder();
         api.MapAccountEndpoints();
         api.MapBackupEndpoints();
         api.MapAiEndpoints();

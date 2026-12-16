@@ -235,3 +235,9 @@ sequenceDiagram
     E->>DB: Draft, evaluation, Vault items, session
     E-->>B: result line, reservation released
 ```
+
+## Builder coaching
+
+Generation, sentence batches, paragraph checks and final flow reviews use the Fast role with thinking disabled. Each request uses the saved level, target band and L1 preference. The topic and writing are fenced as untrusted data. Generated charts pass through normalization and shape checks. Restored plans cannot be submitted for coaching. Without a key, curated topics, editing and manual completion remain available.
+
+The first platform call spends one guided essay. The guard records a separate `builder_charge` from per-call token and cost records. Later requests on that essay spend zero monthly units even at the monthly cap. Every platform request still observes rate, verification and Free daily limits. Checks are limited to three sentence batches and two paragraph reviews per paragraph, and one final review. Unchanged checks return saved feedback. The full examiner uses the separate evaluation allowance.

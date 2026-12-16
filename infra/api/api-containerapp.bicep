@@ -43,8 +43,10 @@ param freePlanDailyAiCap string = ''
 @description('Monthly AI allowances per plan. Empty keeps the built-in default (server/src/Escribot.Api/Common/Plans.cs).')
 param freePlanEvaluationsPerMonth string = ''
 param freePlanAssistsPerMonth string = ''
+param freePlanBuilderEssaysPerMonth string = ''
 param proPlanEvaluationsPerMonth string = ''
 param proPlanAssistsPerMonth string = ''
+param proPlanBuilderEssaysPerMonth string = ''
 param siteOperator string = ''
 param supportEmail string = ''
 param siteJurisdiction string = ''
@@ -192,8 +194,10 @@ var containerEnv = concat(
   !empty(freePlanDailyAiCap) ? [{ name: 'FREE_PLAN_DAILY_AI_CAP', value: freePlanDailyAiCap }] : [],
   !empty(freePlanEvaluationsPerMonth) ? [{ name: 'FREE_PLAN_EVALUATIONS_PER_MONTH', value: freePlanEvaluationsPerMonth }] : [],
   !empty(freePlanAssistsPerMonth) ? [{ name: 'FREE_PLAN_ASSISTS_PER_MONTH', value: freePlanAssistsPerMonth }] : [],
+  !empty(freePlanBuilderEssaysPerMonth) ? [{ name: 'FREE_PLAN_BUILDER_ESSAYS_PER_MONTH', value: freePlanBuilderEssaysPerMonth }] : [],
   !empty(proPlanEvaluationsPerMonth) ? [{ name: 'PRO_PLAN_EVALUATIONS_PER_MONTH', value: proPlanEvaluationsPerMonth }] : [],
   !empty(proPlanAssistsPerMonth) ? [{ name: 'PRO_PLAN_ASSISTS_PER_MONTH', value: proPlanAssistsPerMonth }] : [],
+  !empty(proPlanBuilderEssaysPerMonth) ? [{ name: 'PRO_PLAN_BUILDER_ESSAYS_PER_MONTH', value: proPlanBuilderEssaysPerMonth }] : [],
   !empty(siteOperator) ? [{ name: 'SITE_OPERATOR', value: siteOperator }] : [],
   !empty(supportEmail) ? [{ name: 'SUPPORT_EMAIL', value: supportEmail }] : [],
   !empty(siteJurisdiction) ? [{ name: 'SITE_JURISDICTION', value: siteJurisdiction }] : []

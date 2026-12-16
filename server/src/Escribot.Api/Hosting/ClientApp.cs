@@ -32,7 +32,7 @@ internal static class ClientApp
     /// <summary>The signed-in pages without a parameter. <c>/admin</c> is checked on its own.</summary>
     private static readonly HashSet<string> SignedInPages = new(StringComparer.Ordinal)
     {
-        "/welcome", "/vault", "/drills", "/analytics", "/settings",
+        "/welcome", "/builder", "/vault", "/drills", "/analytics", "/settings",
     };
 
     /// <summary>Pages of one writing session: <c>/write/{id}</c> and <c>/session/{id}</c>.</summary>
@@ -96,6 +96,12 @@ internal static class ClientApp
         {
             // To anyone else the admin page does not exist.
             status = session.IsAdmin ? StatusCodes.Status200OK : StatusCodes.Status404NotFound;
+        }
+        else if (path.StartsWith("/builder/", StringComparison.Ordinal))
+        {
+            var owned = await context.RequestServices.GetRequiredService<IBuilderRepository>()
+                .GetAsync(session.Account.Id, path[9..], context.RequestAborted);
+            status = owned is null ? 404 : 200;
         }
         else if (SessionId(path) is { } sessionId)
         {

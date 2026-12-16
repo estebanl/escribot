@@ -275,3 +275,17 @@ internal sealed class CosmosImageRepository(UserDocuments documents, TimeProvide
         return totals.Sum();
     }
 }
+
+internal sealed class CosmosBuilderRepository(UserDocuments documents) : IBuilderRepository
+{
+    public Task<IReadOnlyList<BuilderSession>> ListAsync(string userId, CancellationToken ct) =>
+        documents.ListAsync(DocumentTypes.Builder, userId, "c.updatedAt DESC", ct);
+    public Task<BuilderSession?> GetAsync(string userId, string id, CancellationToken ct) =>
+        documents.GetAsync(DocumentTypes.Builder, userId, id, ct);
+    public Task SaveAsync(string userId, BuilderSession session, CancellationToken ct) =>
+        documents.SaveAsync(DocumentTypes.Builder, userId, session with { UserId = userId }, ct);
+    public Task<BuilderSession?> UpdateAsync(string userId, string id, Func<BuilderSession, BuilderSession> change, CancellationToken ct) =>
+        documents.UpdateAsync(DocumentTypes.Builder, userId, id, change, ct);
+    public Task<bool> DeleteAsync(string userId, string id, CancellationToken ct) =>
+        documents.DeleteAsync(DocumentTypes.Builder, userId, id, ct);
+}

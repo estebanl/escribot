@@ -175,6 +175,7 @@ public sealed record UsageSummary(
     bool CanChooseModels,
     UsageCount Evaluations,
     UsageCount Assists,
+    UsageCount BuilderEssays,
     bool VerificationRequired,
     string ResetsAt,
     int? ProEvaluationsPerMonth);
@@ -197,6 +198,7 @@ public sealed class UsageService(
     // A charge is a unit for work that reached a provider but recorded no unit of its own
     // (it timed out, was cut off or failed): see AiRequestMeter.
     public static readonly string[] EvaluationFeatures = ["rubric_score", "rubric_score_fallback", AiAccessGuard.EvaluationChargeFeature];
+    public static readonly string[] BuilderFeatures = ["builder_charge"];
     public static readonly string[] AssistFeatures = ["outline_check", "toolkit", "prompt_generation", "drill_generate", "drill_score", "svg_transform", AiAccessGuard.AssistChargeFeature];
 
     /// <summary>
@@ -233,6 +235,7 @@ public sealed class UsageService(
             limits.CanChooseModels,
             new UsageCount(evaluations, limits.EvaluationsPerMonth),
             new UsageCount(assists, limits.AssistsPerMonth),
+            new UsageCount(await usage.CountAsync(account.Id, monthStart, BuilderFeatures, "platform", cancellationToken), limits.BuilderEssaysPerMonth),
             VerificationRequired: plan == Plans.Free && keySource == "platform" && !trusted,
             Wire.Time(monthStart.AddMonths(1)),
             catalog[Plans.Pro].EvaluationsPerMonth);

@@ -370,7 +370,7 @@ public class DataApiTests(AppHostFixture fixture)
         Assert.Equal(6, providers[0].GetProperty("suggestedModels").GetArrayLength());
 
         var usage = response.GetProperty("usage");
-        Assert.Equal(["plan", "planLabel", "keySource", "canChooseModels", "evaluations", "assists", "verificationRequired", "resetsAt", "proEvaluationsPerMonth"], Names(usage));
+        Assert.Equal(["plan", "planLabel", "keySource", "canChooseModels", "evaluations", "assists", "builderEssays", "verificationRequired", "resetsAt", "proEvaluationsPerMonth"], Names(usage));
         Assert.Equal("free", usage.GetProperty("plan").GetString());
         Assert.Equal("none", usage.GetProperty("keySource").GetString());
         Assert.Equal("""{"used":0,"limit":3}""", usage.GetProperty("evaluations").GetRawText());
@@ -551,12 +551,16 @@ public class DataApiTests(AppHostFixture fixture)
         await Service<IVaultRepository>().SaveAsync(anaId, TestData.VaultItem("from-draft") with { SourceDraftId = "d1" });
         await Service<IDrillRepository>().SaveAsync(anaId, TestData.Drill("drill-1"));
 
+        var builder = await PostJsonAsync(ana, "/api/builder/sessions", new { templateId = "t1-line-uk-electricity", level = "beginner" });
+        var builderId = builder.GetProperty("id").GetString()!;
+        await Service<IBuilderRepository>().UpdateAsync(anaId, builderId, b => b with { LinkedSessionId = sessionId, CountedAt = TestData.Start });
+
         using var export = await ana.GetAsync("/api/backup");
         var backupText = await export.Content.ReadAsStringAsync();
         var backup = JsonDocument.Parse(backupText).RootElement;
         Assert.Equal(["exportedAt", "app", "version", "data"], Names(backup));
         Assert.Equal(2, backup.GetProperty("version").GetInt32());
-        Assert.Equal(["prompts", "sessions", "drafts", "evaluations", "vaultItems", "microDrills"], Names(backup.GetProperty("data")));
+        Assert.Equal(["prompts", "sessions", "drafts", "evaluations", "vaultItems", "builderSessions", "microDrills"], Names(backup.GetProperty("data")));
         // No owner in the file, no curated prompts, and the image is inlined.
         Assert.DoesNotContain(anaId, backupText);
         Assert.DoesNotContain("\"userId\"", backupText);
@@ -566,10 +570,16 @@ public class DataApiTests(AppHostFixture fixture)
 
         using var import = await ben.PostAsync("/api/backup", new StringContent(backupText, System.Text.Encoding.UTF8, "application/json"));
         Assert.Equal(HttpStatusCode.OK, import.StatusCode);
-        Assert.Equal("""{"ok":true,"importedCount":10}""", await import.Content.ReadAsStringAsync());
+        Assert.Equal("""{"ok":true,"importedCount":11}""", await import.Content.ReadAsStringAsync());
 
         var restored = (await GetJsonAsync(ben, "/api/sessions")).GetProperty("sessions")[0];
         Assert.NotEqual(sessionId, restored.GetProperty("id").GetString());
+        var copy = Assert.Single(await Service<IBuilderRepository>().ListAsync(benId));
+        Assert.NotEqual(builderId, copy.Id);
+        Assert.True(copy.Imported);
+        Assert.Null(copy.CountedAt);
+        Assert.Equal(restored.GetProperty("id").GetString(), copy.LinkedSessionId);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ben.PostAsJsonAsync($"/api/builder/sessions/{copy.Id}/check-sentences", new { revision = copy.Revision })).StatusCode);
         Assert.Equal(benId, restored.GetProperty("userId").GetString());
         // The reference to the user's own prompt follows it to its new id; the curated one is kept.
         var restoredPrompt = restored.GetProperty("task1Prompt");
@@ -651,7 +661,7 @@ public class DataApiTests(AppHostFixture fixture)
             ["currentBand", "targetBand", "examDate", "nativeLanguage", "l1CoachingEnabled", "activeProvider", "graderProvider", "graderModel", "fastProvider", "fastModel", "visionProvider", "visionModel", "providerModels", "plan", "onboardedAt", "updatedAt", "savedApiKeyProviders"],
             Names(export.GetProperty("settings")));
         Assert.Equal(JsonValueKind.Null, export.GetProperty("subscription").ValueKind);
-        Assert.Equal(["prompts", "sessions", "drafts", "evaluations", "vaultItems", "microDrills", "aiUsage"], Names(export.GetProperty("data")));
+        Assert.Equal(["prompts", "sessions", "drafts", "evaluations", "vaultItems", "builderSessions", "microDrills", "aiUsage"], Names(export.GetProperty("data")));
         Assert.Equal("usage-1", export.GetProperty("data").GetProperty("aiUsage")[0].GetProperty("id").GetString());
 
         var stored = await Service<IUserAccountRepository>().GetAsync(userId);

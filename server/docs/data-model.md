@@ -406,3 +406,11 @@ test data is synthetic. To run only the tests that need no containers:
 ```bash
 dotnet test --filter "Category!=Integration"
 ```
+
+## Guided essays
+
+Each `builderSession:<id>` belongs to the student's user partition. It snapshots the topic, chart, four paragraph plans, level and optional curated template ID. Progress holds the active step, sentences, woven text and essay, including the source text used at assembly. Earlier edits leave later writing intact until the student chooses to keep or rebuild it.
+
+The revision changes on student edits. Conditional updates merge feedback, per-step counters, first platform charge time, completion time and the optional examiner session ID. A promoted writing session carries a reverse Builder ID. Deleting a Builder essay preserves graded writing and usage history. Account deletion clears the entire partition.
+
+Version 2 backups optionally include `builderSessions` with a bounded sessionJson per row. Import assigns a new ID and owner, remaps the examiner link, clears billing entitlement and limits restored work to manual editing and completion.

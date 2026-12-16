@@ -27,6 +27,7 @@ internal sealed class CosmosUserDataRepository(CosmosStore store, UserDocuments 
             Drafts = All(DocumentTypes.Draft).OrderBy(d => d.CreatedAt).ToList(),
             Evaluations = All(DocumentTypes.Evaluation).OrderBy(e => e.CreatedAt).ToList(),
             VaultItems = All(DocumentTypes.VaultItem).OrderBy(v => v.CreatedAt).ToList(),
+            BuilderSessions = All(DocumentTypes.Builder),
             MicroDrills = All(DocumentTypes.Drill).OrderBy(d => d.CreatedAt).ToList(),
             AiUsage = All(DocumentTypes.AiUsage).OrderBy(u => u.CreatedAt).ToList(),
             Images = All(DocumentTypes.Image).OrderBy(i => i.CreatedAt).ToList(),
@@ -43,6 +44,7 @@ internal sealed class CosmosUserDataRepository(CosmosStore store, UserDocuments 
             .. import.Drafts.Select(d => UserDocuments.ToDocument(DocumentTypes.Draft, userId, d)),
             .. import.Evaluations.Select(e => UserDocuments.ToDocument(DocumentTypes.Evaluation, userId, e)),
             .. import.VaultItems.Select(v => UserDocuments.ToDocument(DocumentTypes.VaultItem, userId, v)),
+            .. import.BuilderSessions.Select(b => UserDocuments.ToDocument(DocumentTypes.Builder, userId, b)),
             .. import.MicroDrills.Select(d => UserDocuments.ToDocument(DocumentTypes.Drill, userId, d)),
         ];
 

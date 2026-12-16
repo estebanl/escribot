@@ -49,6 +49,23 @@ public class TenantIsolationTests(AppHostFixture fixture) : IAsyncLifetime
         await fixture.Get<IImageRepository>().SaveAsync(_owner, TestData.Image(ImageId, 1000));
     }
 
+    [Fact]
+    public async Task Builder_sessions_are_private_exported_and_deleted()
+    {
+        var repo = fixture.Get<IBuilderRepository>();
+        var data = fixture.Get<IUserDataRepository>();
+        var topic = Ai.BuilderTemplates.Build(CuratedPromptSeed.LoadEmbedded()[0].Prompt, "beginner");
+        await repo.SaveAsync(_owner, new("example", _owner, "beginner", null, topic,
+            new(0, "sentences", [], "", null), TestData.Start, TestData.Start));
+        Assert.Null(await repo.GetAsync(_intruder, "example"));
+        Assert.Null(await repo.UpdateAsync(_intruder, "example", b => b with { Revision = 9 }));
+        Assert.False(await repo.DeleteAsync(_intruder, "example"));
+        Assert.Empty((await data.ExportAsync(_intruder)).BuilderSessions);
+        Assert.Single((await data.ExportAsync(_owner)).BuilderSessions);
+        await data.DeleteAllAsync(_owner);
+        Assert.Null(await repo.GetAsync(_owner, "example"));
+    }
+
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]

@@ -386,6 +386,10 @@ internal static class AiEndpoints
                         },
                         sessionSaveCts.Token);
 
+                    if (bundle.Session.BuilderId is { } builderId)
+                        await context.RequestServices.GetRequiredService<IBuilderRepository>().UpdateAsync(userId, builderId,
+                            b => b with { CompletedAt = b.CompletedAt ?? now, UpdatedAt = now }, sessionSaveCts.Token);
+
                     sendEvent(new JsonObject
                     {
                         ["type"] = "result",

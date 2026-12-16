@@ -81,3 +81,7 @@ Stripe no longer has counts as deleted. If Stripe cannot be reached, nothing is 
    and `GET /api/settings` shows the subscription.
 5. `POST /api/billing/portal` and cancel: `customer.subscription.updated` (and, at the end
    of the period or with `stripe trigger`, `.deleted`) follow.
+
+## Guided essays
+
+Free includes 5 guided essays per UTC month, Pro 100 and Owner unlimited. Personal keys bypass the platform allowance. Settings and Pricing use the server plan catalog. Configure `FREE_PLAN_BUILDER_ESSAYS_PER_MONTH` and `PRO_PLAN_BUILDER_ESSAYS_PER_MONTH` with the same integer rules as coaching allowances. Generation or the first platform check starts a guided essay. Finishing manually is free and examiner grading uses one evaluation.
