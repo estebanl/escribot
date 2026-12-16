@@ -23,6 +23,7 @@ param publicUrl string = ''
 param hasStripeSecretKey bool = false
 param hasStripeWebhookSecret bool = false
 param hasGoogleClientSecret bool = false
+param hasApplePrivateKey bool = false
 param hasOpenRouterApiKey bool = false
 param hasDeepSeekApiKey bool = false
 param hasGeminiApiKey bool = false
@@ -31,6 +32,9 @@ param hasAnthropicApiKey bool = false
 param hasAcsConnectionString bool = false
 
 param googleClientId string = ''
+param appleClientId string = ''
+param appleTeamId string = ''
+param appleKeyId string = ''
 param stripePriceProMonthly string = ''
 param stripePriceProYearly string = ''
 param ownerEmail string = ''
@@ -83,6 +87,13 @@ var containerAppSecrets = concat(
       name: 'google-client-secret'
       identity: api_identity_outputs_id
       keyVaultUrl: '${vault_outputs_vaultUri}secrets/google-client-secret'
+    }
+  ] : [],
+  hasApplePrivateKey ? [
+    {
+      name: 'apple-private-key'
+      identity: api_identity_outputs_id
+      keyVaultUrl: '${vault_outputs_vaultUri}secrets/apple-private-key'
     }
   ] : [],
   hasOpenRouterApiKey ? [
@@ -171,6 +182,7 @@ var containerEnv = concat(
   hasStripeSecretKey ? [{ name: 'STRIPE_SECRET_KEY', secretRef: 'stripe-secret-key' }] : [],
   hasStripeWebhookSecret ? [{ name: 'STRIPE_WEBHOOK_SECRET', secretRef: 'stripe-webhook-secret' }] : [],
   hasGoogleClientSecret ? [{ name: 'GOOGLE_CLIENT_SECRET', secretRef: 'google-client-secret' }] : [],
+  hasApplePrivateKey ? [{ name: 'APPLE_PRIVATE_KEY', secretRef: 'apple-private-key' }] : [],
   hasOpenRouterApiKey ? [{ name: 'OPENROUTER_API_KEY', secretRef: 'openrouter-api-key' }] : [],
   hasDeepSeekApiKey ? [{ name: 'DEEPSEEK_API_KEY', secretRef: 'deepseek-api-key' }] : [],
   hasGeminiApiKey ? [{ name: 'GEMINI_API_KEY', secretRef: 'gemini-api-key' }] : [],
@@ -179,6 +191,9 @@ var containerEnv = concat(
   hasAcsConnectionString ? [{ name: 'AZURE_COMMUNICATION_CONNECTION_STRING', secretRef: 'acs-connection-string' }] : [],
   !empty(cloudflareIpRanges) ? [{ name: 'App__CloudflareIpRanges', value: cloudflareIpRanges }] : [],
   !empty(googleClientId) ? [{ name: 'GOOGLE_CLIENT_ID', value: googleClientId }] : [],
+  !empty(appleClientId) ? [{ name: 'APPLE_CLIENT_ID', value: appleClientId }] : [],
+  !empty(appleTeamId) ? [{ name: 'APPLE_TEAM_ID', value: appleTeamId }] : [],
+  !empty(appleKeyId) ? [{ name: 'APPLE_KEY_ID', value: appleKeyId }] : [],
   !empty(stripePriceProMonthly) ? [{ name: 'STRIPE_PRICE_PRO_MONTHLY', value: stripePriceProMonthly }] : [],
   !empty(stripePriceProYearly) ? [{ name: 'STRIPE_PRICE_PRO_YEARLY', value: stripePriceProYearly }] : [],
   !empty(ownerEmail) ? [{ name: 'OWNER_EMAIL', value: ownerEmail }] : [],

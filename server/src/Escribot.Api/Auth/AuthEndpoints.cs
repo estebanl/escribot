@@ -31,7 +31,7 @@ internal static partial class AuthEndpoints
 {
     public const int MinPasswordLength = 8;
     public const int MaxPasswordLength = 128;
-    private const int MaxNameLength = 100;
+    internal const int MaxNameLength = 100;
     private const int MaxEmailLength = 254;
 
     /// <summary>How recently a person without a password must have signed in to delete their account.</summary>
@@ -52,6 +52,7 @@ internal static partial class AuthEndpoints
         auth.MapPost("/reset-password", ResetPasswordAsync).LimitPerAddress("reset", 5, TimeSpan.FromMinutes(10));
         auth.MapPost("/delete-user", DeleteAccountAsync).RequireAuthorization();
         auth.MapGet("/sign-in/google", SignInWithGoogle);
+        auth.MapGet("/sign-in/apple", SignInWithApple);
 
         return app;
     }
@@ -60,6 +61,7 @@ internal static partial class AuthEndpoints
     private static IResult GetConfig(AuthSettings settings, EmailSettings email) => Results.Ok(new
     {
         googleEnabled = settings.GoogleEnabled,
+        appleEnabled = settings.AppleEnabled,
         passwordResetAvailable = email.PasswordResetAvailable,
         emailVerificationRequired = email.VerificationRequired,
     });
@@ -347,6 +349,11 @@ internal static partial class AuthEndpoints
         settings.GoogleEnabled
             ? Results.Challenge(new AuthenticationProperties { RedirectUri = LocalPath.OrRoot(callbackURL) }, [GoogleDefaults.AuthenticationScheme])
             : ApiResults.Error(StatusCodes.Status404NotFound, "Google sign-in is not enabled.", "PROVIDER_NOT_FOUND");
+
+    private static IResult SignInWithApple(string? callbackURL, AuthSettings settings) =>
+        settings.AppleEnabled
+            ? Results.Challenge(new AuthenticationProperties { RedirectUri = LocalPath.OrRoot(callbackURL) }, [AppleSignIn.Scheme])
+            : ApiResults.Error(StatusCodes.Status404NotFound, "Apple sign-in is not enabled.", "PROVIDER_NOT_FOUND");
 
     private static readonly AppUser DummyUser = new() { Email = "nobody@invalid" };
 

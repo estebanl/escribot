@@ -4,6 +4,7 @@ import { loadJson, redirectIfSignedIn } from "@/lib/api";
 
 interface AuthConfig {
   googleEnabled: boolean;
+  appleEnabled: boolean;
   passwordResetAvailable: boolean;
 }
 
@@ -22,6 +23,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     <AuthForm
       mode={mode}
       googleEnabled={config.googleEnabled}
+      appleEnabled={config.appleEnabled}
       // Only the pages that offer a reset link need to know; the others keep the default.
       {...(mode === "login" || mode === "forgot"
         ? { passwordResetEnabled: config.passwordResetAvailable }

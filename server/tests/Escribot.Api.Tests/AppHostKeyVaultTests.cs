@@ -13,7 +13,7 @@ namespace Escribot.Api.Tests;
 /// </summary>
 public class AppHostKeyVaultTests
 {
-    private static readonly string[] SecretVariables = ["App__EncryptionSecret", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"];
+    private static readonly string[] SecretVariables = ["App__EncryptionSecret", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "APPLE_PRIVATE_KEY"];
 
     [Fact]
     public async Task Published_api_reads_every_secret_from_key_vault()
@@ -28,7 +28,10 @@ public class AppHostKeyVaultTests
             Assert.StartsWith($"{{{vault.Name}.secrets.", environment[variable], StringComparison.Ordinal);
         }
 
-        Assert.DoesNotContain(environment.Values, value => value.Contains("sk_test_", StringComparison.Ordinal) || value.Contains("whsec_", StringComparison.Ordinal));
+        Assert.DoesNotContain(environment.Values, value =>
+            value.Contains("sk_test_", StringComparison.Ordinal)
+            || value.Contains("whsec_", StringComparison.Ordinal)
+            || value.Contains("not_a_real_apple_key", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -45,6 +48,7 @@ public class AppHostKeyVaultTests
         [
             "--STRIPE_SECRET_KEY=sk_test_not_a_real_key",
             "--STRIPE_WEBHOOK_SECRET=whsec_not_a_real_secret",
+            "--APPLE_PRIVATE_KEY=not_a_real_apple_key",
         ];
         if (publish)
         {

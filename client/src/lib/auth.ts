@@ -63,4 +63,8 @@ export const auth = {
   /** Google sign-in is a full-page redirect through the server, which returns to `callbackURL`. */
   googleSignInUrl: (callbackURL: string) =>
     `/api/auth/sign-in/google?callbackURL=${encodeURIComponent(callbackURL)}`,
+
+  /** Apple sign-in is a full-page redirect through the server, which returns to `callbackURL`. */
+  appleSignInUrl: (callbackURL: string) =>
+    `/api/auth/sign-in/apple?callbackURL=${encodeURIComponent(callbackURL)}`,
 };
