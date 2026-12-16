@@ -274,7 +274,9 @@ Worker's route falls back to it.
   session cookie stays first-party, and there is a single thing to deploy and scale. In
   production Cloudflare serves the same files on the same domain, so the page loads at once
   while the API starts from zero (about 30 seconds); `client/src/lib/server-wake.ts` shows
-  "Starting up" meanwhile. The API's page checks (redirects, 404 status codes) apply only
+  "Starting up" meanwhile. Most pages wait for their data, but the home page shows the
+  marketing page at once unless the browser was signed in last time (a localStorage hint
+  set from `/api/viewer`), and switches to the studio if the server says otherwise. The API's page checks (redirects, 404 status codes) apply only
   when it serves the page; the app makes the same checks in the browser either way.
 - **$0 when idle.** The app scales to zero on the Consumption plan and Cosmos DB is
   serverless. There is no container registry (GHCR is free) and no Front Door
