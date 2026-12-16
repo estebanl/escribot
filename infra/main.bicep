@@ -70,6 +70,10 @@ param appleTeamId string = ''
 param appleKeyId string = ''
 param stripePriceProMonthly string = ''
 param stripePriceProYearly string = ''
+@description('Comma-separated older Pro price ids that still grant Pro.')
+param stripePriceProAdditional string = ''
+@description('"true" once a release that reads the v2 saved-key format is deployed: saved keys are then written as v2 and migrated.')
+param writeV2ApiKeys string = ''
 param ownerEmail string = ''
 param allowedSignupEmails string = ''
 param adminEmails string = ''
@@ -225,6 +229,8 @@ module api 'api/api-containerapp.bicep' = {
     appleKeyId: appleKeyId
     stripePriceProMonthly: stripePriceProMonthly
     stripePriceProYearly: stripePriceProYearly
+    stripePriceProAdditional: stripePriceProAdditional
+    writeV2ApiKeys: writeV2ApiKeys
     ownerEmail: ownerEmail
     allowedSignupEmails: allowedSignupEmails
     adminEmails: adminEmails

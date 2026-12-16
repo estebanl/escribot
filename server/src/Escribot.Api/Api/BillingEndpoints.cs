@@ -69,9 +69,14 @@ internal static partial class BillingEndpoints
                 return ApiResults.Error(StatusCodes.Status400BadRequest, "The owner account already has unlimited access.");
             }
 
-            if (Plans.HasProAccess(await subscriptions.GetAsync(account.Id, cancellationToken)))
+            // Never a second subscription: an active one on a price that is not a Pro price
+            // (see PlanResolver.IsProPrice) is switched to Pro in the billing portal.
+            var current = await subscriptions.GetAsync(account.Id, cancellationToken);
+            if (Plans.HasProAccess(current))
             {
-                return ApiResults.Error(StatusCodes.Status409Conflict, "You already have Pro. Use Manage billing to change or cancel it.", "already_subscribed");
+                return plans.IsProPrice(current!.PriceId)
+                    ? ApiResults.Error(StatusCodes.Status409Conflict, "You already have Pro. Use Manage billing to change or cancel it.", "already_subscribed")
+                    : ApiResults.Error(StatusCodes.Status409Conflict, "Your subscription is on a plan that does not include Pro. Use Manage billing to switch it to Pro.", "subscription_not_pro");
             }
 
             var customerId = await sync.GetOrCreateCustomerAsync(account, cancellationToken);

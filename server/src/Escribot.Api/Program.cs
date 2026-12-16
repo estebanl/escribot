@@ -13,6 +13,7 @@ builder.AddStorage();
 builder.AddEmail();
 builder.AddAuth();
 builder.AddDataApi();
+builder.AddRequestLimits();
 
 var app = builder.Build();
 
@@ -25,6 +26,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 app.UseSecurityHeaders();
+app.UseRequestLimits();
 app.UseClientAppFiles();
 app.UseAuth();
 app.MapDataApi();

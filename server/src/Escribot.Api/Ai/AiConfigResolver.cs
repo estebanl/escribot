@@ -14,8 +14,15 @@ public sealed class AiConfigResolver(
     IUserAccountRepository accountsRepo,
     PlanResolver planResolver,
     ApiKeyProtector protector,
-    IConfiguration configuration)
+    IConfiguration configuration,
+    OpenRouterCatalogCache? openRouterCatalog = null)
 {
+    /// <summary>Default price ceilings, in US dollars per million tokens, for a model chosen on a platform key.</summary>
+    public const double DefaultMaxPromptPricePerM = 5;
+
+    /// <inheritdoc cref="DefaultMaxPromptPricePerM"/>
+    public const double DefaultMaxCompletionPricePerM = 25;
+
     public async Task<ResolvedAiConfig> ResolveAsync(string userId, CancellationToken cancellationToken = default)
     {
         var account = await accountsRepo.GetAsync(userId, cancellationToken);
@@ -37,7 +44,7 @@ public sealed class AiConfigResolver(
                 continue;
             }
 
-            var dec = protector.Decrypt(enc);
+            var dec = protector.Decrypt(enc, userId, prov);
             if (!string.IsNullOrEmpty(dec))
             {
                 storedKeys[prov] = dec;
@@ -91,7 +98,10 @@ public sealed class AiConfigResolver(
                 return new ModelTarget(preferred, chosenModel, null, "none");
             }
 
-            var model = platformProvider == preferred && canChooseModels
+            // The platform pays for every token, and the allowance counts requests, not
+            // dollars: a chosen model is used only if it is one of the provider's own picks,
+            // listed in PLATFORM_ALLOWED_MODELS, or an OpenRouter model under the price ceiling.
+            var model = platformProvider == preferred && canChooseModels && IsAllowedOnPlatformKey(platformProvider, chosenModel)
                 ? chosenModel
                 : AiProviders.DefaultModel(platformProvider, role);
             return new ModelTarget(platformProvider, model, platformKeys[platformProvider], "platform");
@@ -108,4 +118,38 @@ public sealed class AiConfigResolver(
             NativeLanguage: string.IsNullOrEmpty(settings.NativeLanguage) ? "es" : settings.NativeLanguage,
             L1CoachingEnabled: settings.L1CoachingEnabled);
     }
+
+    /// <summary>Whether a model a user chose may run on the platform's key for <paramref name="provider"/>.</summary>
+    internal bool IsAllowedOnPlatformKey(string provider, string model)
+    {
+        if (AiProviders.Defaults.TryGetValue(provider, out var defaults) && defaults.SuggestedModels.Contains(model, StringComparer.Ordinal))
+        {
+            return true;
+        }
+
+        // Extra models the operator allows: "model" or "provider:model", comma-separated.
+        foreach (var entry in (configuration["PLATFORM_ALLOWED_MODELS"] ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (entry == model || entry == $"{provider}:{model}")
+            {
+                return true;
+            }
+        }
+
+        if (provider != AiProviders.OpenRouter || openRouterCatalog?.Entry?.Models is not { } catalog)
+        {
+            return false;
+        }
+
+        var info = catalog.FirstOrDefault(m => m.Id == model);
+        return info is not null
+            && info.PromptPricePerM > 0
+            && info.PromptPricePerM <= MaxPrice("PLATFORM_MAX_PROMPT_PRICE_PER_M", DefaultMaxPromptPricePerM)
+            && info.CompletionPricePerM <= MaxPrice("PLATFORM_MAX_COMPLETION_PRICE_PER_M", DefaultMaxCompletionPricePerM);
+    }
+
+    private double MaxPrice(string name, double fallback) =>
+        double.TryParse(configuration[name], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value) && value >= 0
+            ? value
+            : fallback;
 }

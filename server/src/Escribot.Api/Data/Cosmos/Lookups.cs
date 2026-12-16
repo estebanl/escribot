@@ -22,6 +22,7 @@ internal sealed class LookupStore(CosmosStore store, TimeProvider time)
     public const string StripeCustomer = "stripe";
     public const string EmailVerificationToken = "verify-email";
     public const string PasswordResetToken = "reset-password";
+    public const string FreeMailbox = "free-mailbox";
 
     private Container Container => store.Lookups;
 
@@ -166,6 +167,20 @@ internal sealed class LookupStore(CosmosStore store, TimeProvider time)
 
 /// <param name="Pending">A reservation whose owner has not confirmed it yet.</param>
 internal sealed record LookupEntry(string UserId, DateTimeOffset CreatedAt, DateTimeOffset? ExpiresAt, bool Pending = false);
+
+internal sealed class CosmosFreeAllowanceClaims(LookupStore lookups) : IFreeAllowanceClaims
+{
+    public async Task<bool> ClaimAsync(string mailbox, string userId, CancellationToken cancellationToken = default)
+    {
+        DocumentId.Require(userId, nameof(userId));
+        if (await lookups.TryCreateAsync(LookupStore.FreeMailbox, mailbox, userId, null, cancellationToken))
+        {
+            return true;
+        }
+
+        return (await lookups.FindAsync(LookupStore.FreeMailbox, mailbox, cancellationToken))?.UserId == userId;
+    }
+}
 
 internal sealed class CosmosAuthSessionStore(LookupStore lookups) : IAuthSessionStore
 {

@@ -81,14 +81,34 @@ the route then answers with its own message. On top of that:
 
 ## Saved API keys
 
-AES-256-GCM with the SHA-256 of `App:EncryptionSecret` as the key, stored as
-`iv:tag:ciphertext` in Base64. A key is never returned,
+AES-256-GCM with the SHA-256 of `App:EncryptionSecret` as the key. Two stored forms are
+read: the original `iv:tag:ciphertext` (Base64) and `v2.{key id}:iv:tag:ciphertext`. Until
+`App:WriteV2ApiKeys` is `true`, keys are still written in the original form and nothing is
+migrated, so the release before v2 stays a working rollback target. Turn it on (GitHub variable
+`WRITE_V2_API_KEYS`, then re-run the deploy) only once a release that reads v2 is what a
+rollback would return to; after that, rolling back past it would leave v2 keys unreadable.
+Rotate the secret as a separate, later step (it needs v2 writes on).
+
+In the v2 form, the user id and provider are bound in as
+associated data, so a stored value copied to another account or provider does not decrypt.
+The key id names the secret: to rotate it, set the new one as `App:EncryptionSecret` and the
+old one as `App:PreviousEncryptionSecret`. `SavedKeyMigration` (only with v2 writes on) moves every saved key to the current form
+and secret: shortly after each start, from `POST /api/admin/saved-keys/migrate` (which answers
+`{ reencrypted, remaining }`), and for one account whenever its settings are saved. The admin
+overview shows `savedKeysToMigrate`; remove `App:PreviousEncryptionSecret` only once it is 0. A key is never returned,
 only whether one is saved and its first and last characters; exports name the provider only.
+
+Trying a pasted key (`POST /api/settings/providers/{id}/models` with `apiKey`) is limited to
+10 an hour per account and 20 an hour per client address, so the endpoint cannot be used to
+check stolen keys. Listing with the saved or platform key is not limited.
 
 ## Plans and usage
 
 `PlanResolver` gives the plan: the verified owner, then Pro (a Stripe subscription that
-is `active`, `trialing` or `past_due`, or `plan: "pro"` in settings), then Free.
+is `active`, `trialing` or `past_due` on a Pro price, or `plan: "pro"` in settings), then Free.
+The Pro prices are `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` and any listed in
+`STRIPE_PRICE_PRO_ADDITIONAL` (comma-separated, for retired prices still billing); a
+subscription stored without a price is accepted.
 `UsageService` reports this month's use for the Settings page. Enforcing the allowance
 belongs to the AI endpoints.
 
@@ -104,7 +124,11 @@ rate limit or the allowance:
 - Toolkit: `selectedText` 10,000, `promptText` and `fullEssayContext` 20,000.
 - Prompt generation: `topic` 300, `category` 100.
 - SVG transformation: raster `imageDataUrl` (PNG/JPEG/WebP/GIF) up to 2 MB, `category` 100, `promptText` 20,000.
-- Drills: `drillType` 100, `userResponse` 20,000.
+- Drills: `drillType` 100, `userResponse` 20,000. Scoring needs the `drillId` of a stored
+  drill (404 otherwise) and uses the challenge stored when it was generated; a `challenge`
+  sent by the browser is ignored. Only a drill the server generated (`serverGenerated`) can be
+  scored: one restored from a backup keeps its history but answers 409 `drill_not_scorable`,
+  since its challenge came from a file.
 
 On the platform key, a request reserves its units (one per submission for evaluate) in
 `AiQuotaTracker` before reading stored usage, and checks the stored count plus the units

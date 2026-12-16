@@ -398,3 +398,14 @@ public sealed record EvaluateEssayResult(
     string ProviderUsed,
     string ModelUsed,
     double? CostUsd);
+
+/// <summary>The toolkit's tools. Any other name is the paragraph check.</summary>
+public static class ToolkitTools
+{
+    public static string Normalize(string? tool) => tool switch
+    {
+        "collocations" => "collocations",
+        "l1_check" => "l1_check",
+        _ => "paragraph_check",
+    };
+}

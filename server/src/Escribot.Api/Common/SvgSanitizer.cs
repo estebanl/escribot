@@ -289,7 +289,8 @@ public static partial class SvgSanitizer
 
     private static bool HasUnsafeValue(string value)
     {
-        if (UnsafeSchemePattern().IsMatch(value))
+        // CSS escapes (\75 rl for "url") would slip past the patterns below; no chart needs them.
+        if (value.Contains('\\') || UnsafeSchemePattern().IsMatch(value))
         {
             return true;
         }
@@ -309,7 +310,9 @@ public static partial class SvgSanitizer
 
     private static string SanitizeCss(string css)
     {
-        if (string.IsNullOrWhiteSpace(css))
+        // CSS escapes can spell url(, @import or a scheme without matching the patterns
+        // below, so styles that use them are dropped whole.
+        if (string.IsNullOrWhiteSpace(css) || css.Contains('\\'))
         {
             return string.Empty;
         }

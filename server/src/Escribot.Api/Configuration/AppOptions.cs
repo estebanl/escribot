@@ -19,6 +19,21 @@ public sealed class AppOptions
     public string EncryptionSecret { get; set; } = string.Empty;
 
     /// <summary>
+    /// The secret <see cref="EncryptionSecret"/> replaced, while keys saved under it are still
+    /// stored (<c>App__PreviousEncryptionSecret</c>). Saved keys are read with either secret
+    /// and saved again under the current one, so a secret can be rotated without losing them.
+    /// </summary>
+    public string? PreviousEncryptionSecret { get; set; }
+
+    /// <summary>
+    /// Whether saved keys are written in the v2 form (<c>App__WriteV2ApiKeys</c>). Off by
+    /// default: a release first reads both forms while still writing the original one, so it
+    /// can be rolled back to the release before. Turn it on once a v2-reading release is the
+    /// rollback target; keys are then written as v2 and <c>SavedKeyMigration</c> moves the rest.
+    /// </summary>
+    public bool WriteV2ApiKeys { get; set; }
+
+    /// <summary>
     /// Public address of the deployment, used to build links in emails and redirects.
     /// Required in production, where it must use HTTPS.
     /// </summary>

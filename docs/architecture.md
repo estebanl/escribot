@@ -99,6 +99,7 @@ Order matters:
 | | `AddDataApi` (AI clients, billing, helpers) | `Api/ApiExtensions.cs` |
 | Pipeline | `UseProxyHeaders`: forwarded headers, and `CloudflareClientAddress` behind Cloudflare | `Auth/AuthExtensions.cs` |
 | | `UseHsts` outside Development, `UseSecurityHeaders` | `Hosting/` |
+| | `UseRequestLimits`: 600 `/api` requests a minute per client address (not the Stripe webhook), and a body limit of 1 MB (4 MB where an image is uploaded, 30 MB for a backup) answered 413 before the body is read | `Hosting/RequestLimits.cs` |
 | | `UseClientAppFiles`: the built app's static files | `Hosting/ClientApp.cs` |
 | | `UseAuth`: `ApiErrorHandler`, authentication, `ApiGuard`, authorization | `Auth/AuthExtensions.cs` |
 | | `MapDataApi`: every route under `/api` | `Api/ApiExtensions.cs` |
@@ -273,7 +274,9 @@ Worker's route falls back to it.
   session cookie stays first-party, and there is a single thing to deploy and scale. In
   production Cloudflare serves the same files on the same domain, so the page loads at once
   while the API starts from zero (about 30 seconds); `client/src/lib/server-wake.ts` shows
-  "Starting up" meanwhile. The API's page checks (redirects, 404 status codes) apply only
+  "Starting up" meanwhile. Most pages wait for their data, but the home page shows the
+  marketing page at once unless the browser was signed in last time (a localStorage hint
+  set from `/api/viewer`), and switches to the studio if the server says otherwise. The API's page checks (redirects, 404 status codes) apply only
   when it serves the page; the app makes the same checks in the browser either way.
 - **$0 when idle.** The app scales to zero on the Consumption plan and Cosmos DB is
   serverless. There is no container registry (GHCR is free) and no Front Door

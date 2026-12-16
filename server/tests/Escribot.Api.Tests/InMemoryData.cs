@@ -13,7 +13,7 @@ namespace Escribot.Api.Tests;
 public sealed class InMemoryData(TimeProvider time) :
     IUserAccountRepository, IAuthSessionStore, IOneTimeTokenStore, ISettingsRepository,
     IVaultRepository, IImageRepository, IRateLimiter, IUserDataRepository, IErrorEventRepository,
-    IPromptRepository, IWritingRepository, IDrillRepository, IAiUsageRepository, IFreeAiDailyCounter, ISubscriptionRepository,
+    IPromptRepository, IWritingRepository, IDrillRepository, IAiUsageRepository, IFreeAiDailyCounter, IFreeAllowanceClaims, ISubscriptionRepository,
     IAdminRepository
 {
     private readonly object _gate = new();
@@ -304,6 +304,10 @@ public sealed class InMemoryData(TimeProvider time) :
     }
 
     // ---- Rate limits ----
+
+    /// <summary>Rate-limit keys counted per client address: all but the per-account sign-in limit.</summary>
+    public IEnumerable<string> AddressRateKeys =>
+        RateCounts.Keys.Where(k => !k.StartsWith("auth:sign-in-account:", StringComparison.Ordinal));
 
     public Task<RateLimitResult> CheckAsync(string key, int limit, TimeSpan window, CancellationToken cancellationToken = default)
     {
@@ -657,6 +661,24 @@ public sealed class InMemoryData(TimeProvider time) :
         }
     }
 
+    // ---- Free allowance claims ----
+
+    public Dictionary<string, string> FreeAllowanceClaims { get; } = [];
+
+    Task<bool> IFreeAllowanceClaims.ClaimAsync(string mailbox, string userId, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            if (FreeAllowanceClaims.TryGetValue(mailbox, out var holder) && Accounts.ContainsKey(holder))
+            {
+                return Task.FromResult(holder == userId);
+            }
+
+            FreeAllowanceClaims[mailbox] = userId;
+            return Task.FromResult(true);
+        }
+    }
+
     // ---- Admin ----
 
     Task<AccountStats> IAdminRepository.GetAccountStatsAsync(CancellationToken cancellationToken)
@@ -721,6 +743,16 @@ public sealed class InMemoryData(TimeProvider time) :
         lock (_gate)
         {
             return Task.FromResult(AiUsage.Values.SelectMany(u => u).Count(u => u.CreatedAt >= since && features.Contains(u.Feature)));
+        }
+    }
+
+    Task<IReadOnlyList<SavedApiKeys>> IAdminRepository.ListSavedApiKeysAsync(CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<SavedApiKeys>>([.. Settings.Values
+                .Where(s => s.EncryptedApiKeys.Count > 0)
+                .Select(s => new SavedApiKeys(s.UserId, new Dictionary<string, string>(s.EncryptedApiKeys)))]);
         }
     }
 

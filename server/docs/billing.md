@@ -10,8 +10,15 @@ Stripe Checkout, the customer portal, the Stripe webhook and the admin endpoints
 | `STRIPE_SECRET_KEY` | API key (`sk_test_...` locally) |
 | `STRIPE_PRICE_PRO_MONTHLY` | Monthly Pro price id |
 | `STRIPE_PRICE_PRO_YEARLY` | Optional yearly Pro price id |
+| `STRIPE_PRICE_PRO_ADDITIONAL` | Optional, comma-separated: older Pro price ids that still grant Pro. A subscription on any other price does not |
 | `STRIPE_WEBHOOK_SECRET` | Webhook signing secret (`whsec_...`) |
 | `STRIPE_API_BASE` | Optional, ignored in Production: point at stripe-mock or a fake server |
+
+A subscription on any other price bills but does not grant Pro (`PlanResolver.IsProPrice`).
+Checkout never starts a second subscription: for such a customer it answers 409
+`subscription_not_pro` and points to Manage billing (the Stripe portal), and Settings says the
+subscription does not include Pro (`billing.includesPro: false`). Before setting
+`STRIPE_PRICE_PRO_ADDITIONAL`, list the prices of the live subscriptions in Stripe.
 
 Billing is on only when the key, the monthly price and the webhook secret are all set
 (`StripeSettings.Enabled`). Otherwise checkout and portal answer 503 and the prices are

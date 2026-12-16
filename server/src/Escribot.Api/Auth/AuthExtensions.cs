@@ -40,6 +40,10 @@ internal static class AuthExtensions
         builder.Services.AddSingleton<AccountDeletion>();
         builder.Services.AddScoped<AccountService>();
         builder.Services.AddSingleton<AuthEmails>();
+#pragma warning disable EXTEXP0001
+        builder.Services.AddHttpClient<IPasswordBreachChecker, PwnedPasswordsChecker>(PwnedPasswordsChecker.HttpClientName)
+            .RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
 
         var authentication = builder.Services.AddAuthentication(SessionAuthenticationHandler.SchemeName)
             .AddScheme<SessionAuthenticationOptions, SessionAuthenticationHandler>(SessionAuthenticationHandler.SchemeName, null);

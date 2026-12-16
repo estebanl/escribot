@@ -5,6 +5,7 @@ using Escribot.Api.Auth;
 using Escribot.Api.Common;
 using Escribot.Api.Data;
 using Escribot.Api.Data.Models;
+using Escribot.Api.Hosting;
 
 namespace Escribot.Api.Api;
 
@@ -19,7 +20,7 @@ internal static class BackupEndpoints
     public static IEndpointRouteBuilder MapBackupEndpoints(this IEndpointRouteBuilder api)
     {
         api.MapGet("/backup", ExportAsync).OnFailure("Export failed.");
-        api.MapPost("/backup", ImportAsync).OnFailure("Import failed.");
+        api.MapPost("/backup", ImportAsync).OnFailure("Import failed.").WithBodySizeLimit(RequestLimits.BackupBodyBytes);
         return api;
     }
 

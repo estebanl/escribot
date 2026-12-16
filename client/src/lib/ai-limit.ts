@@ -1,10 +1,15 @@
 /**
  * The AI allowance answers the server gives (AiAccessGuard): an allowance used up, the Free
- * daily capacity reached, or an email address not verified yet. The server sends a `code`
+ * daily capacity reached, an email address not verified yet, or a mailbox whose free
+ * allowance another account already uses. The server sends a `code`
  * with each, and the browser turns them into a card that points to Pro, instead of plain
  * error text.
  */
-export type AiLimitCode = "quota_exceeded" | "free_capacity_reached" | "verification_required";
+export type AiLimitCode =
+  | "quota_exceeded"
+  | "free_capacity_reached"
+  | "verification_required"
+  | "free_allowance_taken";
 
 export interface AiLimit {
   code: AiLimitCode;
@@ -15,7 +20,12 @@ export interface AiLimit {
   resetsAt?: string;
 }
 
-const CODES: readonly string[] = ["quota_exceeded", "free_capacity_reached", "verification_required"];
+const CODES: readonly string[] = [
+  "quota_exceeded",
+  "free_capacity_reached",
+  "verification_required",
+  "free_allowance_taken",
+];
 
 /** The allowance answer in an error body, or null for any other error. */
 export function aiLimitFrom(body: unknown): AiLimit | null {

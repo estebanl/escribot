@@ -64,7 +64,8 @@ public sealed class OpenRouterHttpHandler(
     string thinkingMode,
     string reasoningEffort,
     int? requestedMaxTokens,
-    HttpMessageHandler innerHandler) : DelegatingHandler(innerHandler)
+    HttpMessageHandler innerHandler,
+    OpenRouterMaxPrice? maxPrice = null) : DelegatingHandler(innerHandler)
 {
     /// <summary>The most models OpenRouter accepts in a request's <c>models</c> list.</summary>
     public const int MaxRoutedModels = 3;
@@ -130,7 +131,15 @@ public sealed class OpenRouterHttpHandler(
             body["models"] = modelsArray;
         }
 
-        body["provider"] = new JsonObject { ["data_collection"] = "deny" };
+        var provider = new JsonObject { ["data_collection"] = "deny" };
+        if (maxPrice is { } price)
+        {
+            // OpenRouter then refuses to route to any endpoint priced above this, in US
+            // dollars per million tokens: a backstop for calls on the platform's key.
+            provider["max_price"] = new JsonObject { ["prompt"] = price.PromptPerM, ["completion"] = price.CompletionPerM };
+        }
+
+        body["provider"] = provider;
 
         if (thinkingMode == "enabled")
         {
@@ -392,3 +401,6 @@ public sealed class DeepSeekHttpHandler(
         return await base.SendAsync(request, cancellationToken);
     }
 }
+
+/// <summary>The most OpenRouter may charge for a call, in US dollars per million tokens.</summary>
+public readonly record struct OpenRouterMaxPrice(double PromptPerM, double CompletionPerM);

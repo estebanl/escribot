@@ -166,6 +166,7 @@ interface BillingStatus {
   status: string | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
+  includesPro?: boolean;
 }
 
 function formatDate(iso: string) {
@@ -182,6 +183,9 @@ function describeSubscription(b: BillingStatus): string | null {
   switch (b.status) {
     case "active":
     case "trialing":
+      if (b.includesPro === false) {
+        return "Your subscription is on a plan that does not include Pro. Use Manage billing to switch it to Pro.";
+      }
       if (b.cancelAtPeriodEnd) {
         return end ? `Pro ends on ${end}. You can resume it any time before then.` : "Pro is set to cancel.";
       }

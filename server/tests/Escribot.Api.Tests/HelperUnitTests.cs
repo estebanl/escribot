@@ -180,7 +180,30 @@ public class ChartSpecNormalizerTests
 public class ApiKeyProtectorTests
 {
     private static ApiKeyProtector Protector(string? secret = null) =>
-        new(Options.Create(new AppOptions { EncryptionSecret = secret ?? TestSecrets.NewSecret() }));
+        new(Options.Create(new AppOptions { EncryptionSecret = secret ?? TestSecrets.NewSecret(), WriteV2ApiKeys = true }));
+
+    private static ApiKeyProtector Protector(string secret, string? previous, bool v2 = true) =>
+        new(Options.Create(new AppOptions { EncryptionSecret = secret, PreviousEncryptionSecret = previous, WriteV2ApiKeys = v2 }));
+
+    [Fact]
+    public void Until_v2_writes_are_on_keys_are_written_in_the_original_form_and_both_forms_are_read()
+    {
+        var secret = TestSecrets.NewSecret();
+        var reader = Protector(secret, null, v2: false);
+
+        // Written in the original form, which the release before this one reads.
+        var written = reader.Encrypt("sk-staged", "u1", "openai");
+        Assert.Equal(3, written.Split(':').Length);
+        Assert.Equal("sk-staged", LegacyDecrypt(written, secret));
+        Assert.False(reader.NeedsReencryption(written));
+
+        // And a v2 value (written after v2 is turned on) is still read: this release is a
+        // safe rollback target once v2 writes start.
+        var v2 = Protector(secret, null).Encrypt("sk-v2", "u1", "openai");
+        Assert.Equal("sk-v2", reader.Decrypt(v2, "u1", "openai"));
+        Assert.Null(LegacyDecrypt(v2, secret));
+        Assert.False(reader.NeedsReencryption(v2));
+    }
 
     [Fact]
     public void A_key_round_trips_and_is_not_readable_in_its_stored_form()
@@ -188,29 +211,101 @@ public class ApiKeyProtectorTests
         var protector = Protector();
         var key = $"sk-{TestSecrets.NewSecret()}";
 
-        var stored = protector.Encrypt(key);
+        var stored = protector.Encrypt(key, "u1", "openai");
 
-        Assert.Equal(key, protector.Decrypt(stored));
+        Assert.Equal(key, protector.Decrypt(stored, "u1", "openai"));
         Assert.DoesNotContain(key, stored);
-        Assert.Equal(3, stored.Split(':').Length);
+        Assert.StartsWith("v2.", stored);
+        Assert.Equal(4, stored.Split(':').Length);
+        Assert.False(protector.NeedsReencryption(stored));
         // A fresh nonce every time.
-        Assert.NotEqual(stored, protector.Encrypt(key));
+        Assert.NotEqual(stored, protector.Encrypt(key, "u1", "openai"));
     }
 
     [Fact]
     public void A_value_altered_or_encrypted_with_another_secret_does_not_decrypt()
     {
         var protector = Protector();
-        var stored = protector.Encrypt("a-provider-key");
+        var stored = protector.Encrypt("a-provider-key", "u1", "openai");
         var parts = stored.Split(':');
-        var altered = Convert.FromBase64String(parts[2]);
+        var altered = Convert.FromBase64String(parts[3]);
         altered[0] ^= 1;
 
-        Assert.Null(Protector().Decrypt(stored));
-        Assert.Null(protector.Decrypt($"{parts[0]}:{parts[1]}:{Convert.ToBase64String(altered)}"));
-        Assert.Null(protector.Decrypt("not:a:stored-value"));
-        Assert.Null(protector.Decrypt("only-one-part"));
-        Assert.Null(protector.Decrypt(null));
+        Assert.Null(Protector().Decrypt(stored, "u1", "openai"));
+        Assert.Null(protector.Decrypt($"{parts[0]}:{parts[1]}:{parts[2]}:{Convert.ToBase64String(altered)}", "u1", "openai"));
+        Assert.Null(protector.Decrypt("not:a:stored-value", "u1", "openai"));
+        Assert.Null(protector.Decrypt("only-one-part", "u1", "openai"));
+        Assert.Null(protector.Decrypt(null, "u1", "openai"));
+    }
+
+    [Fact]
+    public void A_stored_key_copied_to_another_account_or_provider_does_not_decrypt()
+    {
+        var protector = Protector();
+        var stored = protector.Encrypt("sk-victim", "victim", "openai");
+
+        Assert.Null(protector.Decrypt(stored, "attacker", "openai"));
+        Assert.Null(protector.Decrypt(stored, "victim", "openrouter"));
+        Assert.Equal("sk-victim", protector.Decrypt(stored, "victim", "openai"));
+    }
+
+    [Fact]
+    public void A_key_in_the_original_form_still_decrypts_and_is_marked_for_reencryption()
+    {
+        var secret = TestSecrets.NewSecret();
+        var legacy = LegacyEncrypt("sk-old", secret);
+        var protector = Protector(secret, null);
+
+        Assert.Equal("sk-old", protector.Decrypt(legacy, "any-user", "openai"));
+        Assert.True(protector.NeedsReencryption(legacy));
+    }
+
+    [Fact]
+    public void After_a_rotation_keys_made_with_the_previous_secret_still_decrypt()
+    {
+        var oldSecret = TestSecrets.NewSecret();
+        var newSecret = TestSecrets.NewSecret();
+        var before = Protector(oldSecret, null).Encrypt("sk-rotated", "u1", "openai");
+        var legacy = LegacyEncrypt("sk-legacy", oldSecret);
+
+        var rotated = Protector(newSecret, oldSecret);
+        Assert.Equal("sk-rotated", rotated.Decrypt(before, "u1", "openai"));
+        Assert.Equal("sk-legacy", rotated.Decrypt(legacy, "u1", "openai"));
+        Assert.True(rotated.NeedsReencryption(before));
+        Assert.False(rotated.NeedsReencryption(rotated.Encrypt("sk-rotated", "u1", "openai")));
+
+        // Without the previous secret, the old values are unreadable.
+        Assert.Null(Protector(newSecret, null).Decrypt(before, "u1", "openai"));
+    }
+
+    /// <summary>How the release before v2 reads a stored key; null where it cannot.</summary>
+    private static string? LegacyDecrypt(string stored, string secret)
+    {
+        var parts = stored.Split(':');
+        if (parts.Length != 3)
+        {
+            return null;
+        }
+
+        var key = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(secret.Trim()));
+        var encrypted = Convert.FromBase64String(parts[2]);
+        var data = new byte[encrypted.Length];
+        using var aes = new System.Security.Cryptography.AesGcm(key, 16);
+        aes.Decrypt(Convert.FromBase64String(parts[0]), encrypted, Convert.FromBase64String(parts[1]), data);
+        return System.Text.Encoding.UTF8.GetString(data);
+    }
+
+    /// <summary>The stored form before key ids and associated data: <c>{nonce}:{tag}:{ciphertext}</c>.</summary>
+    private static string LegacyEncrypt(string plaintext, string secret)
+    {
+        var key = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(secret.Trim()));
+        var data = System.Text.Encoding.UTF8.GetBytes(plaintext);
+        var nonce = System.Security.Cryptography.RandomNumberGenerator.GetBytes(12);
+        var tag = new byte[16];
+        var encrypted = new byte[data.Length];
+        using var aes = new System.Security.Cryptography.AesGcm(key, 16);
+        aes.Encrypt(nonce, data, encrypted, tag);
+        return $"{Convert.ToBase64String(nonce)}:{Convert.ToBase64String(tag)}:{Convert.ToBase64String(encrypted)}";
     }
 
     [Theory]

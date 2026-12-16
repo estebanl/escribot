@@ -477,6 +477,34 @@ public class BillingTests
     }
 
     [Fact]
+    public async Task A_subscription_on_another_price_is_free_and_is_sent_to_manage_billing_not_a_second_checkout()
+    {
+        var stripe = new FakeStripeGateway();
+        await using var factory = CreateFactory(stripe);
+        var (browser, userId) = await SignUpAsync(factory, "otherprice");
+        factory.Data.Subscriptions[userId] = new Subscription
+        {
+            UserId = userId, StripeCustomerId = "cus_1", StripeSubscriptionId = "sub_1", Status = "active", PriceId = "price_not_pro",
+        };
+
+        using var prices = await browser.GetAsync("/api/billing/prices");
+        Assert.Equal("free", (await AuthEndpointTests.Json(prices)).GetProperty("viewer").GetString());
+
+        using var settings = await browser.GetAsync("/api/settings");
+        Assert.False((await AuthEndpointTests.Json(settings)).GetProperty("billing").GetProperty("includesPro").GetBoolean());
+
+        using var checkout = await browser.PostAsJsonAsync("/api/billing/checkout", new { });
+        Assert.Equal(HttpStatusCode.Conflict, checkout.StatusCode);
+        Assert.Equal("subscription_not_pro", (await AuthEndpointTests.Json(checkout)).GetProperty("code").GetString());
+        Assert.Empty(stripe.Checkouts);
+
+        // A Pro price grants Pro.
+        factory.Data.Subscriptions[userId] = factory.Data.Subscriptions[userId] with { PriceId = "price_year" };
+        using var pro = await browser.GetAsync("/api/billing/prices");
+        Assert.Equal("pro", (await AuthEndpointTests.Json(pro)).GetProperty("viewer").GetString());
+    }
+
+    [Fact]
     public async Task Checkout_failures_at_stripe_are_reported_as_502()
     {
         var stripe = new FakeStripeGateway { Failure = new HttpRequestException("stripe down") };

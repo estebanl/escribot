@@ -59,7 +59,7 @@ public class ClientAddressTests
 
         await SignInFromAsync(factory, direct, cfConnectingIp: Visitor);
 
-        Assert.All(factory.Data.RateCounts.Keys, key => Assert.Contains($":{direct}:", key));
+        Assert.All(factory.Data.AddressRateKeys, key => Assert.Contains($":{direct}:", key));
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public class ClientAddressTests
 
         await SignInFromAsync(factory, CloudflareEdge, cfConnectingIp: Visitor);
 
-        Assert.All(factory.Data.RateCounts.Keys, key => Assert.Contains($":{CloudflareEdge}:", key));
+        Assert.All(factory.Data.AddressRateKeys, key => Assert.Contains($":{CloudflareEdge}:", key));
     }
 
     [Theory]
@@ -81,7 +81,7 @@ public class ClientAddressTests
 
         await SignInFromAsync(factory, CloudflareEdge, header);
 
-        Assert.All(factory.Data.RateCounts.Keys, key => Assert.Contains($":{CloudflareEdge}:", key));
+        Assert.All(factory.Data.AddressRateKeys, key => Assert.Contains($":{CloudflareEdge}:", key));
     }
 
     [Fact]
@@ -108,8 +108,8 @@ public class ClientAddressTests
 
         await SignInFromAsync(factory, $"{spoofed}, {Visitor}");
 
-        Assert.NotEmpty(factory.Data.RateCounts.Keys);
-        Assert.All(factory.Data.RateCounts.Keys, key => Assert.Contains($":{Visitor}:", key));
+        Assert.NotEmpty(factory.Data.AddressRateKeys);
+        Assert.All(factory.Data.AddressRateKeys, key => Assert.Contains($":{Visitor}:", key));
         Assert.DoesNotContain(factory.Data.RateCounts.Keys, key => key.Contains(spoofed, StringComparison.Ordinal));
     }
 

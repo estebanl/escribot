@@ -8,6 +8,7 @@ using Escribot.Api.Auth;
 using Escribot.Api.Common;
 using Escribot.Api.Data;
 using Escribot.Api.Data.Models;
+using Escribot.Api.Hosting;
 
 namespace Escribot.Api.Api;
 
@@ -31,7 +32,7 @@ internal static class AiEndpoints
         api.MapPost("/ai/outline-check", OutlineCheckAsync).OnFailure("Outline validation failed.");
         api.MapPost("/ai/toolkit", ToolkitAsync).OnFailure("Toolkit check failed.");
         api.MapPost("/ai/generate-prompt", GeneratePromptAsync).OnFailure("Failed to generate prompt.");
-        api.MapPost("/ai/transform-svg", TransformSvgAsync).OnFailure("Failed to transform image to SVG.");
+        api.MapPost("/ai/transform-svg", TransformSvgAsync).OnFailure("Failed to transform image to SVG.").WithBodySizeLimit(RequestLimits.ImageBodyBytes);
         api.MapGet("/ai/models", GetModelsAsync).OnFailure("Failed to fetch models");
         api.MapPost("/drills", DrillsActionAsync).OnFailure("Micro-drill request failed.");
 
@@ -496,7 +497,7 @@ internal static class AiEndpoints
             return ApiResults.Error(StatusCodes.Status400BadRequest, "Outline fields exceed the maximum allowed length.");
         }
 
-        using var guard = await accessGuard.GuardWithConfigAsync(account, AiRequestKind.Assist, 1, cancellationToken);
+        await using var guard = await accessGuard.GuardWithConfigAsync(account, AiRequestKind.Assist, 1, cancellationToken);
         if (guard.Blocked is { } blocked)
         {
             return blocked;
@@ -580,7 +581,7 @@ internal static class AiEndpoints
             return ApiResults.Error(StatusCodes.Status400BadRequest, "Essay context exceeds the maximum allowed length.");
         }
 
-        using var guard = await accessGuard.GuardWithConfigAsync(account, AiRequestKind.Assist, 1, cancellationToken);
+        await using var guard = await accessGuard.GuardWithConfigAsync(account, AiRequestKind.Assist, 1, cancellationToken);
         if (guard.Blocked is { } blocked)
         {
             return blocked;
@@ -589,7 +590,7 @@ internal static class AiEndpoints
         var taskType = body.String("taskType") == Ielts.Task1 ? Ielts.Task1 : Ielts.Task2;
         var result = await examiner.RunToolkitWithAiAsync(
             account.Id,
-            new ToolkitRequest(tool, taskType, promptText, selectedText, fullEssayContext),
+            new ToolkitRequest(ToolkitTools.Normalize(tool), taskType, promptText, selectedText, fullEssayContext),
             guard.Config,
             cancellationToken);
 
@@ -622,7 +623,7 @@ internal static class AiEndpoints
             return ApiResults.Error(StatusCodes.Status400BadRequest, "Topic exceeds the maximum allowed length.");
         }
 
-        using var guard = await accessGuard.GuardWithConfigAsync(account, AiRequestKind.Assist, 1, cancellationToken);
+        await using var guard = await accessGuard.GuardWithConfigAsync(account, AiRequestKind.Assist, 1, cancellationToken);
         if (guard.Blocked is { } blocked)
         {
             return blocked;
@@ -720,7 +721,7 @@ internal static class AiEndpoints
             return ApiResults.Error(StatusCodes.Status400BadRequest, "Prompt text exceeds the maximum allowed length.");
         }
 
-        using var guard = await accessGuard.GuardWithConfigAsync(account, AiRequestKind.Assist, 1, cancellationToken);
+        await using var guard = await accessGuard.GuardWithConfigAsync(account, AiRequestKind.Assist, 1, cancellationToken);
         if (guard.Blocked is { } blocked)
         {
             return blocked;
@@ -831,7 +832,7 @@ internal static class AiEndpoints
                 return ApiResults.Error(StatusCodes.Status400BadRequest, "Drill type exceeds the maximum allowed length.");
             }
 
-            using var guard = await accessGuard.GuardWithConfigAsync(account, AiRequestKind.Assist, 1, cancellationToken);
+            await using var guard = await accessGuard.GuardWithConfigAsync(account, AiRequestKind.Assist, 1, cancellationToken);
             if (guard.Blocked is { } blocked)
             {
                 return blocked;
@@ -852,6 +853,7 @@ internal static class AiEndpoints
                 DrillType = challenge.DrillType,
                 TargetCriterion = challenge.TargetCriterion,
                 PromptPayload = JsonSerializer.SerializeToElement(challenge, JsonExtractor.WebOptions),
+                ServerGenerated = true,
                 UserResponse = null,
                 Score = null,
                 CreatedAt = time.GetUtcNow(),
@@ -875,32 +877,43 @@ internal static class AiEndpoints
                 return ApiResults.Error(StatusCodes.Status400BadRequest, "Drill response exceeds the maximum allowed length.");
             }
 
-            using var guard = await accessGuard.GuardWithConfigAsync(account, AiRequestKind.Assist, 1, cancellationToken);
+            // The drill is scored against the challenge the server stored when it generated
+            // it, never one the browser sends or a backup restored: anything in it goes into
+            // the prompt.
+            var drillId = body.Trimmed("drillId");
+            var existing = drillId is null ? null : await drills.GetAsync(account.Id, drillId, cancellationToken);
+            if (existing is null)
+            {
+                return ApiResults.Error(StatusCodes.Status404NotFound, "This drill was not found. Start a new drill.");
+            }
+
+            if (!existing.ServerGenerated)
+            {
+                return ApiResults.Error(StatusCodes.Status409Conflict, "This drill can't be checked here. Start a new drill.", "drill_not_scorable");
+            }
+
+            var challenge = existing.PromptPayload is { ValueKind: JsonValueKind.Object } payload
+                ? payload.Deserialize<MicroDrillChallenge>(JsonExtractor.WebOptions) ?? new MicroDrillChallenge()
+                : new MicroDrillChallenge();
+
+            await using var guard = await accessGuard.GuardWithConfigAsync(account, AiRequestKind.Assist, 1, cancellationToken);
             if (guard.Blocked is { } blocked)
             {
                 return blocked;
             }
 
-            var challenge = json.TryGetProperty("challenge", out var chEl) && chEl.ValueKind == JsonValueKind.Object
-                ? chEl.Deserialize<MicroDrillChallenge>(JsonExtractor.WebOptions) ?? new MicroDrillChallenge()
-                : new MicroDrillChallenge();
-
             var scoreLevel = Ielts.IsDrillLevel(requestedLevel) ? requestedLevel : challenge.Level;
             var score = await examiner.ScoreMicroDrillWithAiAsync(account.Id, challenge, userResponse, scoreLevel, guard.Config, cancellationToken);
 
-            var drillId = body.Trimmed("drillId");
-            if (drillId is not null && await drills.GetAsync(account.Id, drillId, cancellationToken) is { } existing)
-            {
-                await drills.SaveAsync(
-                    account.Id,
-                    existing with
-                    {
-                        UserResponse = userResponse,
-                        Score = JsonSerializer.SerializeToElement(score, JsonExtractor.WebOptions),
-                        CompletedAt = time.GetUtcNow(),
-                    },
-                    cancellationToken);
-            }
+            await drills.SaveAsync(
+                account.Id,
+                existing with
+                {
+                    UserResponse = userResponse,
+                    Score = JsonSerializer.SerializeToElement(score, JsonExtractor.WebOptions),
+                    CompletedAt = time.GetUtcNow(),
+                },
+                cancellationToken);
 
             return Results.Json(new { score }, JsonExtractor.WebOptions);
         }
@@ -939,11 +952,11 @@ internal static class AiEndpoints
         return true;
     }
 
-    private sealed class NdjsonEvaluateResult(IDisposable reservation, Func<Action<JsonObject>, CancellationToken, Task> streamBody) : IResult
+    private sealed class NdjsonEvaluateResult(IAsyncDisposable reservation, Func<Action<JsonObject>, CancellationToken, Task> streamBody) : IResult
     {
         public async Task ExecuteAsync(HttpContext httpContext)
         {
-            using var _ = reservation;
+            await using var _ = reservation;
             var useSse = httpContext.Request.Headers.Accept.ToString()
                 .Contains("text/event-stream", StringComparison.OrdinalIgnoreCase);
 

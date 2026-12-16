@@ -10,6 +10,7 @@ interface AdminOverview {
   aiCost: { platformUsd: number; freeUsd: number; proUsd: number };
   essaysGraded: number;
   errorsLast24Hours: number;
+  savedKeysToMigrate?: number;
   accounts: Array<{
     id: string;
     name: string;
@@ -83,6 +84,13 @@ export function AdminPage() {
             note={`${subscriptions.pastDue} past due · ${subscriptions.canceled} cancelled`}
           />
           <Stat label="Errors" value={overview.errorsLast24Hours} note="last 24 hours" />
+          {(overview.savedKeysToMigrate ?? 0) > 0 && (
+            <Stat
+              label="Saved keys to re-encrypt"
+              value={overview.savedKeysToMigrate ?? 0}
+              note="keep the previous encryption secret until 0"
+            />
+          )}
           <Stat label="Platform AI cost" value={usd(aiCost.platformUsd)} note="your API keys" />
           <Stat label="Cost from Free" value={usd(aiCost.freeUsd)} />
           <Stat label="Cost from Pro" value={usd(aiCost.proUsd)} />

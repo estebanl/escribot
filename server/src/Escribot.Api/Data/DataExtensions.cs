@@ -40,6 +40,7 @@ internal static class DataExtensions
 
         services.AddSingleton<IRateLimiter, CosmosRateLimiter>();
         services.AddSingleton<IFreeAiDailyCounter, CosmosFreeAiDailyCounter>();
+        services.AddSingleton<IFreeAllowanceClaims, CosmosFreeAllowanceClaims>();
 
         services.AddSingleton<CosmosErrorEventRepository>();
         services.AddSingleton<IErrorEventRepository>(s => s.GetRequiredService<CosmosErrorEventRepository>());

@@ -210,6 +210,25 @@ public class ProviderModelsTests
         Assert.DoesNotContain(platform, await listed.Content.ReadAsStringAsync());
     }
 
+    [Fact]
+    public async Task Pasted_keys_can_only_be_tried_a_few_times_an_hour()
+    {
+        // Otherwise the endpoint would check stolen keys against providers for anyone.
+        var fake = new FakeProvider(HttpStatusCode.Unauthorized, "{}");
+        await using var factory = CreateFactory(fake);
+        var browser = await SignUpAsync(factory);
+
+        for (var i = 0; i < 10; i++)
+        {
+            using var tried = await browser.PostAsJsonAsync("/api/settings/providers/openai/models", new { apiKey = $"sk-guess-{i}" });
+            Assert.Equal(HttpStatusCode.BadRequest, tried.StatusCode);
+        }
+
+        using var limited = await browser.PostAsJsonAsync("/api/settings/providers/openai/models", new { apiKey = "sk-guess-11" });
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.Equal(10, fake.Requests.Count);
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, HttpStatusCode.BadRequest)]
     [InlineData(HttpStatusCode.InternalServerError, HttpStatusCode.BadGateway)]

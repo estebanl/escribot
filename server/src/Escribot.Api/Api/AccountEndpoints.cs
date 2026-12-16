@@ -15,6 +15,12 @@ internal static class AccountEndpoints
     private const int MaxApiKeyLength = 500;
     private const int MaxModelNameLength = 200;
 
+    /// <summary>API keys from the setup form tried against a provider, per account and per client address.</summary>
+    private const int KeyTestsPerHour = 10;
+
+    /// <inheritdoc cref="KeyTestsPerHour"/>
+    private const int KeyTestsPerHourPerAddress = 20;
+
     private static readonly string[] NativeLanguages = ["es", "pt", "fr", "zh", "ar", "hi", "neutral"];
 
     private static readonly JsonSerializerOptions Indented = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -44,6 +50,7 @@ internal static class AccountEndpoints
         ApiKeyProtector protector,
         UsageService usage,
         IConfiguration configuration,
+        PlanResolver plans,
         CancellationToken cancellationToken)
     {
         var account = context.GetSession()!.Account;
@@ -77,6 +84,9 @@ internal static class AccountEndpoints
                 ["status"] = subscription?.Status,
                 ["currentPeriodEnd"] = subscription?.CurrentPeriodEnd is { } end ? Wire.Time(end) : null,
                 ["cancelAtPeriodEnd"] = subscription?.CancelAtPeriodEnd ?? false,
+                // False for a subscription on a price that is not a Pro price: it bills, but
+                // does not grant Pro, and Manage billing is where it is switched.
+                ["includesPro"] = subscription is null || plans.IsProPrice(subscription.PriceId),
             },
         });
     }
@@ -88,9 +98,9 @@ internal static class AccountEndpoints
     private static JsonObject ProviderJson(UserSettings stored, string id, ApiKeyProtector protector, UsageService usage)
     {
         var defaults = AiProviders.Defaults[id];
-        var savedKey = stored.EncryptedApiKeys.TryGetValue(id, out var encrypted) ? protector.Decrypt(encrypted) : null;
+        var savedKey = stored.EncryptedApiKeys.TryGetValue(id, out var encrypted) ? protector.Decrypt(encrypted, stored.UserId, id) : null;
         var hasPlatformKey = usage.HasPlatformKey(id);
-        var hasOwnKey = stored.EncryptedApiKeys.Values.Any(v => protector.Decrypt(v) is not null);
+        var hasOwnKey = stored.EncryptedApiKeys.Any(k => protector.Decrypt(k.Value, stored.UserId, k.Key) is not null);
         return new JsonObject
         {
             ["id"] = id,
@@ -237,7 +247,7 @@ internal static class AccountEndpoints
                 }
                 else if (!string.IsNullOrEmpty(value))
                 {
-                    keys[update.Name] = protector.Encrypt(value);
+                    keys[update.Name] = protector.Encrypt(value, userId, update.Name);
                 }
             }
 
@@ -323,7 +333,7 @@ internal static class AccountEndpoints
             var keys = ReadableKeys(existing, protector);
             if (apiKey is not null)
             {
-                keys[id] = protector.Encrypt(apiKey);
+                keys[id] = protector.Encrypt(apiKey, userId, id);
             }
 
             // The platform's key covers a provider only while the user has no key of their own.
@@ -434,10 +444,27 @@ internal static class AccountEndpoints
             return ApiResults.Error(StatusCodes.Status429TooManyRequests, "Too many requests. Please try again later.");
         }
 
+        // A key from the form is tried against the provider. Kept to what setting up a few
+        // providers needs, per account and per client address, so this server cannot be
+        // used to check a list of keys from elsewhere.
+        if (apiKey is not null)
+        {
+            var address = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            foreach (var (key, limit) in new[] { ($"provider-key-test:{userId}", KeyTestsPerHour), ($"provider-key-test-ip:{address}", KeyTestsPerHourPerAddress) })
+            {
+                var keyRate = await limiter.CheckAsync(key, limit, TimeSpan.FromHours(1), cancellationToken);
+                if (!keyRate.Allowed)
+                {
+                    context.Response.Headers.RetryAfter = keyRate.RetryAfterSeconds.ToString(CultureInfo.InvariantCulture);
+                    return ApiResults.Error(StatusCodes.Status429TooManyRequests, "Too many API keys tried. Please try again later.");
+                }
+            }
+        }
+
         if (apiKey is null)
         {
             var stored = await settings.GetOrCreateAsync(userId, cancellationToken);
-            apiKey = stored.EncryptedApiKeys.TryGetValue(id, out var encrypted) ? protector.Decrypt(encrypted) : null;
+            apiKey = stored.EncryptedApiKeys.TryGetValue(id, out var encrypted) ? protector.Decrypt(encrypted, userId, id) : null;
             apiKey ??= configuration[AiProviders.PlatformKeySetting(id)]?.Trim() is { Length: > 0 } platform ? platform : null;
         }
 
@@ -479,7 +506,7 @@ internal static class AccountEndpoints
             return null;
         }
 
-        apiKey ??= stored.EncryptedApiKeys.TryGetValue(id, out var encrypted) ? protector.Decrypt(encrypted) : null;
+        apiKey ??= stored.EncryptedApiKeys.TryGetValue(id, out var encrypted) ? protector.Decrypt(encrypted, stored.UserId, id) : null;
         apiKey ??= configuration[AiProviders.PlatformKeySetting(id)]?.Trim() is { Length: > 0 } platform ? platform : null;
         return apiKey is not null && providerModels.Cached(id, apiKey) is { Count: > 0 } live
             ? ModelPicker.Resolve(id, [.. live.Select(m => m.Id)], openRouterModels.CachedModels)
@@ -489,11 +516,22 @@ internal static class AccountEndpoints
     /// <summary>
     /// The saved keys this server can still read. Keys saved under another secret are
     /// dropped rather than kept as text that looks like a saved key but can never be used.
+    /// Keys in the original stored form or under the previous secret are saved again in the
+    /// current form (see <see cref="ApiKeyProtector"/>).
     /// </summary>
-    private static Dictionary<string, string> ReadableKeys(UserSettings settings, ApiKeyProtector protector) =>
-        settings.EncryptedApiKeys
-            .Where(k => AiProviders.IsKnown(k.Key) && protector.Decrypt(k.Value) is not null)
-            .ToDictionary(k => k.Key, k => k.Value);
+    private static Dictionary<string, string> ReadableKeys(UserSettings settings, ApiKeyProtector protector)
+    {
+        var keys = new Dictionary<string, string>();
+        foreach (var (provider, stored) in settings.EncryptedApiKeys)
+        {
+            if (AiProviders.IsKnown(provider) && protector.Decrypt(stored, settings.UserId, provider) is { } key)
+            {
+                keys[provider] = protector.NeedsReencryption(stored) ? protector.Encrypt(key, settings.UserId, provider) : stored;
+            }
+        }
+
+        return keys;
+    }
 
     private static UserSettings WithRole(UserSettings settings, ModelRole role, string provider, string model) => role switch
     {

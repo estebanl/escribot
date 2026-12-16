@@ -192,6 +192,13 @@ public sealed record MicroDrill
 
     public JsonElement? PromptPayload { get; init; }
 
+    /// <summary>
+    /// True only when the server generated <see cref="PromptPayload"/> (POST /api/drills
+    /// "generate"). Only such a drill can be scored: a drill restored from a backup keeps
+    /// its history, but its challenge came from a file and goes into no prompt.
+    /// </summary>
+    public bool ServerGenerated { get; init; }
+
     public string? UserResponse { get; init; }
 
     public JsonElement? Score { get; init; }
