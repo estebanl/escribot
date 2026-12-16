@@ -14,6 +14,9 @@ param stripe_webhook_secret_value string = ''
 param google_client_secret_value string = ''
 
 @secure()
+param apple_private_key_value string = ''
+
+@secure()
 param openrouter_api_key_value string = ''
 
 @secure()
@@ -72,6 +75,14 @@ resource secret_google_client_secret 'Microsoft.KeyVault/vaults/secrets@2024-11-
   name: 'google-client-secret'
   properties: {
     value: google_client_secret_value
+  }
+  parent: vault
+}
+
+resource secret_apple_private_key 'Microsoft.KeyVault/vaults/secrets@2024-11-01' = if (!empty(apple_private_key_value)) {
+  name: 'apple-private-key'
+  properties: {
+    value: apple_private_key_value
   }
   parent: vault
 }

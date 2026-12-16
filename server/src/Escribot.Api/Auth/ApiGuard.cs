@@ -24,6 +24,8 @@ internal sealed class ApiGuard(RequestDelegate next, IOptions<AppOptions> option
 
     private static readonly PathString StripeWebhook = "/api/stripe/webhook";
 
+    private static readonly PathString AppleCallback = AppleSignIn.CallbackPath;
+
     private static readonly PathString[] PublicPaths = ["/api/auth", StripeWebhook, "/api/errors", "/api/billing/prices", "/api/viewer", "/api/config"];
 
     private readonly string? _publicOrigin = options.Value.PublicUrl?.GetLeftPart(UriPartial.Authority);
@@ -40,7 +42,13 @@ internal sealed class ApiGuard(RequestDelegate next, IOptions<AppOptions> option
             && !HttpMethods.IsHead(request.Method)
             && !HttpMethods.IsOptions(request.Method);
 
+        // Sign in with Apple delivers its OIDC callback as a cross-site form POST from
+        // appleid.apple.com; the OIDC handler authenticates it with its sealed state cookie.
+        var isAppleCallback = HttpMethods.IsPost(request.Method)
+            && request.Path.Equals(AppleCallback, StringComparison.OrdinalIgnoreCase);
+
         if (isStateChanging
+            && !isAppleCallback
             && request.Headers.Origin.ToString() is { Length: > 0 } origin
             && !IsOwnOrigin(request, origin))
         {
@@ -48,6 +56,7 @@ internal sealed class ApiGuard(RequestDelegate next, IOptions<AppOptions> option
         }
 
         if (isStateChanging
+            && !isAppleCallback
             && !request.Path.StartsWithSegments(StripeWebhook)
             && string.Equals(request.Headers["Sec-Fetch-Site"].ToString(), "cross-site", StringComparison.OrdinalIgnoreCase))
         {

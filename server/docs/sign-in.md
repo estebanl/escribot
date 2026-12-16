@@ -30,14 +30,16 @@ All under `/api/auth`. Errors are `{ "error": "...", "code": "..." }`.
 | `POST /request-password-reset` | `email` | `{ success }` always; the emailed link always opens `/reset-password` |
 | `POST /reset-password` | `token`, `newPassword` | `{ success }`; 400 `INVALID_TOKEN` |
 | `POST /delete-user` | `password` | `{ success }`; 400 `INVALID_PASSWORD` |
-| `GET /config` | | `{ googleEnabled, passwordResetAvailable, emailVerificationRequired }` |
+| `GET /config` | | `{ googleEnabled, appleEnabled, passwordResetAvailable, emailVerificationRequired }` |
 | `GET /sign-in/google` | `callbackURL?` | Redirect to Google |
 | `GET /callback/google` | | Google's redirect URI; redirects to `callbackURL`, signed in |
+| `GET /sign-in/apple` | `callbackURL?` | Redirect to Apple |
+| `POST /callback/apple` | `code`, `state`, `user?` | Apple's `form_post` return URL; redirects to `callbackURL`, signed in |
 
 `user` is `{ id, name, email, emailVerified, image, hasPassword, isOwner, isAdmin }`.
 
-Google sign-in starts with a plain link to `GET /sign-in/google`, and the reset email links
-straight to the `/reset-password?token=...` page.
+Google and Apple sign-in start with a plain link to `GET /sign-in/google` or `GET /sign-in/apple`,
+and the reset email links straight to the `/reset-password?token=...` page.
 
 ## Sessions
 
@@ -71,11 +73,11 @@ straight to the `/reset-password?token=...` page.
 - **Password reset** needs a way to deliver the link: email, or the console outside
   production. In production without email it is disabled and says so.
 - **Allowlist:** with `ALLOWED_SIGNUP_EMAILS` set, only those addresses and `OWNER_EMAIL` can
-  create an account, by password or through Google.
+  create an account, by password, Google or Apple.
 - **Owner and admins:** `OWNER_EMAIL` and `ADMIN_EMAILS` count only for a verified address.
   The session carries the roles `owner` and `admin`, and the `Admin` authorization policy
   requires the second.
-- **Deleting an account** needs the password. An account without one (Google only) needs
+- **Deleting an account** needs the password. An account without one (Google or Apple only) needs
   a session started within the last day instead. The Stripe customer is deleted first;
   if Stripe cannot be reached nothing is deleted and the answer is 502 with
   `code: "BILLING_UNAVAILABLE"`.
@@ -114,7 +116,9 @@ straight to the `/reset-password?token=...` page.
   header must come from the app's own address (`App:PublicUrl` or the address requested).
   One the browser marks `Sec-Fetch-Site: cross-site` is refused too, with or without
   `Origin`. Both answer 403. `/api/stripe/webhook` is exempt from the `Sec-Fetch-Site`
-  rule; Stripe's signature authenticates it (see `billing.md`).
+  rule (Stripe's signature authenticates it; see `billing.md`), and `POST /api/auth/callback/apple`
+  is exempt from both because Apple delivers its OIDC `form_post` callback cross-site (the
+  sealed OIDC `state` correlation cookie authenticates it).
 - **Redirect targets** taken from a request (`callbackURL`) are used only if they are a
   path on this site. The password-reset link is never taken from the request: it always
   opens `/reset-password`, which is served with `Referrer-Policy: no-referrer`.
@@ -153,6 +157,26 @@ The state of the round trip to Google is sealed with a key derived from
 protection key ring. A key ring would have to be stored and shared between instances
 that start from nothing; every instance already has the secret. The correlation cookie
 uses `SameSite=Lax` so the top-level GET callback works over both HTTPS and local HTTP.
+
+## Apple
+
+On when `APPLE_CLIENT_ID` (Services ID), `APPLE_TEAM_ID`, `APPLE_KEY_ID` and
+`APPLE_PRIVATE_KEY` (the `.p8` ECDSA P-256 private key, as raw PEM, `\n`-escaped PEM, or
+Base64) are all set. The return URL to register in the Apple Developer portal is
+`<public URL>/api/auth/callback/apple` (Apple requires HTTPS and a real domain).
+
+The handler uses OpenID Connect (`response_type=code`, `response_mode=form_post`, scopes
+`openid email name`), mints Apple's short-lived ES256 `client_secret` JWT on each code
+exchange, and reads the person's name from Apple's first-login `user` form field. The OIDC
+state and nonce cookies are sealed with `SecretDataProtectionProvider` and set
+`SameSite=None; Secure` so Apple's cross-site `form_post` callback carries them back.
+
+Apple is treated as authoritative for the mailbox only for Apple-controlled domains
+(`@privaterelay.appleid.com`, `@icloud.com`, `@me.com`, `@mac.com`). For any other Apple ID
+address, Apple sign-in follows the same rule as a non-Gmail Google account: it never enters
+or links an existing account (`/login?error=apple_account_not_linked`), and a new account
+starts unverified and verifies by email (`/login?verify=1`, resending up to three times an
+hour per account).
 
 ## Behind the Azure Container Apps ingress
 

@@ -47,6 +47,9 @@ param stripe_webhook_secret string = ''
 param google_client_secret string = ''
 
 @secure()
+param apple_private_key string = ''
+
+@secure()
 param openrouter_api_key string = ''
 
 @secure()
@@ -62,6 +65,9 @@ param openai_api_key string = ''
 param anthropic_api_key string = ''
 
 param googleClientId string = ''
+param appleClientId string = ''
+param appleTeamId string = ''
+param appleKeyId string = ''
 param stripePriceProMonthly string = ''
 param stripePriceProYearly string = ''
 @description('Comma-separated older Pro price ids that still grant Pro.')
@@ -115,6 +121,7 @@ module vault 'vault/vault.bicep' = {
     stripe_secret_key_value: stripe_secret_key
     stripe_webhook_secret_value: stripe_webhook_secret
     google_client_secret_value: google_client_secret
+    apple_private_key_value: apple_private_key
     openrouter_api_key_value: openrouter_api_key
     deepseek_api_key_value: deepseek_api_key
     gemini_api_key_value: gemini_api_key
@@ -209,6 +216,7 @@ module api 'api/api-containerapp.bicep' = {
     hasStripeSecretKey: !empty(stripe_secret_key)
     hasStripeWebhookSecret: !empty(stripe_webhook_secret)
     hasGoogleClientSecret: !empty(google_client_secret)
+    hasApplePrivateKey: !empty(apple_private_key)
     hasOpenRouterApiKey: !empty(openrouter_api_key)
     hasDeepSeekApiKey: !empty(deepseek_api_key)
     hasGeminiApiKey: !empty(gemini_api_key)
@@ -216,6 +224,9 @@ module api 'api/api-containerapp.bicep' = {
     hasAnthropicApiKey: !empty(anthropic_api_key)
     hasAcsConnectionString: !empty(effectiveEmailDomain)
     googleClientId: googleClientId
+    appleClientId: appleClientId
+    appleTeamId: appleTeamId
+    appleKeyId: appleKeyId
     stripePriceProMonthly: stripePriceProMonthly
     stripePriceProYearly: stripePriceProYearly
     stripePriceProAdditional: stripePriceProAdditional

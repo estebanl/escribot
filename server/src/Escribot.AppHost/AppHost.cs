@@ -148,6 +148,7 @@ foreach (var (name, parameterName) in new[]
     ("STRIPE_SECRET_KEY", "stripe-secret-key"),
     ("STRIPE_WEBHOOK_SECRET", "stripe-webhook-secret"),
     ("GOOGLE_CLIENT_SECRET", "google-client-secret"),
+    ("APPLE_PRIVATE_KEY", "apple-private-key"),
 })
 {
     if (builder.Configuration[name] is { Length: > 0 })
@@ -156,7 +157,7 @@ foreach (var (name, parameterName) in new[]
     }
 }
 
-foreach (var name in new[] { "GOOGLE_CLIENT_ID", "STRIPE_PRICE_PRO_MONTHLY", "STRIPE_PRICE_PRO_YEARLY" })
+foreach (var name in new[] { "GOOGLE_CLIENT_ID", "APPLE_CLIENT_ID", "APPLE_TEAM_ID", "APPLE_KEY_ID", "STRIPE_PRICE_PRO_MONTHLY", "STRIPE_PRICE_PRO_YEARLY" })
 {
     if (builder.Configuration[name] is { Length: > 0 } value)
     {

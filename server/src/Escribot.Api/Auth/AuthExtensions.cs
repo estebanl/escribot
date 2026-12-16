@@ -52,6 +52,11 @@ internal static class AuthExtensions
             authentication.AddGoogleSignIn(settings);
         }
 
+        if (settings.AppleEnabled)
+        {
+            authentication.AddAppleSignIn(settings);
+        }
+
         builder.Services.AddAuthorizationBuilder()
             .AddPolicy(AdminPolicy, policy => policy.RequireRole(SessionAuthenticationHandler.AdminRole));
 
