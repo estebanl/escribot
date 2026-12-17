@@ -5,7 +5,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-line bg-surface">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-3">
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-label">
           <Link to="/pricing" className="text-ink-secondary hover:text-ink">
             Pricing
           </Link>
@@ -16,7 +16,7 @@ export function SiteFooter() {
             Privacy Policy
           </Link>
         </nav>
-        <p className="text-xs text-ink-muted leading-relaxed max-w-3xl">{TRADEMARK_NOTICE}</p>
+        <p className="text-caption text-ink-muted max-w-3xl">{TRADEMARK_NOTICE}</p>
       </div>
     </footer>
   );

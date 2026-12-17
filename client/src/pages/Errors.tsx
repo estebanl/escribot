@@ -11,10 +11,10 @@ export function NotFoundPage() {
   return (
     <main className="min-h-screen flex items-center justify-center px-4 bg-canvas text-ink">
       <div className="flex items-center">
-        <h1 className="inline-block mr-5 pr-6 text-2xl font-medium leading-[49px] border-r border-line-strong">
+        <h1 className="inline-block mr-5 pr-6 text-title font-medium border-r border-line-strong">
           404
         </h1>
-        <h2 className="text-sm font-normal leading-[49px]">This page could not be found.</h2>
+        <h2 className="text-body font-normal">This page could not be found.</h2>
       </div>
     </main>
   );
@@ -35,8 +35,8 @@ export function PageError() {
   return (
     <main className="min-h-[60vh] flex items-center justify-center px-4 py-16">
       <div className="max-w-md text-center space-y-4">
-        <h1 className="font-serif text-2xl font-semibold text-ink">Something went wrong</h1>
-        <p className="text-sm text-ink-secondary">
+        <h1 className="font-serif text-title font-semibold text-ink">Something went wrong</h1>
+        <p className="text-body text-ink-secondary">
           The error has been reported. Your saved work is safe; try again, or go back to the
           studio.
         </p>
@@ -44,13 +44,13 @@ export function PageError() {
           <button
             type="button"
             onClick={() => void revalidate()}
-            className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-medium cursor-pointer"
           >
             Try again
           </button>
           <Link
             to="/"
-            className="px-4 py-2 rounded-lg border border-line-strong text-ink text-sm font-medium"
+            className="px-4 py-2 rounded-lg border border-line-strong text-ink text-label font-medium"
           >
             Back to studio
           </Link>
@@ -84,8 +84,8 @@ export function RootError() {
       }}
     >
       <div style={{ maxWidth: 420, textAlign: "center" }}>
-        <h1 style={{ fontSize: 22 }}>Something went wrong</h1>
-        <p style={{ color: "#555", fontSize: 14 }}>The error has been reported. Please try again.</p>
+        <h1 className="text-title">Something went wrong</h1>
+        <p className="text-body text-ink-secondary">The error has been reported. Please try again.</p>
         <button
           type="button"
           onClick={() => window.location.reload()}

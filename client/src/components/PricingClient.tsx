@@ -91,7 +91,7 @@ export function PricingClient({
       </Link>
     );
   } else if (viewer === "owner") {
-    proAction = <p className="text-sm text-ink-secondary">Your owner account is unlimited.</p>;
+    proAction = <p className="text-body text-ink-secondary">Your owner account is unlimited.</p>;
   } else if (viewer === "pro") {
     proAction = hasSubscription ? (
       <button
@@ -105,10 +105,10 @@ export function PricingClient({
         Manage billing
       </button>
     ) : (
-      <p className="text-sm text-ink-secondary">You have complimentary Pro access.</p>
+      <p className="text-body text-ink-secondary">You have complimentary Pro access.</p>
     );
   } else if (!billingEnabled) {
-    proAction = <p className="text-sm text-ink-secondary">Upgrades are not open yet.</p>;
+    proAction = <p className="text-body text-ink-secondary">Upgrades are not open yet.</p>;
   } else {
     proAction = (
       <button
@@ -127,7 +127,7 @@ export function PricingClient({
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-8">
       <header className="text-center space-y-2">
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-ink">
+        <h1 className="font-serif text-title font-semibold text-ink">
           Plans &amp; Pricing
         </h1>
         <p className="text-ink-secondary max-w-xl mx-auto">
@@ -136,7 +136,7 @@ export function PricingClient({
       </header>
 
       {canceled && (
-        <p role="status" className="text-center text-sm text-ink-secondary">
+        <p role="status" className="text-center text-body text-ink-secondary">
           Checkout was canceled. You have not been charged.
         </p>
       )}
@@ -155,7 +155,7 @@ export function PricingClient({
               aria-checked={interval === value}
               id={`pricing-interval-${value}`}
               onClick={() => setInterval(value)}
-              className={`px-4 py-1.5 rounded-md text-sm font-medium transition cursor-pointer ${
+              className={`px-4 py-1.5 rounded-md text-label font-medium transition cursor-pointer ${
                 interval === value ? "bg-accent text-accent-fg" : "text-ink-secondary hover:text-ink"
               }`}
             >
@@ -168,14 +168,14 @@ export function PricingClient({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <section className="editorial-surface rounded-2xl p-6 sm:p-7 flex flex-col gap-5">
           <div>
-            <h2 className="font-serif text-xl font-semibold text-ink">{free.label}</h2>
+            <h2 className="font-serif text-heading font-semibold text-ink">{free.label}</h2>
             <p className="mt-2">
-              <span className="font-serif text-4xl font-semibold text-ink">
+              <span className="font-serif text-title font-semibold text-ink">
                 {price ? formatPrice({ ...price, unitAmount: 0 }) : "Free"}
               </span>
             </p>
           </div>
-          <ul className="space-y-2.5 text-sm text-ink flex-1">
+          <ul className="space-y-2.5 text-body text-ink flex-1">
             {freeFeatures.map((f) => (
               <li key={f} className="flex gap-2.5">
                 <Check className="w-4 h-4 shrink-0 mt-0.5 text-accent" />
@@ -188,7 +188,7 @@ export function PricingClient({
               Get started
             </Link>
           ) : viewer === "free" ? (
-            <p className="text-sm text-ink-secondary">Your current plan.</p>
+            <p className="text-body text-ink-secondary">Your current plan.</p>
           ) : null}
         </section>
 
@@ -199,19 +199,19 @@ export function PricingClient({
           style={{ borderColor: "var(--accent-primary)" }}
         >
           <div>
-            <h2 className="font-serif text-xl font-semibold text-ink">{pro.label}</h2>
+            <h2 className="font-serif text-heading font-semibold text-ink">{pro.label}</h2>
             <p className="mt-2 flex items-baseline gap-1.5">
-              <span className="font-serif text-4xl font-semibold text-ink">
+              <span className="font-serif text-title font-semibold text-ink">
                 {price ? formatPrice(price) : "—"}
               </span>
               {price && (
-                <span className="text-sm text-ink-secondary">
+                <span className="text-label text-ink-secondary">
                   / {price.interval === "year" ? "year" : "month"}
                 </span>
               )}
             </p>
           </div>
-          <ul className="space-y-2.5 text-sm text-ink flex-1">
+          <ul className="space-y-2.5 text-body text-ink flex-1">
             {proFeatures.map((f) => (
               <li key={f} className="flex gap-2.5">
                 <Check className="w-4 h-4 shrink-0 mt-0.5 text-accent" />
@@ -221,14 +221,14 @@ export function PricingClient({
           </ul>
           {proAction}
           {error && (
-            <p role="alert" className="text-sm" style={{ color: "var(--status-danger)" }}>
+            <p role="alert" className="text-body" style={{ color: "var(--status-danger)" }}>
               {error}
             </p>
           )}
         </section>
       </div>
 
-      <p className="text-center text-sm text-ink-secondary max-w-xl mx-auto">
+      <p className="text-center text-body text-ink-secondary max-w-xl mx-auto">
         Subscriptions renew automatically and can be canceled any time from Manage billing.
       </p>
     </div>

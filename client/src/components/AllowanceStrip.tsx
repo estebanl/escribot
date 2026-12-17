@@ -35,7 +35,7 @@ export function AllowanceStrip({ allowance, email }: { allowance: Allowance; ema
     return (
       <div id="allowance-strip" role="status" className="editorial-surface rounded-xl p-4 flex items-start gap-3">
         <AlertTriangle className="w-4 h-4 text-warm shrink-0 mt-0.5" />
-        <p className="text-sm text-ink-secondary">
+        <p className="text-body text-ink-secondary">
           <strong className="text-ink font-semibold">Grading is unavailable right now.</strong> We&apos;re on it.
           You can keep writing and grade your essay later.
         </p>
@@ -59,7 +59,7 @@ export function AllowanceStrip({ allowance, email }: { allowance: Allowance; ema
       >
         <div className="flex items-start gap-3">
           <MailCheck className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-          <p className="text-sm text-ink-secondary">
+          <p className="text-body text-ink-secondary">
             <strong className="text-ink font-semibold">Verify your email to start grading.</strong>{" "}
             {resent === "sent"
               ? "We sent a new link. Check your inbox."
@@ -96,7 +96,7 @@ export function AllowanceStrip({ allowance, email }: { allowance: Allowance; ema
       }`}
       style={out ? { borderLeftColor: "var(--accent-primary)" } : undefined}
     >
-      <p className="text-sm text-ink-secondary">
+      <p className="text-body text-ink-secondary">
         {out ? (
           <>
             <strong className="text-ink font-semibold">You&apos;ve used this month&apos;s free graded essays.</strong>{" "}
@@ -120,7 +120,7 @@ export function AllowanceStrip({ allowance, email }: { allowance: Allowance; ema
           <Link
             to="/pricing"
             id="allowance-upgrade-link"
-            className="text-sm font-medium text-accent hover:underline underline-offset-2 shrink-0"
+            className="text-label font-medium text-accent hover:underline underline-offset-2 shrink-0"
           >
             {allowance.proEvaluationsPerMonth === null
               ? "Get Pro for unlimited essays"

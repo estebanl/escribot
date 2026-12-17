@@ -149,7 +149,7 @@ export function StudioHomeClient({
       {/* Masthead */}
       <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-line">
         <div className="space-y-3 max-w-2xl">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-secondary">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-ink-secondary">
             <span>
               Band{" "}
               <span className="font-mono text-ink">{settingsSummary.currentBand.toFixed(1)}</span>{" "}
@@ -167,10 +167,10 @@ export function StudioHomeClient({
               </>
             )}
           </div>
-          <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-ink leading-[1.05]">
+          <h1 className="font-serif text-title font-semibold tracking-tight text-ink">
             Writing <span className="text-accent">Studio</span>
           </h1>
-          <p className="text-base text-ink-secondary leading-relaxed">
+          <p className="text-body text-ink-secondary">
             Write with the coach, who checks your outline before you start, or sit a timed
             task under test-day conditions.
           </p>
@@ -215,8 +215,8 @@ export function StudioHomeClient({
       {mockOpen && (
         <section className="editorial-surface rounded-2xl p-6 space-y-5">
           <div>
-            <h2 className="font-serif text-xl font-semibold text-ink">Full mock exam</h2>
-            <p className="text-sm text-ink-secondary mt-1">
+            <h2 className="font-serif text-heading font-semibold text-ink">Full mock exam</h2>
+            <p className="text-body text-ink-secondary mt-1">
               Both tasks share one 60-minute clock, as on test day. Task 2 counts for two
               thirds of your band.
             </p>
@@ -224,14 +224,14 @@ export function StudioHomeClient({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="mock-t1" className="block text-sm font-medium text-ink-secondary mb-1.5">
+              <label htmlFor="mock-t1" className="block text-label font-medium text-ink-secondary mb-1.5">
                 Task 1 · 150+ words
               </label>
               <select
                 id="mock-t1"
                 value={selectedMockT1}
                 onChange={(e) => setSelectedMockT1(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+                className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-body text-ink"
               >
                 {task1Prompts.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -241,14 +241,14 @@ export function StudioHomeClient({
               </select>
             </div>
             <div>
-              <label htmlFor="mock-t2" className="block text-sm font-medium text-ink-secondary mb-1.5">
+              <label htmlFor="mock-t2" className="block text-label font-medium text-ink-secondary mb-1.5">
                 Task 2 · 250+ words
               </label>
               <select
                 id="mock-t2"
                 value={selectedMockT2}
                 onChange={(e) => setSelectedMockT2(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+                className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-body text-ink"
               >
                 {task2Prompts.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -290,11 +290,11 @@ export function StudioHomeClient({
               className="group editorial-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-line-strong transition"
             >
               <div className="min-w-0">
-                <p className="text-sm text-ink-muted">Pick up where you left off</p>
-                <p className="font-serif text-lg font-semibold text-ink sm:truncate">
+                <p className="text-body text-ink-muted">Pick up where you left off</p>
+                <p className="font-serif text-body font-semibold text-ink sm:truncate">
                   {resumeSession.task2Title || resumeSession.task1Title || "Writing practice"}
                 </p>
-                <p className="text-sm text-ink-secondary">{modeLabel(resumeSession.mode)}</p>
+                <p className="text-body text-ink-secondary">{modeLabel(resumeSession.mode)}</p>
               </div>
               <span className="btn btn-primary shrink-0 self-start sm:self-auto">
                 <span>Continue</span>
@@ -321,7 +321,7 @@ export function StudioHomeClient({
                     setActiveTab(tab.id);
                     setCategoryFilter("all");
                   }}
-                  className={`px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-lg text-label font-medium whitespace-nowrap transition cursor-pointer ${
                     activeTab === tab.id
                       ? "bg-surface text-ink shadow-xs"
                       : "text-ink-secondary hover:text-ink"
@@ -336,7 +336,7 @@ export function StudioHomeClient({
               aria-label="Filter by question type"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-9 px-3 rounded-lg bg-surface border border-line text-sm text-ink-secondary"
+              className="h-9 px-3 rounded-lg bg-surface border border-line text-body text-ink-secondary"
             >
               <option value="all">All question types</option>
               {Object.entries(CATEGORY_LABELS)
@@ -354,7 +354,7 @@ export function StudioHomeClient({
           </div>
 
           {visiblePrompts.length === 0 ? (
-            <p className="editorial-surface rounded-2xl p-6 text-sm text-ink-secondary">
+            <p className="editorial-surface rounded-2xl p-6 text-body text-ink-secondary">
               No prompts of this type yet. Generate one or upload a task from your prep book.
             </p>
           ) : (
@@ -373,7 +373,7 @@ export function StudioHomeClient({
                         aria-expanded={isOpen}
                         className="flex-1 min-w-0 text-left cursor-pointer group"
                       >
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-muted">
                           <span
                             className={`font-semibold ${isTask1 ? "text-accent" : "text-warm"}`}
                           >
@@ -389,7 +389,7 @@ export function StudioHomeClient({
                             </span>
                           )}
                         </div>
-                        <h2 className="font-serif text-lg font-semibold text-ink mt-0.5 flex items-start gap-1.5">
+                        <h2 className="font-serif text-heading font-semibold text-ink mt-0.5 flex items-start gap-1.5">
                           <span className="group-hover:underline decoration-line-strong underline-offset-4">
                             {prompt.title}
                           </span>
@@ -455,7 +455,7 @@ export function StudioHomeClient({
 
                     {isOpen && (
                       <div className="mt-4 space-y-3">
-                        <p className="text-sm text-ink-secondary whitespace-pre-line leading-relaxed max-w-prose">
+                        <p className="text-reading text-ink-secondary whitespace-pre-line max-w-prose">
                           {prompt.promptText}
                         </p>
                         {isTask1 && (prompt.chartSpecJson || prompt.imageDataUrl) && (
@@ -479,14 +479,14 @@ export function StudioHomeClient({
         <aside className="lg:col-span-4 space-y-5">
           <div className="editorial-surface rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-lg font-semibold text-ink">Recent sessions</h2>
-              <Link to="/analytics" className="text-sm font-medium text-accent hover:underline">
+              <h2 className="font-serif text-heading font-semibold text-ink">Recent sessions</h2>
+              <Link to="/analytics" className="text-label font-medium text-accent hover:underline">
                 See all
               </Link>
             </div>
 
             {recentSessions.length === 0 ? (
-              <p className="text-sm text-ink-muted leading-relaxed py-2">
+              <p className="text-body text-ink-muted py-2">
                 Nothing yet. Pick a prompt to write your first essay.
               </p>
             ) : (
@@ -501,10 +501,10 @@ export function StudioHomeClient({
                         className="flex items-center justify-between gap-3 px-2 py-2.5 rounded-lg hover:bg-subtle transition"
                       >
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-ink truncate">
+                          <p className="text-body font-medium text-ink truncate">
                             {s.task2Title || s.task1Title || "Writing practice"}
                           </p>
-                          <p className="text-xs text-ink-muted">
+                          <p className="text-caption text-ink-muted">
                             {modeLabel(s.mode)}
                             {s.latestDraftVersion && s.latestDraftVersion > 1
                               ? ` · draft ${s.latestDraftVersion}`
@@ -512,11 +512,11 @@ export function StudioHomeClient({
                           </p>
                         </div>
                         {completed && s.weightedBand !== null ? (
-                          <span className="shrink-0 font-mono text-sm font-semibold text-ink">
+                          <span className="shrink-0 font-mono text-label font-semibold text-ink">
                             {s.weightedBand.toFixed(1)}
                           </span>
                         ) : (
-                          <span className="shrink-0 text-xs font-medium text-warm">In progress</span>
+                          <span className="shrink-0 text-caption font-medium text-warm">In progress</span>
                         )}
                       </Link>
                     </li>
@@ -527,8 +527,8 @@ export function StudioHomeClient({
           </div>
 
           <div className="editorial-surface rounded-2xl p-5 space-y-3">
-            <h3 className="font-serif text-base font-semibold text-ink">Short on time?</h3>
-            <p className="text-sm text-ink-secondary leading-relaxed">
+            <h3 className="font-serif text-body font-semibold text-ink">Short on time?</h3>
+            <p className="text-body text-ink-secondary">
               Five-minute drills on Task 1 overviews, linking words and first-language slips.
             </p>
             <Link to="/drills" id="sidebar-drills-cta" className="btn btn-secondary w-full justify-between">

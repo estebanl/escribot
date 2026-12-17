@@ -108,15 +108,15 @@ function MapGridCard({
   return (
     <div className="rounded-xl border border-slate-300 bg-white text-slate-900 p-3.5 shadow-xs">
       <div className="flex items-center justify-between mb-2.5 pb-1.5 border-b border-slate-200">
-        <span className="font-mono text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-white">
+        <span className="font-mono text-caption font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-white">
           {periodLabel}
         </span>
-        <span className="flex items-center gap-1 text-[11px] font-mono text-slate-500">
+        <span className="flex items-center gap-1 text-caption font-mono text-slate-500">
           <Compass className="w-3.5 h-3.5" /> N ↑
         </span>
       </div>
 
-      <div className="relative grid grid-cols-3 gap-2">
+      <div className="relative grid grid-cols-[repeat(3,minmax(6rem,1fr))] gap-2 overflow-x-auto">
         {ORDERED_ZONES.map((zone) => {
           const item = byZone.get(zone);
           const style =
@@ -130,35 +130,35 @@ function MapGridCard({
                 borderColor: style.border,
                 color: style.text,
               }}
-              className="relative rounded-lg border p-2.5 min-h-[78px] flex flex-col justify-between"
+              className="relative rounded-lg border p-2.5 min-h-[78px] wrap-anywhere flex flex-col justify-between"
             >
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-mono font-semibold opacity-75">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="text-caption font-mono font-semibold opacity-75">
                   {zone}
                 </span>
                 {item?.changed && (
-                  <span className="text-[9px] font-mono uppercase px-1.5 py-0.2 rounded bg-amber-600 text-white font-semibold">
+                  <span className="text-caption font-mono uppercase px-1.5 py-0.2 rounded bg-amber-600 text-white font-semibold">
                     Changed
                   </span>
                 )}
               </div>
-              <p className="text-xs font-semibold leading-snug mt-1">
+              <p className="text-caption font-semibold mt-1">
                 {item?.label || "Open Land"}
               </p>
-              <span className="text-[10px] opacity-75 mt-1">{style.tag}</span>
+              <span className="text-caption opacity-75 mt-1">{style.tag}</span>
             </div>
           );
         })}
       </div>
 
       {spec.mainRoad === "horizontal" && (
-        <div className="mt-2 py-1 px-2.5 rounded bg-slate-200 text-slate-700 text-[11px] font-mono text-center">
+        <div className="mt-2 py-1 px-2.5 rounded bg-slate-200 text-slate-700 text-caption font-mono text-center">
           ═══ Main East–West Arterial Road (bisects Central Corridor) ═══
         </div>
       )}
 
       {spec.waterway === "coastal_south" && (
-        <div className="mt-2 py-1.5 px-3 rounded-lg bg-sky-100 border border-sky-300 text-sky-900 text-xs font-mono text-center">
+        <div className="mt-2 py-1.5 px-3 rounded-lg bg-sky-100 border border-sky-300 text-sky-900 text-caption font-mono text-center">
           ≈≈≈ Southern Harbour &amp; Seafront Channel ≈≈≈
         </div>
       )}
@@ -187,9 +187,9 @@ function SpecContent({
     return (
       <div className={`${marginClass} rounded-xl border border-slate-300 bg-white text-slate-900 p-4 shadow-xs`}>
         <div className="mb-3">
-          <h3 className="font-sans text-sm font-bold text-slate-900">{spec.title}</h3>
+          <h3 className="font-sans text-body font-bold text-slate-900">{spec.title}</h3>
           {spec.subtitle && (
-            <p className="text-xs text-slate-600 mt-0.5">{spec.subtitle}</p>
+            <p className="text-caption text-slate-600 mt-0.5">{spec.subtitle}</p>
           )}
         </div>
 
@@ -229,7 +229,7 @@ function SpecContent({
             ) : spec.kind === "bar" ? (
               <BarChart data={spec.data} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey={spec.xAxisKey} tick={{ fontSize: 11, fill: "#334155" }} />
+                <XAxis dataKey={spec.xAxisKey} tick={{ fontSize: 12, fill: "#334155" }} />
                 <YAxis
                   unit={yUnit}
                   tick={{ fontSize: 12, fill: "#334155" }}
@@ -261,14 +261,14 @@ function SpecContent({
                 <YAxis
                   yAxisId="left"
                   unit={yUnit ? ` ${yUnit}` : undefined}
-                  tick={{ fontSize: 11, fill: "#334155" }}
+                  tick={{ fontSize: 12, fill: "#334155" }}
                   width="auto"
                 />
                 <YAxis
                   yAxisId="right"
                   orientation="right"
                   unit={spec.yAxisRightUnit || "%"}
-                  tick={{ fontSize: 11, fill: "#334155" }}
+                  tick={{ fontSize: 12, fill: "#334155" }}
                   width="auto"
                 />
                 <Tooltip
@@ -310,7 +310,7 @@ function SpecContent({
         </div>
 
         {spec.sourceNote && (
-          <p className="text-[11px] text-slate-500 mt-2 font-mono">{spec.sourceNote}</p>
+          <p className="text-caption text-slate-500 mt-2 font-mono">{spec.sourceNote}</p>
         )}
       </div>
     );
@@ -320,9 +320,9 @@ function SpecContent({
   if (spec.kind === "pie") {
     return (
       <div className={`${marginClass} rounded-xl border border-slate-300 bg-white text-slate-900 p-4 shadow-xs`}>
-        <h3 className="font-sans text-sm font-bold text-slate-900">{spec.title}</h3>
+        <h3 className="font-sans text-body font-bold text-slate-900">{spec.title}</h3>
         {spec.subtitle && (
-          <p className="text-xs text-slate-600 mt-0.5 mb-3">{spec.subtitle}</p>
+          <p className="text-caption text-slate-600 mt-0.5 mb-3">{spec.subtitle}</p>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -331,7 +331,7 @@ function SpecContent({
               key={chart.label}
               className="rounded-lg border border-slate-200 p-3 bg-slate-50/60"
             >
-              <p className="text-xs font-mono font-semibold text-center text-slate-800 mb-1">
+              <p className="text-caption font-mono font-semibold text-center text-slate-800 mb-1">
                 {chart.label}
               </p>
               <div style={{ width: "100%", height: 190 }}>
@@ -365,7 +365,7 @@ function SpecContent({
                 {chart.slices.map((s, idx) => (
                   <div
                     key={s.name}
-                    className="flex items-center justify-between text-xs text-slate-700"
+                    className="flex items-center justify-between text-caption text-slate-700"
                   >
                     <span className="flex items-center gap-1.5 truncate">
                       <span
@@ -388,7 +388,7 @@ function SpecContent({
         </div>
 
         {spec.sourceNote && (
-          <p className="text-[11px] text-slate-500 mt-3 font-mono">{spec.sourceNote}</p>
+          <p className="text-caption text-slate-500 mt-3 font-mono">{spec.sourceNote}</p>
         )}
       </div>
     );
@@ -398,12 +398,12 @@ function SpecContent({
   if (spec.kind === "table") {
     return (
       <div className={`${marginClass} rounded-xl border border-slate-300 bg-white text-slate-900 p-4 shadow-xs overflow-x-auto`}>
-        <h3 className="font-sans text-sm font-bold text-slate-900">{spec.title}</h3>
+        <h3 className="font-sans text-body font-bold text-slate-900">{spec.title}</h3>
         {spec.unitNote && (
-          <p className="text-xs text-slate-600 mt-0.5 mb-3">{spec.unitNote}</p>
+          <p className="text-caption text-slate-600 mt-0.5 mb-3">{spec.unitNote}</p>
         )}
 
-        <table className="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
+        <table className="w-full text-left border-collapse text-label tabular-nums">
           <thead>
             <tr className="border-b-2 border-slate-300 bg-slate-100">
               {spec.columns.map((col) => (
@@ -437,7 +437,7 @@ function SpecContent({
         </table>
 
         {spec.sourceNote && (
-          <p className="text-[11px] text-slate-500 mt-3 font-mono">{spec.sourceNote}</p>
+          <p className="text-caption text-slate-500 mt-3 font-mono">{spec.sourceNote}</p>
         )}
       </div>
     );
@@ -457,13 +457,13 @@ function SpecContent({
     return (
       <div className={`${marginClass} rounded-xl border border-slate-300 bg-slate-50 text-slate-900 p-4 shadow-xs space-y-3`}>
         <div>
-          <h3 className="font-sans text-sm font-bold text-slate-900">{spec.title}</h3>
+          <h3 className="font-sans text-body font-bold text-slate-900">{spec.title}</h3>
           {spec.subtitle && (
-            <p className="text-xs text-slate-600 mt-0.5">{spec.subtitle}</p>
+            <p className="text-caption text-slate-600 mt-0.5">{spec.subtitle}</p>
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-3.5">
           <MapGridCard
             periodLabel={spec.periodA}
             spec={spec}
@@ -484,9 +484,9 @@ function SpecContent({
     return (
       <div className={`${marginClass} rounded-xl border border-slate-300 bg-white text-slate-900 p-4 shadow-xs space-y-4`}>
         <div>
-          <h3 className="font-sans text-sm font-bold text-slate-900">{spec.title}</h3>
+          <h3 className="font-sans text-body font-bold text-slate-900">{spec.title}</h3>
           {spec.subtitle && (
-            <p className="text-xs text-slate-600 mt-0.5">{spec.subtitle}</p>
+            <p className="text-caption text-slate-600 mt-0.5">{spec.subtitle}</p>
           )}
         </div>
 
@@ -499,7 +499,7 @@ function SpecContent({
         </div>
 
         {spec.sourceNote && (
-          <p className="text-[11px] text-slate-500 mt-2 font-mono">{spec.sourceNote}</p>
+          <p className="text-caption text-slate-500 mt-2 font-mono">{spec.sourceNote}</p>
         )}
       </div>
     );
@@ -589,7 +589,7 @@ export function TaskVisualRenderer({
         <button
           type="button"
           onClick={() => setZoomed(true)}
-          className="absolute top-4 right-4 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/80 text-white text-xs font-medium hover:bg-slate-900 transition cursor-pointer"
+          className="absolute top-4 right-4 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/80 text-white text-label font-medium hover:bg-slate-900 transition cursor-pointer"
         >
           <ZoomIn className="w-3.5 h-3.5" />
           <span>Inspect Full Size</span>
@@ -637,14 +637,14 @@ export function TaskVisualRenderer({
   return (
     <div className={isNested ? "" : "mt-4"}>
       <div className="flex items-center justify-between gap-2 mb-2 px-1">
-        <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">
+        <span className="text-caption font-mono uppercase tracking-wider text-slate-500 font-semibold">
           Task 1 Visual Material
         </span>
         <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
           <button
             type="button"
             onClick={() => setActiveTab("spec")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-label transition cursor-pointer ${
               activeTab === "spec"
                 ? "bg-white text-slate-900 shadow-xs font-semibold"
                 : "text-slate-600 hover:text-slate-900"
@@ -656,7 +656,7 @@ export function TaskVisualRenderer({
           <button
             type="button"
             onClick={() => setActiveTab("image")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-label transition cursor-pointer ${
               activeTab === "image"
                 ? "bg-white text-slate-900 shadow-xs font-semibold"
                 : "text-slate-600 hover:text-slate-900"

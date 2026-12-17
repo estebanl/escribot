@@ -23,7 +23,7 @@ export function AnalyticsPage() {
       <section className="max-w-5xl mx-auto mt-6 p-5 editorial-surface rounded-2xl">
         <Link to="/builder" className="text-accent font-semibold">Essay Builder →</Link>
         <p>{analytics.builderSummary.completed} completed · {analytics.builderSummary.inProgress} in progress · {analytics.builderSummary.paragraphs} paragraphs crafted</p>
-        {analytics.builderSummary.recent.map(b => <Link key={b.id} className="block text-sm mt-2 hover:underline" to={"/builder/" + b.id}>{b.title}</Link>)}
+        {analytics.builderSummary.recent.map(b => <Link key={b.id} className="block text-label mt-2 hover:underline" to={"/builder/" + b.id}>{b.title}</Link>)}
       </section>
       <AnalyticsClient {...analytics} />
     </AppShell>

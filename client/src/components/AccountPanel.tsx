@@ -49,18 +49,18 @@ export function AccountPanel({
     >
       <div className="editorial-surface rounded-2xl p-6 space-y-5">
         <div>
-          <h2 id="account-heading" className="font-serif text-lg font-semibold text-ink">
+          <h2 id="account-heading" className="font-serif text-heading font-semibold text-ink">
             Account &amp; Privacy
           </h2>
-          <p className="text-sm text-ink-secondary mt-1">
+          <p className="text-body text-ink-secondary mt-1">
             Signed in as <span className="font-medium text-ink">{name}</span> ({email}).
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-line">
           <div>
-            <p className="text-sm font-medium text-ink">Download all your data</p>
-            <p className="text-xs text-ink-secondary">
+            <p className="text-body font-medium text-ink">Download all your data</p>
+            <p className="text-label text-ink-secondary">
               Your account details, settings, essays, feedback, Vault, drills and AI usage,
               as one JSON file.
             </p>
@@ -69,7 +69,7 @@ export function AccountPanel({
             id="export-data-button"
             href="/api/account/export"
             download
-            className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-ink text-sm font-medium transition"
+            className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-ink text-label font-medium transition"
           >
             <Download className="w-4 h-4" />
             Download my data
@@ -79,8 +79,8 @@ export function AccountPanel({
         <div className="pt-4 border-t border-line space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-medium text-ink">Delete account</p>
-              <p className="text-xs text-ink-secondary">
+              <p className="text-body font-medium text-ink">Delete account</p>
+              <p className="text-label text-ink-secondary">
                 Permanently erases your account and everything in it. This cannot be undone.
               </p>
             </div>
@@ -89,7 +89,7 @@ export function AccountPanel({
                 id="delete-account-button"
                 type="button"
                 onClick={() => setConfirming(true)}
-                className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition cursor-pointer"
+                className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border text-label font-medium transition cursor-pointer"
                 style={{ borderColor: "var(--status-danger)", color: "var(--status-danger)" }}
               >
                 <Trash2 className="w-4 h-4" />
@@ -108,7 +108,7 @@ export function AccountPanel({
                 backgroundColor: "var(--status-danger-soft)",
               }}
             >
-              <p className="flex items-start gap-2 text-sm text-ink">
+              <p className="flex items-start gap-2 text-body text-ink">
                 <AlertTriangle
                   className="w-4 h-4 shrink-0 mt-0.5"
                   style={{ color: "var(--status-danger)" }}
@@ -123,7 +123,7 @@ export function AccountPanel({
               </p>
               {hasPassword && (
                 <div>
-                  <label htmlFor="delete-password" className="block text-xs font-medium text-ink-secondary mb-1">
+                  <label htmlFor="delete-password" className="block text-label font-medium text-ink-secondary mb-1">
                     Your password
                   </label>
                   <input
@@ -138,7 +138,7 @@ export function AccountPanel({
                 </div>
               )}
               <div>
-                <label htmlFor="delete-confirm" className="block text-xs font-medium text-ink-secondary mb-1">
+                <label htmlFor="delete-confirm" className="block text-label font-medium text-ink-secondary mb-1">
                   Type DELETE to confirm
                 </label>
                 <input
@@ -151,7 +151,7 @@ export function AccountPanel({
                 />
               </div>
               {error && (
-                <p role="alert" className="text-sm" style={{ color: "var(--status-danger)" }}>
+                <p role="alert" className="text-body" style={{ color: "var(--status-danger)" }}>
                   {error}
                 </p>
               )}
@@ -164,7 +164,7 @@ export function AccountPanel({
                     setPassword("");
                     setConfirmText("");
                   }}
-                  className="px-4 py-2 rounded-lg border border-line-strong bg-canvas text-ink text-sm font-medium cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-line-strong bg-canvas text-ink text-label font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -172,7 +172,7 @@ export function AccountPanel({
                   id="confirm-delete-account-button"
                   type="submit"
                   disabled={busy || confirmText !== "DELETE" || (hasPassword && !password)}
-                  className="px-4 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 rounded-lg text-label font-medium text-white disabled:opacity-50 cursor-pointer"
                   style={{ backgroundColor: "var(--status-danger)" }}
                 >
                   {busy ? "Deleting..." : "Permanently delete"}

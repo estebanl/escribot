@@ -344,7 +344,7 @@ export function DrillsClient({
                 id="drill-back-btn"
                 type="button"
                 onClick={backToDrills}
-                className="shrink-0 inline-flex items-center gap-1.5 p-2 sm:px-3 rounded-xl border border-line hover:bg-subtle text-ink-secondary hover:text-ink text-xs font-semibold cursor-pointer transition"
+                className="shrink-0 inline-flex items-center gap-1.5 p-2 sm:px-3 rounded-xl border border-line hover:bg-subtle text-ink-secondary hover:text-ink text-label font-semibold cursor-pointer transition"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span className="hidden sm:inline">All drills</span>
@@ -353,7 +353,7 @@ export function DrillsClient({
               <div className="min-w-0 flex-1">
                 <p
                   id="drill-status"
-                  className={`flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-semibold ${
+                  className={`flex items-center gap-1.5 text-caption font-mono uppercase tracking-wider font-semibold ${
                     lowTime || timeUp ? "text-warm" : status === "failed" ? "text-red-600" : "text-accent"
                   }`}
                 >
@@ -392,7 +392,7 @@ export function DrillsClient({
                 <h1
                   ref={drillHeadingRef}
                   tabIndex={-1}
-                  className="font-serif text-sm sm:text-lg font-semibold text-ink truncate focus:outline-none"
+                  className="font-serif text-body font-semibold text-ink truncate focus:outline-none"
                 >
                   {activeTitle}
                 </h1>
@@ -410,7 +410,7 @@ export function DrillsClient({
                 }`}
               >
                 <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="text-xl sm:text-2xl leading-none">
+                <span className="text-heading">
                   {mm}:{ss}
                 </span>
               </div>
@@ -428,19 +428,19 @@ export function DrillsClient({
       ) : (
         <>
       <header className="space-y-2 pb-5 border-b border-line">
-        <span className="text-xs font-mono uppercase tracking-wider text-accent font-semibold">
+        <span className="text-caption font-mono uppercase tracking-wider text-accent font-semibold">
           High-Frequency Skill Conditioning
         </span>
-        <h1 className="font-serif text-3xl font-semibold text-ink">
+        <h1 className="font-serif text-title font-semibold text-ink">
           5-Minute Targeted Micro-Drills
         </h1>
-        <p className="text-sm text-ink-secondary max-w-2xl">
+        <p className="text-body text-ink-secondary max-w-2xl">
           {isBeginner
             ? "Short, guided writing practice. Each drill gives you small steps, sentence starters and useful words, so you never start from a blank page."
             : "Isolate and repair specific Band 6.5 bottlenecks—Task 1 Overviews, mechanical linkers, L1 punctuation/cognates, and academic hedging—in focused 5-minute sprints."}
         </p>
         <div className="flex flex-wrap items-center gap-3 pt-2">
-          <span className="text-xs font-mono uppercase text-ink-muted">Level</span>
+          <span className="text-caption font-mono uppercase text-ink-muted">Level</span>
           <div
             role="radiogroup"
             aria-label="Drill level"
@@ -454,7 +454,7 @@ export function DrillsClient({
                 role="radio"
                 aria-checked={level === opt.value}
                 onClick={() => changeLevel(opt.value)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-label font-semibold transition cursor-pointer ${
                   level === opt.value
                     ? "bg-accent text-accent-fg"
                     : "text-ink-secondary hover:bg-subtle"
@@ -464,7 +464,7 @@ export function DrillsClient({
               </button>
             ))}
           </div>
-          <span className="text-xs text-ink-muted">
+          <span className="text-label text-ink-muted">
             {isBeginner
               ? "Simple texts, step-by-step help, friendly feedback."
               : isAdvanced
@@ -481,7 +481,7 @@ export function DrillsClient({
             <span className="absolute inline-flex w-full h-full rounded-full bg-current opacity-60 motion-safe:animate-ping" />
             <span className="relative inline-flex w-2.5 h-2.5 rounded-full bg-current" />
           </span>
-          <p className="flex-1 min-w-0 text-sm text-ink">
+          <p className="flex-1 min-w-0 text-body text-ink">
             <span className="font-semibold">Drill in progress:</span> {activeTitle}
             <span className="font-mono tabular-nums text-ink-secondary"> · {mm}:{ss} left</span>
           </p>
@@ -489,7 +489,7 @@ export function DrillsClient({
             id="drill-resume-btn"
             type="button"
             onClick={resumeDrill}
-            className="inline-flex items-center gap-2 py-2 px-4 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold cursor-pointer transition"
+            className="inline-flex items-center gap-2 py-2 px-4 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer transition"
           >
             <Play className="w-3.5 h-3.5" />
             <span>Resume</span>
@@ -511,26 +511,26 @@ export function DrillsClient({
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="px-2 py-0.5 rounded bg-subtle text-ink-secondary text-xs font-mono font-semibold">
+                  <span className="px-2 py-0.5 rounded bg-subtle text-ink-secondary text-caption font-mono font-semibold">
                     {card.badge} · {isBeginner ? "5 min" : card.duration}
                   </span>
                   {isActive ? (
-                    <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-accent text-accent-fg font-semibold">
+                    <span className="text-caption font-mono uppercase px-2 py-0.5 rounded bg-accent text-accent-fg font-semibold">
                       In progress
                     </span>
                   ) : (
                     isRec &&
                     !isBeginner && (
-                      <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-accent-soft text-accent font-semibold">
+                      <span className="text-caption font-mono uppercase px-2 py-0.5 rounded bg-accent-soft text-accent font-semibold">
                         Recommended Focus
                       </span>
                     )
                   )}
                 </div>
-                <h2 className="font-serif text-lg font-semibold text-ink">
+                <h2 className="font-serif text-heading font-semibold text-ink">
                   {isBeginner ? card.beginnerTitle : card.title}
                 </h2>
-                <p className="text-xs text-ink-secondary leading-relaxed">
+                <p className="text-body text-ink-secondary">
                   {isBeginner ? card.beginnerDescription : card.description}
                 </p>
               </div>
@@ -539,7 +539,7 @@ export function DrillsClient({
                 id={`start-drill-${card.type}`}
                 type="button"
                 onClick={() => (isActive ? resumeDrill() : launchDrill(card.type))}
-                className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-accent group-hover:bg-accent-hover text-accent-fg text-xs font-semibold transition cursor-pointer focus-visible:outline-none after:absolute after:inset-0 after:rounded-2xl after:content-['']"
+                className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-accent group-hover:bg-accent-hover text-accent-fg text-label font-semibold transition cursor-pointer focus-visible:outline-none after:absolute after:inset-0 after:rounded-2xl after:content-['']"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>
@@ -573,7 +573,7 @@ export function DrillsClient({
       )}
 
       {error && (
-        <div className="p-3.5 rounded-xl border border-red-400 bg-red-500/10 text-xs text-red-600 flex flex-wrap items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl border border-red-400 bg-red-500/10 text-label text-red-600 flex flex-wrap items-center justify-between gap-3">
           <span>{error}</span>
           {focused && !challenge && (
             <button
@@ -595,7 +595,7 @@ export function DrillsClient({
         >
           <div className="flex items-center gap-3">
             <Sparkles className="w-5 h-5 text-accent motion-safe:animate-pulse" />
-            <p className="text-sm text-ink font-medium">
+            <p className="text-body text-ink font-medium">
               Writing a fresh drill for you. The clock starts when it appears.
             </p>
           </div>
@@ -614,10 +614,10 @@ export function DrillsClient({
         <section className="drill-enter editorial-surface rounded-2xl p-6 space-y-5">
           <div className="flex items-start justify-between gap-3 pb-4 border-b border-line">
             <div className="min-w-0">
-              <span className="text-xs font-mono uppercase text-accent font-semibold">
+              <span className="text-caption font-mono uppercase text-accent font-semibold">
                 {challenge.sourceContext}
               </span>
-              <h2 className="font-serif text-xl font-semibold text-ink">
+              <h2 className="font-serif text-heading font-semibold text-ink">
                 {challenge.title}
               </h2>
             </div>
@@ -634,14 +634,14 @@ export function DrillsClient({
           </div>
 
           {timeUp && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-warm-soft text-sm text-ink">
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-warm-soft text-label text-ink">
               <TimerOff className="w-4 h-4 text-warm shrink-0 mt-0.5" />
               <span>
                 Time&apos;s up. Finish your sentence, then check your answer.
               </span>
             </div>
           )}
-          <p className="text-sm text-ink leading-relaxed font-medium">
+          <p className="text-reading text-ink font-medium">
             {challenge.instructions}
           </p>
 
@@ -651,7 +651,7 @@ export function DrillsClient({
 
           {challenge.flawedText && (
             <div className="p-4 rounded-xl bg-subtle border border-line space-y-1">
-              <span className="text-xs font-mono uppercase text-ink-muted">
+              <span className="text-caption font-mono uppercase text-ink-muted">
                 {isAdvanced ? "Passage to Upgrade" : "Text to Improve"}
               </span>
               <p className="editorial-prose text-ink">{challenge.flawedText}</p>
@@ -663,7 +663,7 @@ export function DrillsClient({
               <button
                 type="button"
                 onClick={() => setShowHints((h) => !h)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-label font-medium text-accent hover:underline cursor-pointer"
               >
                 <Lightbulb className="w-3.5 h-3.5" />
                 <span>
@@ -677,7 +677,7 @@ export function DrillsClient({
                 </span>
               </button>
               {showHints && (
-                <ul className="mt-2 space-y-1 text-xs text-ink-secondary list-disc list-inside bg-canvas p-3 rounded-lg border border-line">
+                <ul className="mt-2 space-y-1 text-body text-ink-secondary list-disc list-inside bg-canvas p-3 rounded-lg border border-line">
                   {challenge.hints.map((h, i) => (
                     <li key={i}>{h}</li>
                   ))}
@@ -688,30 +688,30 @@ export function DrillsClient({
 
           {challenge.steps && challenge.steps.length > 0 && (
             <div className="p-4 rounded-xl border border-line space-y-3">
-              <span className="text-xs font-mono uppercase text-accent font-semibold">
+              <span className="text-caption font-mono uppercase text-accent font-semibold">
                 Step by Step
               </span>
               <ol className="space-y-3">
                 {challenge.steps.map((step, i) => (
                   <li key={i} className="flex gap-3">
-                    <span className="shrink-0 w-6 h-6 rounded-full bg-accent-soft text-accent text-xs font-bold flex items-center justify-center">
+                    <span className="shrink-0 w-6 h-6 rounded-full bg-accent-soft text-accent text-caption font-bold flex items-center justify-center">
                       {i + 1}
                     </span>
                     <div className="space-y-1.5 min-w-0">
-                      <p className="text-sm text-ink leading-relaxed">{step.prompt}</p>
+                      <p className="text-reading text-ink">{step.prompt}</p>
                       {step.starter && (
                         <button
                           type="button"
                           onClick={() => insertAtCursor(step.starter!)}
                           title="Insert this sentence starter into your answer"
-                          className="text-left text-xs px-2.5 py-1.5 rounded-lg bg-subtle border border-line hover:border-accent text-ink-secondary cursor-pointer break-words"
+                          className="text-left text-body px-2.5 py-1.5 rounded-lg bg-subtle border border-line hover:border-accent text-ink-secondary cursor-pointer break-words"
                         >
                           <span className="font-semibold text-accent">+ Use starter: </span>
                           {step.starter}
                         </button>
                       )}
                       {scoreResult?.stepFeedback?.[i] && (
-                        <p className="text-xs text-ink-secondary italic">
+                        <p className="text-body text-ink-secondary italic">
                           {scoreResult.stepFeedback[i]}
                         </p>
                       )}
@@ -724,7 +724,7 @@ export function DrillsClient({
 
           {challenge.wordBank && challenge.wordBank.length > 0 && (
             <div className="space-y-2">
-              <span className="text-xs font-mono uppercase text-ink-muted">
+              <span className="text-caption font-mono uppercase text-ink-muted">
                 Useful Words · click to add
               </span>
               <div className="flex flex-wrap gap-2">
@@ -733,7 +733,7 @@ export function DrillsClient({
                     key={w}
                     type="button"
                     onClick={() => insertAtCursor(w)}
-                    className="px-2.5 py-1 rounded-full border border-line bg-canvas hover:bg-accent-soft hover:text-accent text-xs text-ink cursor-pointer"
+                    className="px-2.5 py-1 rounded-full border border-line bg-canvas hover:bg-accent-soft hover:text-accent text-label text-ink cursor-pointer"
                   >
                     {w}
                   </button>
@@ -743,7 +743,7 @@ export function DrillsClient({
           )}
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono text-ink-muted">
+            <div className="flex items-center justify-between text-caption font-mono text-ink-muted">
               <span>{isAdvanced ? "Your Upgraded Academic Prose" : "Your Answer"}</span>
               <span>{countEssayWords(response)} words</span>
             </div>
@@ -771,7 +771,7 @@ export function DrillsClient({
               type="button"
               disabled={scoring || !response.trim()}
               onClick={submitDrill}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer disabled:opacity-50"
             >
               {scoring ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -789,17 +789,17 @@ export function DrillsClient({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-accent" />
-                  <span className="font-serif text-lg font-semibold text-ink">
+                  <span className="font-serif text-body font-semibold text-ink">
                     {scoreResult.estimatedBandImpact}
                   </span>
                 </div>
-                <span className="px-3 py-1 rounded-lg bg-accent-soft text-accent font-mono text-sm font-bold">
+                <span className="px-3 py-1 rounded-lg bg-accent-soft text-accent font-mono text-label font-bold">
                   {scoreResult.scoreOutOf10} / 10
                 </span>
               </div>
 
               {scoreResult.oneThingToFix && (
-                <div className="flex items-start gap-2 p-3 rounded-xl bg-warm-soft text-sm text-ink">
+                <div className="flex items-start gap-2 p-3 rounded-xl bg-warm-soft text-label text-ink">
                   <Target className="w-4 h-4 text-warm shrink-0 mt-0.5" />
                   <span>
                     <span className="font-semibold">One thing to fix: </span>
@@ -808,34 +808,34 @@ export function DrillsClient({
                 </div>
               )}
 
-              <p className="text-sm text-ink-secondary leading-relaxed">
+              <p className="text-body text-ink-secondary">
                 {scoreResult.feedback}
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {scoreResult.improvedVersion.trim() !== challenge.referenceModelAnswer.trim() && (
                 <div className="p-3.5 rounded-xl bg-subtle space-y-1">
-                  <span className="text-xs font-mono uppercase text-accent font-semibold">
+                  <span className="text-caption font-mono uppercase text-accent font-semibold">
                     {isAdvanced
                       ? "Polished Band 8.5 Version of Your Draft"
                       : "A Better Version of Your Answer"}
                   </span>
-                  <p className="editorial-prose text-sm text-ink">
+                  <p className="editorial-prose text-ink">
                     {scoreResult.improvedVersion}
                   </p>
                 </div>
                 )}
                 <div className="p-3.5 rounded-xl bg-subtle space-y-1">
-                  <span className="text-xs font-mono uppercase text-ink-muted font-semibold">
+                  <span className="text-caption font-mono uppercase text-ink-muted font-semibold">
                     {isAdvanced ? "Examiner Reference Benchmark" : "Example Answer"}
                   </span>
-                  <p className="editorial-prose text-sm text-ink">
+                  <p className="editorial-prose text-ink">
                     {challenge.referenceModelAnswer}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-ink font-medium pt-2 border-t border-line">
+              <div className="flex items-center gap-2 text-label text-ink font-medium pt-2 border-t border-line">
                 <Sparkles className="w-4 h-4 text-accent shrink-0" />
                 <span>
                   {isAdvanced ? "Rule to keep" : "Remember"}: {scoreResult.keyTakeaway}

@@ -19,10 +19,10 @@ const LINE = "#94a3b8";
 const ACCENT = "#16656e";
 
 const TITLE = { size: 16, lh: 21 };
-const SUBTITLE = { size: 12.5, lh: 17 };
+const SUBTITLE = { size: 12, lh: 17 };
 const NAME = { size: 14, lh: 18 };
-const DETAIL = { size: 12.5, lh: 17 };
-const BADGE = { size: 10.5, h: 20 };
+const DETAIL = { size: 12, lh: 17 };
+const BADGE = { size: 12, h: 20 };
 const PAD = 14;
 const NUM_R = 13;
 const NAME_X = PAD + NUM_R * 2 + 10;
@@ -250,7 +250,7 @@ function StageBox({ box }: { box: Box }) {
         textAnchor="middle"
         dominantBaseline="central"
         fill="#fff"
-        fontSize={13}
+        fontSize={12}
         fontWeight={700}
       >
         {step.stepNumber}

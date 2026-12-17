@@ -250,7 +250,7 @@ export function EvaluationWorkbench({
     return (
       <div className="max-w-4xl mx-auto px-4 py-12 text-center space-y-4">
         <p className="text-ink-secondary">No graded evaluation found for this session yet.</p>
-        <Link to="/" className="text-accent underline text-sm">
+        <Link to="/" className="text-accent underline text-label">
           Return to Studio
         </Link>
       </div>
@@ -347,17 +347,17 @@ export function EvaluationWorkbench({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-ink"
+              className="inline-flex items-center gap-1.5 text-label font-medium text-ink-secondary hover:text-ink"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Studio</span>
             </Link>
             <span className="text-ink-muted">·</span>
-            <span className="text-xs font-mono uppercase text-ink-muted">
+            <span className="text-caption font-mono uppercase text-ink-muted">
               {ev.providerUsed} / {ev.modelUsed}
             </span>
           </div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-ink">
+          <h1 className="font-serif text-title font-semibold text-ink">
             {currentDraft.prompt?.title || "Diagnostic Evaluation"}
           </h1>
         </div>
@@ -366,26 +366,26 @@ export function EvaluationWorkbench({
         <div className="flex items-center gap-3">
           {hasTask1 && hasTask2 && sessionData.weightedBand !== null && (
             <div className="px-4 py-2 rounded-xl border border-line-strong bg-surface text-right">
-              <span className="block text-xs font-mono uppercase text-ink-muted">
+              <span className="block text-caption font-mono uppercase text-ink-muted">
                 Combined Exam (1:2 Weight)
               </span>
-              <span className="font-mono text-xl font-bold text-ink">
+              <span className="font-mono text-heading font-bold text-ink">
                 Band {sessionData.weightedBand.toFixed(1)}
               </span>
             </div>
           )}
 
           <div className="px-5 py-2.5 rounded-xl border border-line-strong bg-surface text-ink text-right">
-            <span className="block text-xs font-mono uppercase text-ink-muted">
+            <span className="block text-caption font-mono uppercase text-ink-muted">
               {activeTaskType === "task1" ? "Task 1 Band" : "Task 2 Band"} (v
               {currentDraft.version})
             </span>
             <div className="flex items-center justify-end gap-2">
-              <span className="font-mono text-2xl font-bold tabular-nums">
+              <span className="font-mono text-heading font-bold tabular-nums">
                 {ev.overallBand.toFixed(1)}
               </span>
               {bandDelta !== null && bandDelta !== 0 && (
-                <span className={`px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${bandDelta > 0 ? "bg-[var(--status-success-soft)] text-[var(--status-success)]" : "bg-subtle text-ink-secondary"}`}>
+                <span className={`px-1.5 py-0.5 rounded text-caption font-mono font-semibold ${bandDelta > 0 ? "bg-[var(--status-success-soft)] text-[var(--status-success)]" : "bg-subtle text-ink-secondary"}`}>
                   {bandDelta > 0 ? `+${bandDelta.toFixed(1)} ↑` : bandDelta.toFixed(1)}
                 </span>
               )}
@@ -409,7 +409,7 @@ export function EvaluationWorkbench({
                   setSelectedVersion(t1Latest?.version || 1);
                   setRedraftText(t1Latest?.essayText || "");
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-label font-semibold cursor-pointer ${
                   activeTaskType === "task1"
                     ? "bg-surface text-ink shadow-xs"
                     : "text-ink-secondary"
@@ -427,7 +427,7 @@ export function EvaluationWorkbench({
                   setSelectedVersion(t2Latest?.version || 1);
                   setRedraftText(t2Latest?.essayText || "");
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-label font-semibold cursor-pointer ${
                   activeTaskType === "task2"
                     ? "bg-surface text-ink shadow-xs"
                     : "text-ink-secondary"
@@ -448,7 +448,7 @@ export function EvaluationWorkbench({
                   setSelectedVersion(d.version);
                   setRedraftText(d.essayText);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold border transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-label font-mono font-semibold border transition cursor-pointer ${
                   d.version === currentDraft.version
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-surface text-ink-secondary hover:text-ink"
@@ -464,7 +464,7 @@ export function EvaluationWorkbench({
         <button
           type="button"
           onClick={() => setPromptExpanded((p) => !p)}
-          className="text-xs font-medium text-accent hover:underline cursor-pointer"
+          className="text-label font-medium text-accent hover:underline cursor-pointer"
         >
           {promptExpanded ? "Hide the task" : "Show the task"}
         </button>
@@ -472,7 +472,7 @@ export function EvaluationWorkbench({
 
       {promptExpanded && currentDraft.prompt && (
         <section className="editorial-surface rounded-2xl p-5">
-          <p className="text-sm text-ink whitespace-pre-line">
+          <p className="text-reading text-ink whitespace-pre-line">
             {currentDraft.prompt.promptText}
           </p>
           {activeTaskType === "task1" && (
@@ -492,7 +492,7 @@ export function EvaluationWorkbench({
       {/* Examiner Executive Summary + 4 Official Criterion Cards */}
       <section className="space-y-4">
         <div className="editorial-surface rounded-2xl p-5">
-          <p className="text-sm sm:text-base text-ink leading-relaxed">
+          <p className="text-body text-ink">
             {ev.examinerSummary}
           </p>
         </div>
@@ -518,7 +518,7 @@ export function EvaluationWorkbench({
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <span
-                      className={`px-2 py-0.5 rounded text-xs font-mono font-bold ${meta.badgeClass}`}
+                      className={`px-2 py-0.5 rounded text-caption font-mono font-bold ${meta.badgeClass}`}
                     >
                       {key === "TA_TR"
                         ? activeTaskType === "task1"
@@ -526,21 +526,21 @@ export function EvaluationWorkbench({
                           : "Task Response"
                         : meta.full}
                     </span>
-                    <span className="font-mono text-lg font-bold tabular-nums text-ink">
+                    <span className="font-mono text-heading font-bold tabular-nums text-ink">
                       {score.toFixed(1)}
                     </span>
                   </div>
-                  <p className="text-xs text-ink-secondary leading-relaxed">
+                  <p className="text-body text-ink-secondary">
                     {crit?.descriptorSummary}
                   </p>
                 </div>
 
                 {crit?.howToGainHalfBand && (
                   <div className="pt-2.5 border-t border-line">
-                    <span className="block text-xs font-mono uppercase text-accent font-semibold mb-0.5">
+                    <span className="block text-caption font-mono uppercase text-accent font-semibold mb-0.5">
                       Next +0.5 Unlock
                     </span>
-                    <p className="text-xs text-ink font-medium leading-snug">
+                    <p className="text-body text-ink font-medium">
                       {crit.howToGainHalfBand}
                     </p>
                   </div>
@@ -557,7 +557,7 @@ export function EvaluationWorkbench({
           id="tab-annotated-essay"
           type="button"
           onClick={() => setActiveView("annotated")}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-label font-semibold transition cursor-pointer ${
             activeView === "annotated"
               ? "bg-accent text-accent-fg"
               : "bg-surface border border-line text-ink-secondary hover:text-ink"
@@ -571,7 +571,7 @@ export function EvaluationWorkbench({
           id="tab-band8-rewrite"
           type="button"
           onClick={() => setActiveView("rewrite")}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-label font-semibold transition cursor-pointer ${
             activeView === "rewrite"
               ? "bg-accent text-accent-fg"
               : "bg-surface border border-line text-ink-secondary hover:text-ink"
@@ -588,7 +588,7 @@ export function EvaluationWorkbench({
             setRedraftText(latestDraft?.essayText || currentDraft.essayText);
             setActiveView("redraft");
           }}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-label font-semibold transition cursor-pointer ${
             activeView === "redraft"
               ? "bg-accent text-accent-fg"
               : "bg-surface border border-line text-ink-secondary hover:text-ink"
@@ -610,7 +610,7 @@ export function EvaluationWorkbench({
                     key={cat}
                     type="button"
                     onClick={() => setCategoryFilter(cat)}
-                    className={`px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md text-label font-mono font-semibold transition cursor-pointer ${
                       categoryFilter === cat
                         ? "bg-ink text-canvas"
                         : cat === "ALL"
@@ -622,7 +622,7 @@ export function EvaluationWorkbench({
                   </button>
                 ))}
               </div>
-              <span className="text-xs font-mono text-ink-muted">
+              <span className="text-caption font-mono text-ink-muted">
                 {currentDraft.wordCount} words
               </span>
             </div>
@@ -637,7 +637,7 @@ export function EvaluationWorkbench({
           </div>
 
           <div className="lg:col-span-5 space-y-3">
-            <h2 className="font-serif text-lg font-semibold text-ink">
+            <h2 className="font-serif text-heading font-semibold text-ink">
               Examiner Marginalia &amp; Upgrades
             </h2>
             {annotations
@@ -655,7 +655,7 @@ export function EvaluationWorkbench({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`px-2 py-0.5 rounded text-xs font-mono font-bold uppercase span-${ann.category}`}
+                        className={`px-2 py-0.5 rounded text-caption font-mono font-bold uppercase span-${ann.category}`}
                       >
                         {CRITERION_META[ann.category]?.short || ann.category} ·{" "}
                         {ann.severity}
@@ -668,7 +668,7 @@ export function EvaluationWorkbench({
                           handleSaveAnnotationToVault(ann);
                         }}
                         disabled={saved}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline cursor-pointer disabled:opacity-60"
+                        className="inline-flex items-center gap-1 text-label font-medium text-accent hover:underline cursor-pointer disabled:opacity-60"
                       >
                         {saved ? (
                           <>
@@ -682,7 +682,7 @@ export function EvaluationWorkbench({
                       </button>
                     </div>
 
-                    <div className="text-xs space-y-1">
+                    <div className="text-body space-y-1">
                       <p className="line-through text-ink-muted">
                         &ldquo;{ann.originalSpan}&rdquo;
                       </p>
@@ -691,7 +691,7 @@ export function EvaluationWorkbench({
                       </p>
                     </div>
 
-                    <p className="text-xs text-ink-secondary leading-relaxed">
+                    <p className="text-body text-ink-secondary">
                       {ann.explanation}
                     </p>
                   </div>
@@ -699,7 +699,7 @@ export function EvaluationWorkbench({
               })}
 
             {annotations.length === 0 && (
-              <p className="text-xs text-ink-muted">
+              <p className="text-label text-ink-muted">
                 No inline span annotations returned for this draft.
               </p>
             )}
@@ -714,11 +714,11 @@ export function EvaluationWorkbench({
             <div className="editorial-surface rounded-2xl p-5 space-y-2">
               <div className="flex items-center gap-2 text-accent">
                 <Sparkles className="w-4 h-4" />
-                <h2 className="font-serif text-base font-semibold text-ink">
+                <h2 className="font-serif text-heading font-semibold text-ink">
                   What Changed to Reach Band 8.0+ (Preserving Your Exact Arguments)
                 </h2>
               </div>
-              <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-ink-secondary pt-1">
+              <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 text-body text-ink-secondary pt-1">
                 {rewriteChanges.map((change, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <ArrowUpRight className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5" />
@@ -732,10 +732,10 @@ export function EvaluationWorkbench({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="editorial-surface rounded-2xl p-6 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-line">
-                <span className="text-xs font-mono uppercase text-ink-muted">
+                <span className="text-caption font-mono uppercase text-ink-muted">
                   Your Draft v{currentDraft.version} (Band {ev.overallBand.toFixed(1)})
                 </span>
-                <span className="text-xs font-mono text-ink-muted">
+                <span className="text-caption font-mono text-ink-muted">
                   {currentDraft.wordCount} words
                 </span>
               </div>
@@ -746,10 +746,10 @@ export function EvaluationWorkbench({
 
             <div className="editorial-surface rounded-2xl p-6 space-y-3 border-accent/40">
               <div className="flex items-center justify-between pb-2 border-b border-line">
-                <span className="text-xs font-mono uppercase font-semibold text-accent">
+                <span className="text-caption font-mono uppercase font-semibold text-accent">
                   Your Arguments Elevated to Band 8.0+
                 </span>
-                <span className="text-xs font-mono text-ink-muted">
+                <span className="text-caption font-mono text-ink-muted">
                   {countEssayWords(ev.targetBandRewrite)} words
                 </span>
               </div>
@@ -767,26 +767,26 @@ export function EvaluationWorkbench({
           <div className="lg:col-span-4 editorial-surface rounded-2xl p-5 space-y-4">
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-accent" />
-              <h2 className="font-serif text-base font-semibold text-ink">
+              <h2 className="font-serif text-heading font-semibold text-ink">
                 Top 3 Priorities for Draft v{(latestDraft?.version || 1) + 1}
               </h2>
             </div>
 
-            <ol className="space-y-2.5 text-xs text-ink-secondary list-decimal list-inside">
+            <ol className="space-y-2.5 text-body text-ink-secondary list-decimal list-inside">
               {topPriorities.map((p, idx) => (
-                <li key={idx} className="leading-relaxed text-ink font-medium">
+                <li key={idx} className="text-ink font-medium">
                   {p}
                 </li>
               ))}
             </ol>
 
             <div className="pt-3 border-t border-line space-y-2">
-              <span className="block text-xs font-mono uppercase text-ink-muted">
+              <span className="block text-caption font-mono uppercase text-ink-muted">
                 Key Span Fixes to Apply
               </span>
               <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
                 {annotations.map((ann) => (
-                  <div key={ann.id} className="p-2.5 rounded-lg bg-subtle text-xs">
+                  <div key={ann.id} className="p-2.5 rounded-lg bg-subtle text-body">
                     <p className="line-through text-ink-muted">{ann.originalSpan}</p>
                     <p className="font-semibold text-ink mt-0.5">→ {ann.replacement}</p>
                   </div>
@@ -797,7 +797,7 @@ export function EvaluationWorkbench({
 
           <div className="lg:col-span-8 editorial-surface rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-line">
-              <span className="text-xs font-mono font-semibold text-ink">
+              <span className="text-caption font-mono font-semibold text-ink">
                 Editing Draft v{(latestDraft?.version || 1) + 1} · {redraftWords} /{" "}
                 {minWords}+ words
               </span>
@@ -806,7 +806,7 @@ export function EvaluationWorkbench({
                 type="button"
                 disabled={redraftSubmitting || redraftWords < 15}
                 onClick={handleSubmitRedraft}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold transition cursor-pointer disabled:opacity-50"
               >
                 {redraftSubmitting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -822,7 +822,7 @@ export function EvaluationWorkbench({
             </div>
 
             {redraftSubmitting && redraftStage && (
-              <div className="p-3 rounded-xl border border-accent/35 bg-accent-soft/60 flex items-center gap-2 text-xs text-ink">
+              <div className="p-3 rounded-xl border border-accent/35 bg-accent-soft/60 flex items-center gap-2 text-label text-ink">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-accent shrink-0" />
                 <span className="font-medium">{redraftStage}</span>
               </div>
@@ -842,7 +842,7 @@ export function EvaluationWorkbench({
             {redraftError && (
               <div
                 role="alert"
-                className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-xs ${
+                className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-label ${
                   redraftErrorKind === "timeout"
                     ? "border-warm bg-warm-soft text-ink"
                     : "border-red-400 bg-red-500/10 text-red-600 dark:text-red-300"
@@ -861,7 +861,7 @@ export function EvaluationWorkbench({
                   type="button"
                   disabled={redraftSubmitting}
                   onClick={handleSubmitRedraft}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold transition cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold transition cursor-pointer shrink-0"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Retry Re-Score</span>

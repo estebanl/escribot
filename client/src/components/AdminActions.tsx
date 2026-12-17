@@ -22,7 +22,7 @@ export function CompPlanToggle({ userId, compPro }: { userId: string; compPro: b
       type="button"
       onClick={toggle}
       disabled={busy}
-      className="text-xs px-2 py-1 rounded border border-line-strong hover:bg-subtle disabled:opacity-50 cursor-pointer whitespace-nowrap"
+      className="text-label px-2 py-1 rounded border border-line-strong hover:bg-subtle disabled:opacity-50 cursor-pointer whitespace-nowrap"
     >
       {compPro ? "Remove comp Pro" : "Give comp Pro"}
     </button>
@@ -62,11 +62,11 @@ export function MigrateImagesButton({ count }: { count: number }) {
         type="button"
         onClick={run}
         disabled={busy || count === 0}
-        className="px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium disabled:opacity-50 cursor-pointer"
+        className="px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-medium disabled:opacity-50 cursor-pointer"
       >
         {busy ? "Moving..." : `Move ${count} inline image${count === 1 ? "" : "s"} to storage`}
       </button>
-      {message && <span className="text-sm text-ink-secondary">{message}</span>}
+      {message && <span className="text-label text-ink-secondary">{message}</span>}
     </div>
   );
 }

@@ -89,7 +89,7 @@ export function AiLimitNotice({
         )}
         <div className="space-y-1">
           <p className="font-semibold text-ink">{TITLES[limit.code]}</p>
-          <p className="text-sm text-ink-secondary">
+          <p className="text-body text-ink-secondary">
             {limit.message}
             {savedNote ? ` ${savedNote}` : ""}
           </p>
@@ -99,7 +99,7 @@ export function AiLimitNotice({
       {limit.code === "verification_required" ? (
         <div className="flex flex-wrap items-center gap-3 pl-8">
           {resent ? (
-            <p className="text-sm text-ink">Check your inbox for a new link.</p>
+            <p className="text-body text-ink">Check your inbox for a new link.</p>
           ) : (
             <button type="button" className="btn btn-sm btn-primary" onClick={resend} disabled={busy}>
               {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -119,14 +119,14 @@ export function AiLimitNotice({
             {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {price ? `Upgrade to Pro · ${price}/month` : "Upgrade to Pro"}
           </button>
-          <Link to="/pricing" className="text-sm text-ink-secondary hover:text-ink underline-offset-2 hover:underline">
+          <Link to="/pricing" className="text-label text-ink-secondary hover:text-ink underline-offset-2 hover:underline">
             Compare plans
           </Link>
         </div>
       ) : null}
 
       {error && (
-        <p role="alert" className="text-sm pl-8" style={{ color: "var(--status-danger)" }}>
+        <p role="alert" className="text-body pl-8" style={{ color: "var(--status-danger)" }}>
           {error}
         </p>
       )}

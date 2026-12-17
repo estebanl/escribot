@@ -77,11 +77,11 @@ export function AppShell({
             <div className="w-9 h-9 rounded-lg bg-accent text-accent-fg flex items-center justify-center transition-transform group-hover:scale-105">
               <Feather className="w-4 h-4" />
             </div>
-            <div className="leading-tight">
-              <span className="font-serif text-lg font-semibold tracking-tight text-ink block">
+            <div>
+              <span className="font-serif text-body font-semibold tracking-tight text-ink block">
                 Escribot
               </span>
-              <span className="text-xs font-mono uppercase tracking-widest text-ink-muted hidden sm:block">
+              <span className="text-caption font-mono uppercase tracking-widest text-ink-muted hidden sm:block lg:hidden xl:block">
                 Academic IELTS Studio
               </span>
             </div>
@@ -102,7 +102,7 @@ export function AppShell({
                   key={item.href}
                   id={item.id}
                   to={item.href}
-                  className={`flex items-center gap-2 px-2 xl:px-3 h-16 border-b-2 text-sm font-medium whitespace-nowrap transition ${
+                  className={`flex items-center gap-2 px-2 xl:px-3 h-16 border-b-2 text-label font-medium whitespace-nowrap transition ${
                     active
                       ? "border-accent text-ink font-semibold"
                       : "border-transparent text-ink-secondary hover:text-ink hover:border-line-strong"
@@ -144,7 +144,7 @@ export function AppShell({
                 to="/pricing"
                 title="Upgrade to Pro"
                 aria-label="Upgrade to Pro"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium transition"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-medium transition"
               >
                 <Sparkles className="w-4 h-4" />
                 <span className="hidden md:inline lg:hidden xl:inline">Upgrade</span>
@@ -173,10 +173,10 @@ export function AppShell({
         {children}
       </main>
 
-      <footer className="border-t border-line mb-16 lg:mb-0">
+      <footer className="border-t border-line mb-20 lg:mb-0">
         <nav
           aria-label="Footer"
-          className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-muted"
+          className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap gap-x-5 gap-y-1 text-caption text-ink-muted"
         >
           <Link to="/pricing" className="hover:text-ink">
             Pricing
@@ -194,7 +194,7 @@ export function AppShell({
       {/* Mobile Companion Bottom Navigation */}
       <nav
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-surface/95 backdrop-blur-md px-2 py-1.5 flex items-center justify-around"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-surface/95 backdrop-blur-md px-1 py-1.5 flex items-center gap-1 overflow-x-auto"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -205,7 +205,7 @@ export function AppShell({
               key={item.href}
               id={`${item.id}-mobile`}
               to={item.href}
-              className={`flex flex-col items-center gap-0.5 flex-1 min-w-0 py-1.5 rounded-lg text-[10px] sm:text-xs font-medium transition ${
+              className={`flex flex-col items-center gap-0.5 flex-1 min-w-fit py-1.5 rounded-lg text-caption font-medium transition ${
                 active ? "text-accent font-semibold" : "text-ink-muted hover:text-ink"
               }`}
             >
