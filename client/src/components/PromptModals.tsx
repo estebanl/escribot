@@ -307,10 +307,10 @@ export function CustomPromptModal({
       <div className="w-full max-w-xl editorial-surface rounded-2xl p-6 sm:p-7 my-8">
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h2 className="font-serif text-xl font-semibold text-ink">
+            <h2 className="font-serif text-heading font-semibold text-ink">
               {editing ? "Edit Task" : "Upload Custom or Prep-Book Task"}
             </h2>
-            <p className="text-xs text-ink-secondary mt-0.5">
+            <p className="text-label text-ink-secondary mt-0.5">
               {editing ? "Change the instructions, or" : "Paste instructions and"} press <kbd className="font-mono px-1.5 py-0.5 rounded bg-subtle">Ctrl/Cmd+V</kbd> anywhere to {editing ? "replace the" : "attach a"} Task 1 chart screenshot.
             </p>
           </div>
@@ -325,7 +325,7 @@ export function CustomPromptModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {editing && usageCount > 0 && (
-            <p id="edit-prompt-usage-notice" className="text-xs text-ink-secondary rounded-lg bg-subtle px-3 py-2">
+            <p id="edit-prompt-usage-notice" className="text-label text-ink-secondary rounded-lg bg-subtle px-3 py-2">
               {usageCount === 1
                 ? "You have practised this task once. That session will show the edited task; its scores stay as graded."
                 : `You have practised this task ${usageCount} times. Those sessions will show the edited task; their scores stay as graded.`}
@@ -341,7 +341,7 @@ export function CustomPromptModal({
                 setTaskType("task1");
                 setCategory("line");
               }}
-              className={`py-2 rounded-lg text-xs font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`py-2 rounded-lg text-label font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                 taskType === "task1"
                   ? "bg-surface text-ink shadow-xs"
                   : "text-ink-secondary"
@@ -358,7 +358,7 @@ export function CustomPromptModal({
                 setTaskType("task2");
                 setCategory("opinion");
               }}
-              className={`py-2 rounded-lg text-xs font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`py-2 rounded-lg text-label font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                 taskType === "task2"
                   ? "bg-surface text-ink shadow-xs"
                   : "text-ink-secondary"
@@ -370,13 +370,13 @@ export function CustomPromptModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium text-ink-secondary mb-1">
+              <label className="block text-label font-medium text-ink-secondary mb-1">
                 Task Archetype
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as PromptCategory)}
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
               >
                 {categories.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -386,7 +386,7 @@ export function CustomPromptModal({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink-secondary mb-1">
+              <label className="block text-label font-medium text-ink-secondary mb-1">
                 Short Title
               </label>
               <input
@@ -395,11 +395,11 @@ export function CustomPromptModal({
                 maxLength={TEXT_LIMITS.shortText}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Cambridge 18 Test 2..."
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink-secondary mb-1">
+              <label className="block text-label font-medium text-ink-secondary mb-1">
                 Subject Topic
               </label>
               <input
@@ -408,7 +408,7 @@ export function CustomPromptModal({
                 maxLength={TEXT_LIMITS.shortText}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="Economics, Energy..."
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
               />
             </div>
           </div>
@@ -416,7 +416,7 @@ export function CustomPromptModal({
           {taskType === "task1" && (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-ink-secondary">
+                <label className="block text-label font-medium text-ink-secondary">
                   {`Chart / Diagram / Map Screenshot (${
                     isUploadedSvg || usingGeneratedSvg ? "SVG" : "WebP Compressed"
                   })`}
@@ -426,7 +426,7 @@ export function CustomPromptModal({
                     <button
                       type="button"
                       onClick={() => setPreviewMode("svg")}
-                      className={`px-2 py-0.5 rounded-md text-xs font-medium transition cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-md text-label font-medium transition cursor-pointer ${
                         previewMode === "svg"
                           ? "bg-surface text-ink shadow-xs"
                           : "text-ink-secondary hover:text-ink"
@@ -437,7 +437,7 @@ export function CustomPromptModal({
                     <button
                       type="button"
                       onClick={() => setPreviewMode("original")}
-                      className={`px-2 py-0.5 rounded-md text-xs font-medium transition cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-md text-label font-medium transition cursor-pointer ${
                         previewMode === "original"
                           ? "bg-surface text-ink shadow-xs"
                           : "text-ink-secondary hover:text-ink"
@@ -465,7 +465,7 @@ export function CustomPromptModal({
                       type="button"
                       disabled={transforming}
                       onClick={clearImageState}
-                      className="absolute top-2 right-2 px-2 py-1 rounded bg-slate-900/80 text-white text-xs cursor-pointer disabled:opacity-50"
+                      className="absolute top-2 right-2 px-2 py-1 rounded bg-slate-900/80 text-white text-label cursor-pointer disabled:opacity-50"
                     >
                       Remove
                     </button>
@@ -473,7 +473,7 @@ export function CustomPromptModal({
 
                   {canTransformSvg && !isUploadedSvg && (
                     <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                      <span className="text-xs text-ink-secondary">
+                      <span className="text-label text-ink-secondary">
                         {usingGeneratedSvg
                           ? "Clean SVG selected — saving will store the SVG version."
                           : svgDataUrl
@@ -485,7 +485,7 @@ export function CustomPromptModal({
                         type="button"
                         disabled={transforming || saving}
                         onClick={handleTransformToSvg}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-surface hover:bg-subtle text-xs font-medium text-ink disabled:opacity-50 transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-surface hover:bg-subtle text-label font-medium text-ink disabled:opacity-50 transition cursor-pointer"
                       >
                         {transforming ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
@@ -508,7 +508,7 @@ export function CustomPromptModal({
               ) : (
                 <label className="flex flex-col items-center justify-center gap-2 py-6 px-4 rounded-xl border border-dashed border-line-strong bg-canvas hover:bg-subtle transition cursor-pointer text-center">
                   <ImageIcon className="w-6 h-6 text-accent" />
-                  <span className="text-xs text-ink-secondary">
+                  <span className="text-label text-ink-secondary">
                     Click to select an image, drag &amp; drop, or paste screenshot (<span className="font-mono">Ctrl+V</span>)
                   </span>
                   <input
@@ -523,7 +523,7 @@ export function CustomPromptModal({
           )}
 
           <div>
-            <label className="block text-xs font-medium text-ink-secondary mb-1">
+            <label className="block text-label font-medium text-ink-secondary mb-1">
               Prompt Instructions *
             </label>
             <textarea
@@ -537,18 +537,18 @@ export function CustomPromptModal({
                   ? "The chart below shows... Summarise the information by selecting and reporting the main features, and make comparisons where relevant."
                   : "Some people believe that... Discuss both these views and give your own opinion."
               }
-              className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+              className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-body text-ink"
             />
           </div>
 
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p className="text-label text-red-600">{error}</p>}
           {limit && <AiLimitNotice id="prompt-limit-notice" limit={limit} />}
 
           <div className="flex items-center justify-end gap-2.5 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-line text-sm text-ink-secondary hover:text-ink cursor-pointer"
+              className="px-4 py-2 rounded-lg border border-line text-label text-ink-secondary hover:text-ink cursor-pointer"
             >
               Cancel
             </button>
@@ -556,7 +556,7 @@ export function CustomPromptModal({
               id="save-custom-prompt-btn"
               type="submit"
               disabled={saving || transforming || !promptText.trim()}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-medium disabled:opacity-50 cursor-pointer"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -615,10 +615,10 @@ export function DeletePromptDialog({
         aria-labelledby="delete-prompt-title"
         className="w-full max-w-md editorial-surface rounded-2xl p-6 space-y-4"
       >
-        <h2 id="delete-prompt-title" className="font-serif text-xl font-semibold text-ink">
+        <h2 id="delete-prompt-title" className="font-serif text-heading font-semibold text-ink">
           Delete this task?
         </h2>
-        <p className="text-sm text-ink-secondary">
+        <p className="text-body text-ink-secondary">
           {usageCount > 0
             ? `“${prompt.title}” will be removed from your library. You have practised it ${
                 usageCount === 1 ? "once" : `${usageCount} times`
@@ -627,12 +627,12 @@ export function DeletePromptDialog({
               } the task and its image, to resume or review.`
             : `“${prompt.title}” and its image will be removed from your library.`}
         </p>
-        {error && <p className="text-xs text-red-600">{error}</p>}
+        {error && <p className="text-label text-red-600">{error}</p>}
         <div className="flex items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-line text-sm text-ink-secondary hover:text-ink cursor-pointer"
+            className="px-4 py-2 rounded-lg border border-line text-label text-ink-secondary hover:text-ink cursor-pointer"
           >
             Cancel
           </button>
@@ -641,7 +641,7 @@ export function DeletePromptDialog({
             type="button"
             disabled={deleting}
             onClick={handleDelete}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium disabled:opacity-50 cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-label font-medium disabled:opacity-50 cursor-pointer"
           >
             {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
             <span>Delete</span>
@@ -699,7 +699,7 @@ export function GeneratePromptModal({
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="w-full max-w-md editorial-surface rounded-2xl p-6 sm:p-7">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-serif text-xl font-semibold text-ink">
+          <h2 className="font-serif text-heading font-semibold text-ink">
             Generate Fresh IELTS Prompt
           </h2>
           <button
@@ -719,7 +719,7 @@ export function GeneratePromptModal({
                 setTaskType("task1");
                 setCategory("line");
               }}
-              className={`py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`py-2 rounded-lg text-label font-semibold transition cursor-pointer ${
                 taskType === "task1"
                   ? "bg-surface text-ink shadow-xs"
                   : "text-ink-secondary"
@@ -733,7 +733,7 @@ export function GeneratePromptModal({
                 setTaskType("task2");
                 setCategory("opinion");
               }}
-              className={`py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`py-2 rounded-lg text-label font-semibold transition cursor-pointer ${
                 taskType === "task2"
                   ? "bg-surface text-ink shadow-xs"
                   : "text-ink-secondary"
@@ -744,13 +744,13 @@ export function GeneratePromptModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-ink-secondary mb-1">
+            <label className="block text-label font-medium text-ink-secondary mb-1">
               Archetype
             </label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as PromptCategory)}
-              className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+              className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-body text-ink"
             >
               {categories.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -761,7 +761,7 @@ export function GeneratePromptModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-ink-secondary mb-1">
+            <label className="block text-label font-medium text-ink-secondary mb-1">
               Optional Topic Focus
             </label>
             <input
@@ -770,18 +770,18 @@ export function GeneratePromptModal({
               maxLength={TEXT_LIMITS.shortText}
               onChange={(e) => setTopic(e.target.value)}
               placeholder="e.g., Renewable Desalination, Urban Housing, Telemedicine..."
-              className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+              className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-body text-ink"
             />
           </div>
 
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p className="text-label text-red-600">{error}</p>}
           {limit && <AiLimitNotice id="prompt-limit-notice" limit={limit} />}
 
           <div className="flex items-center justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-line text-sm text-ink-secondary cursor-pointer"
+              className="px-4 py-2 rounded-lg border border-line text-label text-ink-secondary cursor-pointer"
             >
               Cancel
             </button>
@@ -789,7 +789,7 @@ export function GeneratePromptModal({
               id="confirm-generate-prompt-btn"
               type="submit"
               disabled={generating}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-medium disabled:opacity-50 cursor-pointer"
             >
               {generating ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

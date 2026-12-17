@@ -67,7 +67,7 @@ export function ModelProvidersDialog({ providers, onClose, onChanged }: Props) {
         className="w-full max-w-2xl editorial-surface rounded-2xl my-8"
       >
         <div className="flex items-center justify-between px-6 pt-5 pb-4">
-          <h2 id={titleId} className="font-serif text-xl font-semibold text-ink">
+          <h2 id={titleId} className="font-serif text-heading font-semibold text-ink">
             Model providers
           </h2>
           <button
@@ -84,8 +84,8 @@ export function ModelProvidersDialog({ providers, onClose, onChanged }: Props) {
         <div className="px-6 pb-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-ink">Configured providers</h3>
-              <p className="text-sm text-ink-secondary mt-0.5">
+              <h3 className="text-body font-semibold text-ink">Configured providers</h3>
+              <p className="text-body text-ink-secondary mt-0.5">
                 Use models from other providers with your own API keys. Keys are encrypted
                 and only used to call that provider.
               </p>
@@ -97,7 +97,7 @@ export function ModelProvidersDialog({ providers, onClose, onChanged }: Props) {
                 aria-haspopup="listbox"
                 aria-expanded={pickerOpen}
                 onClick={() => setPickerOpen((o) => !o)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-sm font-medium text-ink cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-label font-medium text-ink cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Add provider
@@ -129,7 +129,7 @@ export function ModelProvidersDialog({ providers, onClose, onChanged }: Props) {
           )}
 
           {configured.length === 0 && !setupProvider ? (
-            <p className="text-sm text-ink-muted py-6 text-center border border-dashed border-line-strong rounded-xl">
+            <p className="text-body text-ink-muted py-6 text-center border border-dashed border-line-strong rounded-xl">
               No providers yet. Choose <span className="font-medium text-ink">Add provider</span> to
               connect one with your API key.
             </p>
@@ -218,12 +218,12 @@ function ProviderPicker({
             setActive(0);
           }}
           onKeyDown={onKeyDown}
-          className="w-full py-2.5 bg-transparent text-sm text-ink placeholder:text-ink-muted outline-none"
+          className="w-full py-2.5 bg-transparent text-label text-ink placeholder:text-ink-muted outline-none"
         />
       </div>
       <ul id={listId} role="listbox" className="max-h-80 overflow-y-auto p-1.5">
         {matches.length === 0 && (
-          <li className="px-3 py-4 text-sm text-ink-muted text-center">
+          <li className="px-3 py-4 text-label text-ink-muted text-center">
             {providers.length === 0 ? "Every provider is already configured." : "No providers match."}
           </li>
         )}
@@ -242,8 +242,8 @@ function ProviderPicker({
           >
             <ProviderIcon id={p.id} size={24} />
             <div className="min-w-0">
-              <div className="text-sm font-medium text-ink">{p.name}</div>
-              <div className="text-xs text-ink-secondary leading-relaxed">{p.description}</div>
+              <div className="text-label font-medium text-ink">{p.name}</div>
+              <div className="text-label text-ink-secondary">{p.description}</div>
             </div>
           </li>
         ))}
@@ -338,12 +338,12 @@ function SetupCard({
         <ProviderIcon id={provider.id} />
         <div>
           <div className="font-medium text-ink">{provider.name}</div>
-          <div className="text-xs text-ink-secondary">{provider.description}</div>
+          <div className="text-label text-ink-secondary">{provider.description}</div>
         </div>
       </div>
 
       <div>
-        <label htmlFor={`setup-key-${provider.id}`} className="block text-xs font-medium text-ink-secondary mb-1">
+        <label htmlFor={`setup-key-${provider.id}`} className="block text-label font-medium text-ink-secondary mb-1">
           API key
         </label>
         <input
@@ -355,10 +355,10 @@ function SetupCard({
           onChange={(e) => setApiKey(e.target.value)}
           onBlur={() => void loadLatest()}
           placeholder={`Paste your ${provider.name} API key`}
-          className="w-full px-3 py-2 rounded-lg bg-surface border border-line-strong text-sm font-mono text-ink"
+          className="w-full px-3 py-2 rounded-lg bg-surface border border-line-strong text-body font-mono text-ink"
         />
         {!isOpenRouter && (
-          <p className="text-xs mt-1.5 text-ink-muted" aria-live="polite">
+          <p className="text-label mt-1.5 text-ink-muted" aria-live="polite">
             {liveState === "loading" ? (
               <span className="inline-flex items-center gap-1">
                 <Loader2 className="w-3 h-3 animate-spin" /> Loading the latest models…
@@ -388,7 +388,7 @@ function SetupCard({
       />
 
       {error && (
-        <p role="alert" className="text-sm" style={{ color: "var(--status-danger)" }}>
+        <p role="alert" className="text-body" style={{ color: "var(--status-danger)" }}>
           {error}
         </p>
       )}
@@ -397,14 +397,14 @@ function SetupCard({
         <button
           type="button"
           onClick={onCancel}
-          className="px-3.5 py-2 rounded-lg text-sm font-medium text-ink-secondary hover:bg-subtle cursor-pointer"
+          className="px-3.5 py-2 rounded-lg text-label font-medium text-ink-secondary hover:bg-subtle cursor-pointer"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={busy || models.length === 0}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-sm font-semibold cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer disabled:opacity-50"
         >
           {busy && <Loader2 className="w-4 h-4 animate-spin" />}
           Add {provider.name}
@@ -478,7 +478,7 @@ function ProviderCard({
         <div className="min-w-0 flex-1">
           <div className="font-medium text-ink">{provider.name}</div>
           {envOnly && (
-            <div className="text-xs text-ink-secondary">
+            <div className="text-label text-ink-secondary">
               Included with your Escribot plan. Add your own key to remove plan limits.
             </div>
           )}
@@ -506,7 +506,7 @@ function ProviderCard({
 
       <div className="px-4 py-3 space-y-4">
         <div>
-          <div className="text-xs font-medium text-ink-secondary mb-1">API key</div>
+          <div className="text-label font-medium text-ink-secondary mb-1">API key</div>
           {replacing ? (
             <form onSubmit={saveKey} className="flex flex-col sm:flex-row gap-2">
               <input
@@ -517,7 +517,7 @@ function ProviderCard({
                 value={newKey}
                 onChange={(e) => setNewKey(e.target.value)}
                 placeholder={`Paste a new ${provider.name} API key`}
-                className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-surface border border-line-strong text-sm font-mono text-ink"
+                className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-surface border border-line-strong text-label font-mono text-ink"
               />
               <div className="flex gap-2 justify-end">
                 <button
@@ -526,14 +526,14 @@ function ProviderCard({
                     setReplacing(false);
                     setNewKey("");
                   }}
-                  className="px-3 py-2 rounded-lg text-sm text-ink-secondary hover:bg-subtle cursor-pointer"
+                  className="px-3 py-2 rounded-lg text-label text-ink-secondary hover:bg-subtle cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={busy || !newKey.trim()}
-                  className="px-3 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-sm font-semibold cursor-pointer disabled:opacity-50"
+                  className="px-3 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Save key
                 </button>
@@ -541,13 +541,13 @@ function ProviderCard({
             </form>
           ) : (
             <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-sm text-ink truncate">
+              <span className="font-mono text-label text-ink truncate">
                 {provider.maskedStoredKey ?? "Escribot's key"}
               </span>
               <button
                 type="button"
                 onClick={() => setReplacing(true)}
-                className="shrink-0 text-sm font-medium text-accent hover:underline cursor-pointer"
+                className="shrink-0 text-label font-medium text-accent hover:underline cursor-pointer"
               >
                 {provider.hasStoredKey ? "Replace" : "Add your key"}
               </button>
@@ -564,7 +564,7 @@ function ProviderCard({
         />
 
         {error && (
-          <p role="alert" className="text-sm" style={{ color: "var(--status-danger)" }}>
+          <p role="alert" className="text-body" style={{ color: "var(--status-danger)" }}>
             {error}
           </p>
         )}
@@ -612,14 +612,14 @@ function ModelList({
 
   return (
     <div>
-      <div className="text-xs font-medium text-ink-secondary mb-1.5">Models ({models.length})</div>
+      <div className="text-label font-medium text-ink-secondary mb-1.5">Models ({models.length})</div>
       <ul className="space-y-1.5">
         {models.map((m) => (
           <li
             key={m}
             className="flex items-center justify-between gap-2 pl-3 pr-1.5 py-1.5 rounded-lg bg-subtle"
           >
-            <span className="font-mono text-sm text-ink truncate">{m}</span>
+            <span className="font-mono text-label text-ink truncate">{m}</span>
             <button
               type="button"
               disabled={disabled || models.length <= 1}
@@ -654,13 +654,13 @@ function ModelList({
             }
           }}
           placeholder={providerId === "openrouter" ? "vendor/model" : "Model name"}
-          className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-surface border border-line-strong text-sm font-mono text-ink"
+          className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-surface border border-line-strong text-label font-mono text-ink"
         />
         <button
           type="button"
           disabled={disabled || !draft.trim()}
           onClick={() => void add()}
-          className="px-3 py-1.5 rounded-lg border border-line-strong text-sm font-medium text-ink hover:bg-subtle cursor-pointer disabled:opacity-50"
+          className="px-3 py-1.5 rounded-lg border border-line-strong text-label font-medium text-ink hover:bg-subtle cursor-pointer disabled:opacity-50"
         >
           Add
         </button>
@@ -677,7 +677,7 @@ function ModelList({
         </datalist>
       )}
       {error && (
-        <p className="text-xs mt-1.5" style={{ color: "var(--status-danger)" }}>
+        <p className="text-label mt-1.5" style={{ color: "var(--status-danger)" }}>
           {error}
         </p>
       )}

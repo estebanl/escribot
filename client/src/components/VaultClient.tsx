@@ -97,13 +97,13 @@ export function VaultClient({
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-7 space-y-6">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-line">
         <div className="space-y-1.5">
-          <span className="text-xs font-mono uppercase tracking-wider text-accent font-semibold">
+          <span className="text-caption font-mono uppercase tracking-wider text-accent font-semibold">
             Personal Retention Deck · {items.length} Saved Entries
           </span>
-          <h1 className="font-serif text-3xl font-semibold text-ink">
+          <h1 className="font-serif text-title font-semibold text-ink">
             Error &amp; Academic Collocation Vault
           </h1>
-          <p className="text-sm text-ink-secondary max-w-2xl">
+          <p className="text-body text-ink-secondary max-w-2xl">
             Every graded essay automatically populates your Vault with recurring grammar
             slips, L1 transfer traps, and Band 8.0+ academic collocations.
           </p>
@@ -118,7 +118,7 @@ export function VaultClient({
               setFlipped(false);
               setCardIndex(0);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer"
           >
             <Layers className="w-4 h-4" />
             <span>{mode === "list" ? "Flashcard Review" : "Back to Vault List"}</span>
@@ -127,7 +127,7 @@ export function VaultClient({
           <button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface hover:bg-subtle text-xs font-semibold text-ink cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface hover:bg-subtle text-label font-semibold text-ink cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Add Card</span>
@@ -147,7 +147,7 @@ export function VaultClient({
               setCardIndex(0);
               setFlipped(false);
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-label font-mono font-semibold transition cursor-pointer ${
               filterCriterion === crit
                 ? "bg-ink text-canvas"
                 : "bg-surface border border-line text-ink-secondary hover:text-ink"
@@ -161,7 +161,7 @@ export function VaultClient({
       {/* FLASHCARD REVIEW DECK (Great on Mobile & Desktop) */}
       {mode === "flashcards" && activeCard ? (
         <div className="max-w-xl mx-auto py-4 space-y-4">
-          <div className="flex items-center justify-between text-xs font-mono text-ink-muted">
+          <div className="flex items-center justify-between text-caption font-mono text-ink-muted">
             <span>
               Card {(cardIndex % filtered.length) + 1} of {filtered.length}
             </span>
@@ -174,7 +174,7 @@ export function VaultClient({
           >
             <div className="flex items-center justify-between">
               <span
-                className={`px-2.5 py-0.5 rounded text-xs font-mono font-bold span-${activeCard.criterion}`}
+                className={`px-2.5 py-0.5 rounded text-caption font-mono font-bold span-${activeCard.criterion}`}
               >
                 {activeCard.criterion} ·{" "}
                 {flipped ? "Band 8.0+ Upgrade" : "Upgrade This Band 6 Phrasing"}
@@ -184,28 +184,28 @@ export function VaultClient({
 
             {!flipped ? (
               <div className="my-6 space-y-2">
-                <p className="editorial-prose text-xl text-ink">
+                <p className="editorial-prose text-ink">
                   &ldquo;{activeCard.originalText}&rdquo;
                 </p>
-                <p className="text-xs text-ink-muted">
+                <p className="text-label text-ink-muted">
                   How would you express this cleanly at Band 8.0+? (Tap card to reveal)
                 </p>
               </div>
             ) : (
               <div className="my-4 space-y-3">
-                <p className="text-xs line-through text-ink-muted">
+                <p className="text-body line-through text-ink-muted">
                   {activeCard.originalText}
                 </p>
-                <p className="editorial-prose text-xl font-medium text-accent">
+                <p className="editorial-prose font-medium text-accent">
                   &ldquo;{activeCard.upgradedText}&rdquo;
                 </p>
-                <p className="text-xs text-ink-secondary leading-relaxed">
+                <p className="text-body text-ink-secondary">
                   {activeCard.explanation}
                 </p>
               </div>
             )}
 
-            <div className="text-xs font-mono text-ink-muted">
+            <div className="text-caption font-mono text-ink-muted">
               {flipped
                 ? "Rate your recall below to schedule next review"
                 : "Tap anywhere on card to flip"}
@@ -217,21 +217,21 @@ export function VaultClient({
               <button
                 type="button"
                 onClick={() => updateMastery(activeCard.id, 1)}
-                className="py-2.5 px-3 rounded-xl border border-line-strong bg-surface hover:bg-subtle text-xs font-semibold text-warm cursor-pointer"
+                className="py-2.5 px-3 rounded-xl border border-line-strong bg-surface hover:bg-subtle text-label font-semibold text-warm cursor-pointer"
               >
                 Still Slipping (1d)
               </button>
               <button
                 type="button"
                 onClick={() => updateMastery(activeCard.id, 2)}
-                className="py-2.5 px-3 rounded-xl border border-line-strong bg-surface hover:bg-subtle text-xs font-semibold text-ink cursor-pointer"
+                className="py-2.5 px-3 rounded-xl border border-line-strong bg-surface hover:bg-subtle text-label font-semibold text-ink cursor-pointer"
               >
                 Solid Recall (3d)
               </button>
               <button
                 type="button"
                 onClick={() => updateMastery(activeCard.id, 3)}
-                className="py-2.5 px-3 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold cursor-pointer"
+                className="py-2.5 px-3 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer"
               >
                 Mastered (7d)
               </button>
@@ -250,11 +250,11 @@ export function VaultClient({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`px-2 py-0.5 rounded text-xs font-mono font-bold span-${item.criterion}`}
+                      className={`px-2 py-0.5 rounded text-caption font-mono font-bold span-${item.criterion}`}
                     >
                       {item.criterion.replace("_", "/")}
                     </span>
-                    <span className="text-xs font-mono text-ink-muted uppercase">
+                    <span className="text-caption font-mono text-ink-muted uppercase">
                       {item.itemType}
                     </span>
                   </div>
@@ -270,21 +270,21 @@ export function VaultClient({
                 </div>
 
                 <div className="space-y-1">
-                  <p className="text-xs line-through text-ink-muted">
+                  <p className="text-body line-through text-ink-muted">
                     {item.originalText}
                   </p>
-                  <p className="editorial-prose text-base font-medium text-ink">
+                  <p className="editorial-prose font-medium text-ink">
                     → {item.upgradedText}
                   </p>
                 </div>
 
-                <p className="text-xs text-ink-secondary leading-relaxed">
+                <p className="text-body text-ink-secondary">
                   {item.explanation}
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-line flex items-center justify-between text-xs">
-                <span className="font-mono text-xs text-ink-muted">
+              <div className="pt-3 border-t border-line flex items-center justify-between text-label">
+                <span className="font-mono text-caption text-ink-muted">
                   Status: {MASTERY_LABELS[item.masteryLevel] || "New"}
                 </span>
                 <button
@@ -312,7 +312,7 @@ export function VaultClient({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-md editorial-surface rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-lg font-semibold text-ink">
+              <h2 className="font-serif text-heading font-semibold text-ink">
                 Save Phrase or Error to Vault
               </h2>
               <button
@@ -326,13 +326,13 @@ export function VaultClient({
 
             <form onSubmit={handleCreateManual} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                <label className="block text-label font-medium text-ink-secondary mb-1">
                   Category
                 </label>
                 <select
                   value={newCriterion}
                   onChange={(e) => setNewCriterion(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
                 >
                   <option value="L1">L1 Transfer (Spanish → English)</option>
                   <option value="LR">LR · Academic Collocation / Hedging</option>
@@ -343,7 +343,7 @@ export function VaultClient({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                <label className="block text-label font-medium text-ink-secondary mb-1">
                   Band 6 / Flawed Phrasing *
                 </label>
                 <input
@@ -353,12 +353,12 @@ export function VaultClient({
                   maxLength={TEXT_LIMITS.vaultText}
                   onChange={(e) => setNewOriginal(e.target.value)}
                   placeholder="e.g., Actually, governments spend a lot of money..."
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                <label className="block text-label font-medium text-ink-secondary mb-1">
                   Band 8.0+ Upgraded Phrasing *
                 </label>
                 <input
@@ -368,12 +368,12 @@ export function VaultClient({
                   maxLength={TEXT_LIMITS.vaultText}
                   onChange={(e) => setNewUpgraded(e.target.value)}
                   placeholder="e.g., Currently, municipal authorities allocate substantial capital..."
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                <label className="block text-label font-medium text-ink-secondary mb-1">
                   Rule / Note
                 </label>
                 <input
@@ -382,7 +382,7 @@ export function VaultClient({
                   maxLength={TEXT_LIMITS.vaultText}
                   onChange={(e) => setNewExplanation(e.target.value)}
                   placeholder="Why this upgrade scores higher..."
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
                 />
               </div>
 
@@ -390,13 +390,13 @@ export function VaultClient({
                 <button
                   type="button"
                   onClick={() => setAddOpen(false)}
-                  className="px-4 py-2 rounded-lg border border-line text-xs text-ink-secondary cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-line text-label text-ink-secondary cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-accent text-accent-fg text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-accent text-accent-fg text-label font-semibold cursor-pointer"
                 >
                   Save Card
                 </button>

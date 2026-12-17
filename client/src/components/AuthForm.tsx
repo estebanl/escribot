@@ -114,7 +114,7 @@ function forgetResetToken() {
 const inputClass =
   "w-full px-4 py-3 rounded-lg bg-canvas border border-line-strong text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent transition";
 const labelClass =
-  "block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-2";
+  "block text-label font-semibold uppercase tracking-wider text-ink-secondary mb-2";
 
 export function AuthForm({
   mode,
@@ -267,19 +267,19 @@ export function AuthForm({
             <Feather className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs font-mono uppercase tracking-widest text-ink-muted">
+            <p className="text-caption font-mono uppercase tracking-widest text-ink-muted">
               Academic IELTS Prep
             </p>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight text-ink">
+            <h1 className="font-serif text-title font-semibold tracking-tight text-ink">
               Escribot
             </h1>
           </div>
         </div>
 
-        <p className="text-sm text-ink-secondary leading-relaxed mb-7">{copy.intro}</p>
+        <p className="text-body text-ink-secondary mb-7">{copy.intro}</p>
 
         {mode === "login" && searchParams.get("reset") === "1" && !error && (
-          <p className="text-sm text-accent font-medium mb-5">
+          <p className="text-body text-accent font-medium mb-5">
             Password updated. Sign in with your new password.
           </p>
         )}
@@ -288,7 +288,7 @@ export function AuthForm({
           <p
             id="password-reset-unavailable"
             role="status"
-            className="text-sm p-3 rounded-lg border border-line-strong bg-subtle text-ink"
+            className="text-label p-3 rounded-lg border border-line-strong bg-subtle text-ink"
           >
             Password reset by email is not available on this site yet. Please contact the
             site owner to regain access to your account.
@@ -339,7 +339,7 @@ export function AuthForm({
                   {mode === "login" && passwordResetEnabled && (
                     <Link
                       to="/forgot-password"
-                      className="text-xs text-ink-secondary hover:text-accent transition"
+                      className="text-label text-ink-secondary hover:text-accent transition"
                     >
                       Forgot password?
                     </Link>
@@ -356,7 +356,7 @@ export function AuthForm({
                   className={inputClass}
                 />
                 {mode !== "login" && (
-                  <p className="text-xs text-ink-muted mt-1.5">At least 8 characters.</p>
+                  <p className="text-label text-ink-muted mt-1.5">At least 8 characters.</p>
                 )}
               </div>
             )}
@@ -365,7 +365,7 @@ export function AuthForm({
               <div
                 id="auth-error-banner"
                 role="alert"
-                className="flex items-start gap-2.5 p-3 rounded-lg text-sm border"
+                className="flex items-start gap-2.5 p-3 rounded-lg text-label border"
                 style={{
                   backgroundColor: "var(--status-danger-soft)",
                   color: "var(--status-danger)",
@@ -381,7 +381,7 @@ export function AuthForm({
               <div
                 id="auth-notice-banner"
                 role="status"
-                className="flex items-start gap-2.5 p-3 rounded-lg text-sm border border-line-strong bg-subtle text-ink"
+                className="flex items-start gap-2.5 p-3 rounded-lg text-label border border-line-strong bg-subtle text-ink"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-accent" />
                 <span>{notice}</span>
@@ -392,7 +392,7 @@ export function AuthForm({
               id="auth-submit-button"
               type="submit"
               disabled={loading || resetBlocked}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg font-medium text-sm transition disabled:opacity-50 cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg font-medium text-label transition disabled:opacity-50 cursor-pointer"
             >
               <span>{loading ? copy.busy : copy.submit}</span>
               <ArrowRight className="w-4 h-4" />
@@ -404,7 +404,7 @@ export function AuthForm({
           <div className="mt-5">
             <div className="relative flex items-center justify-center mb-4">
               <div className="w-full border-t border-line" />
-              <span className="bg-surface px-3 text-xs uppercase tracking-wider text-ink-muted shrink-0">
+              <span className="bg-surface px-3 text-label uppercase tracking-wider text-ink-muted shrink-0">
                 or
               </span>
               <div className="w-full border-t border-line" />
@@ -416,7 +416,7 @@ export function AuthForm({
                   type="button"
                   onClick={handleGoogle}
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-ink font-medium text-sm transition disabled:opacity-50 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-ink font-medium text-label transition disabled:opacity-50 cursor-pointer"
                 >
                   <GoogleIcon />
                   <span>Continue with Google</span>
@@ -428,7 +428,7 @@ export function AuthForm({
                   type="button"
                   onClick={handleApple}
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-ink font-medium text-sm transition disabled:opacity-50 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-ink font-medium text-label transition disabled:opacity-50 cursor-pointer"
                 >
                   <AppleIcon />
                   <span>Continue with Apple</span>
@@ -439,7 +439,7 @@ export function AuthForm({
         )}
 
         {mode === "signup" && (
-          <p className="text-xs text-ink-muted mt-4 text-center">
+          <p className="text-label text-ink-muted mt-4 text-center">
             By creating an account you agree to the{" "}
             <Link to="/terms" className="underline hover:text-ink">
               Terms of Service
@@ -452,7 +452,7 @@ export function AuthForm({
           </p>
         )}
 
-        <p className="text-sm text-ink-secondary mt-6 text-center">
+        <p className="text-body text-ink-secondary mt-6 text-center">
           {mode === "login" ? (
             <>
               New here?{" "}

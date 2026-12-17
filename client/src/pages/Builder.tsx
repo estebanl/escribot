@@ -31,12 +31,12 @@ import type {
 const root = "/api/builder/sessions";
 const card = "editorial-surface rounded-2xl p-5 sm:p-6 space-y-4 min-w-0";
 const button =
-  "inline-flex justify-center items-center px-4 py-2 rounded-xl border border-line font-semibold text-sm hover:border-accent cursor-pointer disabled:opacity-50 disabled:cursor-default";
+  "inline-flex justify-center items-center px-4 py-2 rounded-xl border border-line font-semibold text-label hover:border-accent cursor-pointer disabled:opacity-50 disabled:cursor-default";
 const primary = button + " bg-accent text-accent-fg hover:bg-accent-hover";
 const row = "flex items-center gap-2 flex-wrap";
 const input =
-  "w-full rounded-xl border border-line p-4 bg-canvas text-base leading-7 focus:outline-accent";
-const label = "text-xs font-bold tracking-widest uppercase text-accent";
+  "w-full rounded-xl border border-line p-4 bg-canvas text-reading focus:outline-accent";
+const label = "text-label font-bold tracking-widest uppercase text-accent";
 const unavailable =
   "AI is unavailable. You can still write, save and finish a curated essay.";
 
@@ -141,7 +141,7 @@ function Catalog({ home }: { home: BuilderHome }) {
     <>
       <header className="space-y-2">
         <p className={label}>Guided writing</p>
-        <h1 className="text-4xl font-semibold">Essay Builder</h1>
+        <h1 className="text-title font-semibold">Essay Builder</h1>
         <p>Craft sentences, weave paragraphs and bring your essay together.</p>
       </header>
       <div className="grid lg:grid-cols-[2fr_1fr] gap-6">
@@ -171,7 +171,7 @@ function Catalog({ home }: { home: BuilderHome }) {
             ))}
           </div>
           <div className="space-y-2">
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink-muted">
               <button
                 className="inline-flex items-center gap-1.5 font-semibold text-accent hover:underline underline-offset-4 cursor-pointer disabled:opacity-50 disabled:cursor-default disabled:no-underline"
                 disabled={!!busy || home.keySource === "none"}
@@ -196,7 +196,7 @@ function Catalog({ home }: { home: BuilderHome }) {
             .map((t) => (
               <article key={t.id} className={card}>
                 <p className={label}>{t.category.replaceAll("_", " ")}</p>
-                <h2 className="text-xl font-semibold">{t.title}</h2>
+                <h2 className="text-heading font-semibold">{t.title}</h2>
                 <p>{t.promptText.split("\n")[0]}</p>
                 <button
                   disabled={!!busy}
@@ -211,11 +211,11 @@ function Catalog({ home }: { home: BuilderHome }) {
         <aside className="space-y-5 min-w-0">
           {[false, true].map((done) => (
             <section className={card} key={String(done)}>
-              <h2 className="font-semibold text-lg">
+              <h2 className="font-semibold text-heading">
                 {done ? "Completed" : "In progress"}
               </h2>
               {!sessions.some((s) => !!s.completedAt === done) && (
-                <p className="text-ink-muted text-sm">No essays here yet.</p>
+                <p className="text-ink-muted text-body">No essays here yet.</p>
               )}
               {sessions
                 .filter((s) => !!s.completedAt === done)
@@ -227,11 +227,11 @@ function Catalog({ home }: { home: BuilderHome }) {
                     >
                       {s.title}
                     </Link>
-                    <p className="text-sm capitalize">
+                    <p className="text-body capitalize">
                       {s.level} · {s.paragraphs}/4 paragraphs
                     </p>
                     <button
-                      className="text-xs underline cursor-pointer"
+                      className="text-label underline cursor-pointer"
                       disabled={!!busy}
                       onClick={() => {
                         if (confirm("Delete this Builder essay?"))
@@ -256,7 +256,7 @@ function Feedback({ advice }: { advice: BuilderAdvice }) {
   const [saved, setSaved] = useState(false);
   const { run, busy, notice } = useAction();
   return (
-    <div className="rounded-xl bg-accent-soft p-4 text-sm space-y-2">
+    <div className="rounded-xl bg-accent-soft p-4 text-label space-y-2">
       <p>
         <strong>Working well</strong> {advice.strength}
       </p>
@@ -319,7 +319,7 @@ function RecoverWorkspace({
     return <Workspace initial={initial} home={home} restored={choice} />;
   return (
     <section className={card}>
-      <h1 className="text-2xl font-semibold">
+      <h1 className="text-title font-semibold">
         Choose a draft for {initial.topic.title}
       </h1>
       <p>
@@ -609,7 +609,7 @@ function Workspace({
         <Link className="text-accent" to="/builder">
           ← All topics
         </Link>
-        <span role="status" className="text-sm">
+        <span role="status" className="text-body">
           {status}{" "}
           {dirty && (
             <button
@@ -637,7 +637,7 @@ function Workspace({
           Task {topic.taskType.at(-1)} · {b.level}{" "}
           {b.completedAt ? "· Completed" : ""}
         </p>
-        <h1 className="text-3xl font-semibold">{topic.title}</h1>
+        <h1 className="text-title font-semibold">{topic.title}</h1>
       </header>
       <fieldset disabled={!!busy} className="space-y-5 min-w-0">
         <div className={row}>
@@ -687,7 +687,7 @@ function Workspace({
                   ? "01 · Sentence craft"
                   : "02 · Weave paragraph"}
             </p>
-            <h2 className="text-2xl font-semibold">
+            <h2 className="text-heading font-semibold">
               {final ? "Review your essay" : plan.title}
             </h2>
             {batch ? (
@@ -704,13 +704,13 @@ function Workspace({
                       {slot.technique}
                     </details>
                   ) : (
-                    <p className="text-sm">{slot.technique}</p>
+                    <p className="text-body">{slot.technique}</p>
                   )}
                   {b.level === "beginner" && (
                     <div className={row}>
                       {[slot.starter, ...slot.wordBank].map((word, k) => (
                         <button
-                          className="px-3 py-1 rounded-full text-xs bg-accent-soft cursor-pointer"
+                          className="px-3 py-1 rounded-full text-label bg-accent-soft cursor-pointer"
                           key={k}
                           onClick={() =>
                             sentence(
@@ -806,7 +806,7 @@ function Workspace({
               </>
             )}
             <div className="space-y-2 border-t border-line pt-4">
-              <p className="text-sm">
+              <p className="text-body">
                 {b.imported
                   ? "Restored essay · Manual writing only"
                   : !ai

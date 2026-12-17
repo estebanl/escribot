@@ -75,7 +75,7 @@ function RoleSelect({
   const current = providers.find((p) => p.id === value.provider);
   return (
     <div>
-      <label htmlFor={id} className="block text-xs font-medium text-ink-secondary mb-1">
+      <label htmlFor={id} className="block text-label font-medium text-ink-secondary mb-1">
         {label}
       </label>
       <select
@@ -83,7 +83,7 @@ function RoleSelect({
         value={refKey(value)}
         disabled={disabled}
         onChange={(e) => onChange(parseRefKey(e.target.value))}
-        className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-sm font-mono text-ink disabled:opacity-60"
+        className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body font-mono text-ink disabled:opacity-60"
       >
         {!listed && (
           <option value={refKey(value)}>
@@ -100,7 +100,7 @@ function RoleSelect({
           </optgroup>
         ))}
       </select>
-      <p className="text-xs text-ink-muted mt-1">{help}</p>
+      <p className="text-label text-ink-muted mt-1">{help}</p>
     </div>
   );
 }
@@ -131,7 +131,7 @@ function UsageMeter({
   const percent = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-3 text-sm">
+      <div className="flex items-baseline justify-between gap-3 text-label">
         <span className="text-ink-secondary">{label}</span>
         <span className="font-mono text-ink whitespace-nowrap shrink-0">
           {limit === null
@@ -386,34 +386,34 @@ export function SettingsClient({
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-7 space-y-7">
       <header className="space-y-1.5 pb-5 border-b border-line">
-        <h1 className="font-serif text-3xl font-semibold text-ink">Settings</h1>
-        <p className="text-sm text-ink-secondary">Your plan, study profile and data.</p>
+        <h1 className="font-serif text-title font-semibold text-ink">Settings</h1>
+        <p className="text-body text-ink-secondary">Your plan, study profile and data.</p>
       </header>
 
       {usage && (
         <section id="plan-usage-card" className="editorial-surface rounded-2xl p-6 space-y-4">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-serif text-lg font-semibold text-ink">Plan &amp; AI Usage</h2>
-            <span className="text-xs font-mono uppercase tracking-wider text-accent font-semibold">
+            <h2 className="font-serif text-heading font-semibold text-ink">Plan &amp; AI Usage</h2>
+            <span className="text-caption font-mono uppercase tracking-wider text-accent font-semibold">
               {usage.planLabel}
             </span>
           </div>
 
           {usage.keySource === "user" ? (
-            <p className="text-sm text-ink-secondary">
+            <p className="text-body text-ink-secondary">
               AI requests run on your own API key, so no monthly limits apply. The counts
               below only apply if you remove your key.
             </p>
           ) : usage.keySource === "none" ? (
-            <p className="text-sm text-ink-secondary">
+            <p className="text-body text-ink-secondary">
               AI grading is unavailable right now. Please try again later.
             </p>
           ) : usage.evaluations.limit === null && usage.assists.limit === null ? (
-            <p className="text-sm text-ink-secondary">
+            <p className="text-body text-ink-secondary">
               No monthly limits apply to this account.
             </p>
           ) : (
-            <p className="text-sm text-ink-secondary">
+            <p className="text-body text-ink-secondary">
               Included in {usage.planLabel} this month. Resets on{" "}
               {new Date(usage.resetsAt).toLocaleDateString(undefined, {
                 month: "long",
@@ -428,7 +428,7 @@ export function SettingsClient({
             <p
               id="verification-required-note"
               role="status"
-              className="text-sm p-3 rounded-lg border border-line-strong bg-subtle text-ink"
+              className="text-label p-3 rounded-lg border border-line-strong bg-subtle text-ink"
             >
               Verify your email address to use your free graded essays. Check your inbox
               for the link we sent when you signed up.
@@ -439,7 +439,7 @@ export function SettingsClient({
             <p
               id="billing-success-banner"
               role="status"
-              className="text-sm p-3 rounded-lg border"
+              className="text-label p-3 rounded-lg border"
               style={{
                 backgroundColor: "var(--status-success-soft)",
                 color: "var(--status-success)",
@@ -472,7 +472,7 @@ export function SettingsClient({
 
           {billing?.enabled && usage.planLabel !== "Owner" && (
             <div className="pt-4 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p id="subscription-status" className="text-sm text-ink-secondary">
+              <p id="subscription-status" className="text-body text-ink-secondary">
                 {describeSubscription(billing) ??
                   (usage.proEvaluationsPerMonth === null
                     ? "Upgrade to Pro for unlimited graded essays and your choice of examiner model."
@@ -484,7 +484,7 @@ export function SettingsClient({
                   type="button"
                   onClick={handleManageBilling}
                   disabled={billingBusy}
-                  className="shrink-0 px-4 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-ink text-sm font-medium transition disabled:opacity-50 cursor-pointer"
+                  className="shrink-0 px-4 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-ink text-label font-medium transition disabled:opacity-50 cursor-pointer"
                 >
                   {billingBusy ? "Opening..." : "Manage billing"}
                 </button>
@@ -492,7 +492,7 @@ export function SettingsClient({
                 <a
                   id="upgrade-to-pro-button"
                   href="/pricing"
-                  className="shrink-0 px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium transition text-center"
+                  className="shrink-0 px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-medium transition text-center"
                 >
                   See Pro plan
                 </a>
@@ -500,7 +500,7 @@ export function SettingsClient({
             </div>
           )}
           {billingError && (
-            <p className="text-sm" style={{ color: "var(--status-danger)" }}>
+            <p className="text-body" style={{ color: "var(--status-danger)" }}>
               {billingError}
             </p>
           )}
@@ -510,19 +510,19 @@ export function SettingsClient({
       <form onSubmit={handleSaveSettings} className="space-y-6">
         {/* 1. Target Band & L1 Calibration */}
         <section className="editorial-surface rounded-2xl p-6 space-y-4">
-          <h2 className="font-serif text-lg font-semibold text-ink">
+          <h2 className="font-serif text-heading font-semibold text-ink">
             Your study profile
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium text-ink-secondary mb-1">
+              <label className="block text-label font-medium text-ink-secondary mb-1">
                 Current Baseline Band
               </label>
               <select
                 value={currentBand}
                 onChange={(e) => setCurrentBand(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-sm text-ink font-mono"
+                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink font-mono"
               >
                 {BAND_OPTIONS.map((b) => (
                   <option key={b} value={b}>
@@ -533,13 +533,13 @@ export function SettingsClient({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-ink-secondary mb-1">
+              <label className="block text-label font-medium text-ink-secondary mb-1">
                 Target IELTS Band
               </label>
               <select
                 value={targetBand}
                 onChange={(e) => setTargetBand(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-sm text-ink font-mono"
+                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink font-mono"
               >
                 {BAND_OPTIONS.map((b) => (
                   <option key={b} value={b}>
@@ -550,14 +550,14 @@ export function SettingsClient({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-ink-secondary mb-1">
+              <label className="block text-label font-medium text-ink-secondary mb-1">
                 Target Exam Date (Optional)
               </label>
               <input
                 type="date"
                 value={examDate}
                 onChange={(e) => setExamDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-sm text-ink font-mono"
+                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink font-mono"
               />
             </div>
           </div>
@@ -565,10 +565,10 @@ export function SettingsClient({
           <div className="pt-2 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="block text-sm font-medium text-ink">
+                <span className="block text-label font-medium text-ink">
                   Native-Language (L1) Interference Coaching
                 </span>
-                <span className="text-xs text-ink-secondary">
+                <span className="text-label text-ink-secondary">
                   Flags false cognates, comma splices, and article/preposition calques
                   during grading and drills.
                 </span>
@@ -583,7 +583,7 @@ export function SettingsClient({
 
             {l1CoachingEnabled && (
               <div>
-                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                <label className="block text-label font-medium text-ink-secondary mb-1">
                   Native Language Profile
                 </label>
                 <select
@@ -591,7 +591,7 @@ export function SettingsClient({
                   onChange={(e) =>
                     setNativeLanguage(e.target.value as NativeLanguageCode)
                   }
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
                 >
                   {Object.entries(L1_LANGUAGE_PROFILES).map(([code, meta]) => (
                     <option key={code} value={code}>
@@ -599,7 +599,7 @@ export function SettingsClient({
                     </option>
                   ))}
                 </select>
-                <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">
+                <p className="text-label text-ink-muted mt-1.5">
                   Feedback will point out habits that often carry over from your first language, such as false friends, article use and run-on sentences.
                 </p>
               </div>
@@ -611,8 +611,8 @@ export function SettingsClient({
         {showModelChoice ? (
           <section id="ai-models-card" className="editorial-surface rounded-2xl p-6 space-y-5">
             <div>
-              <h2 className="font-serif text-lg font-semibold text-ink">Examiner models</h2>
-              <p className="text-xs text-ink-secondary mt-0.5">
+              <h2 className="font-serif text-heading font-semibold text-ink">Examiner models</h2>
+              <p className="text-label text-ink-secondary mt-0.5">
                 Pick which model does each job.
               </p>
             </div>
@@ -634,7 +634,7 @@ export function SettingsClient({
         ) : (
           usage?.keySource === "platform" &&
           billing?.enabled && (
-            <p id="model-choice-locked-note" className="text-sm text-ink-secondary px-1">
+            <p id="model-choice-locked-note" className="text-body text-ink-secondary px-1">
               Free uses the standard examiner models.{" "}
               <a href="/pricing" className="text-accent font-medium hover:underline">
                 Choose your examiner model with Pro
@@ -646,7 +646,7 @@ export function SettingsClient({
 
         <div className="flex items-center justify-end gap-3">
           {savedBanner && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 text-label font-semibold text-accent">
               <Check className="w-4 h-4" /> Settings saved
             </span>
           )}
@@ -654,7 +654,7 @@ export function SettingsClient({
             id="save-settings-btn"
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-sm font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer disabled:opacity-50"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -668,10 +668,10 @@ export function SettingsClient({
 
       {/* 3. Portable JSON Backup Export / Import */}
       <section className="editorial-surface rounded-2xl p-6 space-y-3">
-        <h2 className="font-serif text-lg font-semibold text-ink">
+        <h2 className="font-serif text-heading font-semibold text-ink">
           Study archive
         </h2>
-        <p className="text-xs text-ink-secondary">
+        <p className="text-label text-ink-secondary">
           Download a complete snapshot of your custom prompts, uploaded chart images,
           essay drafts, examiner evaluations, and Vault flashcards anytime.
         </p>
@@ -681,13 +681,13 @@ export function SettingsClient({
             id="export-json-btn"
             type="button"
             onClick={handleExportBackup}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-line-strong bg-canvas hover:bg-subtle text-xs font-semibold text-ink cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-line-strong bg-canvas hover:bg-subtle text-label font-semibold text-ink cursor-pointer"
           >
             <Download className="w-4 h-4 text-accent" />
             <span>Export JSON Snapshot</span>
           </button>
 
-          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-line-strong bg-canvas hover:bg-subtle text-xs font-semibold text-ink cursor-pointer">
+          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-line-strong bg-canvas hover:bg-subtle text-label font-semibold text-ink cursor-pointer">
             <Upload className="w-4 h-4 text-ink-secondary" />
             <span>Import JSON Snapshot</span>
             <input
@@ -700,7 +700,7 @@ export function SettingsClient({
         </div>
 
         {backupMessage && (
-          <p className="text-xs font-medium text-accent pt-1">{backupMessage}</p>
+          <p className="text-label font-medium text-accent pt-1">{backupMessage}</p>
         )}
       </section>
 
@@ -712,10 +712,10 @@ export function SettingsClient({
       >
         <summary className="cursor-pointer list-none flex items-center justify-between gap-3">
           <span>
-            <span className="block font-serif text-lg font-semibold text-ink">
+            <span className="block font-serif text-body font-semibold text-ink">
               Advanced: use your own AI key
             </span>
-            <span className="block text-xs text-ink-secondary mt-0.5">
+            <span className="block text-label text-ink-secondary mt-0.5">
               For people who already have an API key from an AI provider.
             </span>
           </span>
@@ -723,7 +723,7 @@ export function SettingsClient({
         </summary>
 
         <div className="pt-4 space-y-4">
-          <p className="text-sm text-ink-secondary">
+          <p className="text-body text-ink-secondary">
             Have an API key from OpenRouter, OpenAI, Anthropic, Gemini or DeepSeek? Connect it
             and Escribot sends your requests through your account. You pay the provider
             directly and no monthly limits apply. Most students don&apos;t need this.
@@ -734,11 +734,11 @@ export function SettingsClient({
               {ownKeyProviders.map((p) => (
                 <li
                   key={p.id}
-                  className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-line bg-canvas text-sm text-ink"
+                  className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-line bg-canvas text-label text-ink"
                 >
                   <ProviderIcon id={p.id} size={20} />
                   {p.name}
-                  <span className="text-xs text-ink-muted">
+                  <span className="text-label text-ink-muted">
                     {p.models.length} model{p.models.length === 1 ? "" : "s"}
                   </span>
                 </li>
@@ -750,7 +750,7 @@ export function SettingsClient({
             id="manage-providers-button"
             type="button"
             onClick={() => setProvidersOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-sm font-medium text-ink cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-label font-medium text-ink cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4 text-accent" />
             {hasOwnKey ? "Manage your keys" : "Connect a key"}

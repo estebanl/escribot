@@ -22,7 +22,7 @@ export function BillingReturnNotice({ proActive }: { proActive?: boolean }) {
       <div
         id="billing-return-notice"
         role="status"
-        className="text-sm p-3 rounded-lg border flex items-start justify-between gap-3"
+        className="text-label p-3 rounded-lg border flex items-start justify-between gap-3"
         style={
           success
             ? {

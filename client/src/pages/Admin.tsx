@@ -50,9 +50,9 @@ function usd(n: number) {
 function Stat({ label, value, note }: { label: string; value: string | number; note?: string }) {
   return (
     <div className="editorial-surface rounded-xl p-4">
-      <p className="text-xs text-ink-secondary">{label}</p>
-      <p className="font-serif text-2xl font-semibold text-ink mt-1">{value}</p>
-      {note && <p className="text-xs text-ink-muted mt-0.5">{note}</p>}
+      <p className="text-label text-ink-secondary">{label}</p>
+      <p className="font-serif text-heading font-semibold text-ink mt-1">{value}</p>
+      {note && <p className="text-label text-ink-muted mt-0.5">{note}</p>}
     </div>
   );
 }
@@ -65,8 +65,8 @@ export function AdminPage() {
     <AppShell user={admin}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-7 pb-12 space-y-8">
         <header>
-          <h1 className="font-serif text-3xl font-semibold text-ink">Admin</h1>
-          <p className="text-sm text-ink-secondary">
+          <h1 className="font-serif text-title font-semibold text-ink">Admin</h1>
+          <p className="text-body text-ink-secondary">
             Month to date (UTC) unless noted. AI cost is only reported by OpenRouter.
           </p>
         </header>
@@ -99,7 +99,7 @@ export function AdminPage() {
 
         <section className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <h2 className="font-serif text-xl font-semibold text-ink">Users</h2>
+            <h2 className="font-serif text-heading font-semibold text-ink">Users</h2>
             <Form className="flex gap-2" action="/admin">
               <input
                 // A new search starts from what the address says.
@@ -108,16 +108,16 @@ export function AdminPage() {
                 defaultValue={q}
                 placeholder="Search by email"
                 aria-label="Search users by email"
-                className="px-3 py-1.5 rounded-lg bg-canvas border border-line-strong text-sm text-ink"
+                className="px-3 py-1.5 rounded-lg bg-canvas border border-line-strong text-label text-ink"
               />
-              <button className="px-3 py-1.5 rounded-lg border border-line-strong text-sm cursor-pointer">
+              <button className="px-3 py-1.5 rounded-lg border border-line-strong text-label cursor-pointer">
                 Search
               </button>
             </Form>
           </div>
           <div className="editorial-surface rounded-xl overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-ink-secondary border-b border-line">
+            <table className="w-full text-label">
+              <thead className="text-left text-label text-ink-secondary border-b border-line">
                 <tr>
                   <th className="px-3 py-2 font-medium">User</th>
                   <th className="px-3 py-2 font-medium">Joined</th>
@@ -132,7 +132,7 @@ export function AdminPage() {
                   <tr key={u.id} className="border-b border-line last:border-0">
                     <td className="px-3 py-2">
                       <div className="text-ink">{u.name}</div>
-                      <div className="text-xs text-ink-muted">
+                      <div className="text-label text-ink-muted">
                         {u.email}
                         {!u.emailVerified && " · unverified"}
                       </div>
@@ -143,9 +143,9 @@ export function AdminPage() {
                     <td className="px-3 py-2 whitespace-nowrap">
                       {u.plan}
                       {u.subscriptionStatus && (
-                        <span className="text-xs text-ink-muted"> · {u.subscriptionStatus}</span>
+                        <span className="text-label text-ink-muted"> · {u.subscriptionStatus}</span>
                       )}
-                      {u.complimentaryPro && <span className="text-xs text-ink-muted"> · comp</span>}
+                      {u.complimentaryPro && <span className="text-label text-ink-muted"> · comp</span>}
                     </td>
                     <td className="px-3 py-2 text-right font-mono">{u.essays}</td>
                     <td className="px-3 py-2 text-right font-mono">{usd(u.platformCostUsd)}</td>
@@ -166,27 +166,27 @@ export function AdminPage() {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-ink-muted">Showing up to 100, newest first.</p>
+          <p className="text-label text-ink-muted">Showing up to 100, newest first.</p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="font-serif text-xl font-semibold text-ink">Recent errors</h2>
+          <h2 className="font-serif text-heading font-semibold text-ink">Recent errors</h2>
           {recentErrors.length === 0 ? (
-            <p className="text-sm text-ink-secondary">No errors recorded in the last 30 days.</p>
+            <p className="text-body text-ink-secondary">No errors recorded in the last 30 days.</p>
           ) : (
             <ul className="editorial-surface rounded-xl divide-y divide-line">
               {recentErrors.map((e) => (
-                <li key={e.id} className="px-4 py-3 text-sm">
+                <li key={e.id} className="px-4 py-3 text-label">
                   <details>
                     <summary className="cursor-pointer">
-                      <span className="font-mono text-xs text-ink-muted">
+                      <span className="font-mono text-caption text-ink-muted">
                         {e.createdAt.slice(0, 19).replace("T", " ")} · {e.source}
                         {e.path ? ` · ${e.path}` : ""}
                       </span>
                       <span className="block text-ink mt-0.5 break-words">{e.message}</span>
                     </summary>
                     {e.stack && (
-                      <pre className="mt-2 text-xs text-ink-secondary whitespace-pre-wrap break-words max-h-64 overflow-auto">
+                      <pre className="mt-2 text-label text-ink-secondary whitespace-pre-wrap break-words max-h-64 overflow-auto">
                         {e.stack}
                       </pre>
                     )}
@@ -198,9 +198,9 @@ export function AdminPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="font-serif text-xl font-semibold text-ink">Image storage</h2>
+          <h2 className="font-serif text-heading font-semibold text-ink">Image storage</h2>
           {/* The .NET server keeps every uploaded image in Blob Storage, never in the database. */}
-          <p className="text-sm text-ink-secondary">All uploaded chart images are in storage.</p>
+          <p className="text-body text-ink-secondary">All uploaded chart images are in storage.</p>
         </section>
       </div>
     </AppShell>

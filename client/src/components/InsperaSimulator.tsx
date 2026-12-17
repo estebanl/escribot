@@ -154,7 +154,7 @@ export function InsperaSimulator({
 
   function renderPromptWithHighlights(rawText: string, terms: string[]) {
     if (!terms.length) {
-      return <p className="text-[15px] leading-relaxed whitespace-pre-line">{rawText}</p>;
+      return <p className="text-reading whitespace-pre-line">{rawText}</p>;
     }
     let segments: Array<{ text: string; highlighted: boolean }> = [
       { text: rawText, highlighted: false },
@@ -179,7 +179,7 @@ export function InsperaSimulator({
       segments = next;
     }
     return (
-      <p className="text-[15px] leading-relaxed whitespace-pre-line">
+      <p className="text-reading whitespace-pre-line">
         {segments.map((s, i) =>
           s.highlighted ? (
             <mark key={i} className="bg-yellow-200 px-0.5 rounded-xs text-slate-900">
@@ -268,12 +268,12 @@ export function InsperaSimulator({
   return (
     <div className="inspera-shell h-screen flex flex-col overflow-hidden select-none">
       {/* Official Inspera Dark Top Exam Banner */}
-      <header className="h-14 bg-[#1d242b] text-white px-4 sm:px-6 flex items-center justify-between shrink-0 border-b border-slate-700">
-        <div className="flex items-center gap-4">
-          <span className="font-bold tracking-wide text-sm sm:text-base">
+      <header className="min-h-14 flex-wrap gap-2 py-2 bg-[#1d242b] text-white px-4 sm:px-6 flex items-center justify-between shrink-0 border-b border-slate-700">
+        <div className="flex max-sm:w-full items-center gap-4">
+          <span className="font-bold tracking-wide text-body">
             IELTS Academic Writing
           </span>
-          <span className="hidden md:inline-block text-xs text-slate-300 font-mono">
+          <span className="hidden md:inline-block text-caption text-slate-300 font-mono">
             Candidate: FE-{sessionId.slice(-5).toUpperCase()}
           </span>
         </div>
@@ -281,7 +281,7 @@ export function InsperaSimulator({
         {/* Center Countdown Clock */}
         <div className="flex items-center gap-2">
           <div
-            className={`flex items-center gap-2 px-3 py-1 rounded-md font-mono text-sm font-semibold tabular-nums ${
+            className={`flex items-center gap-2 px-3 py-1 rounded-md font-mono text-label font-semibold tabular-nums ${
               urgentTime ? "bg-red-600 text-white" : "bg-slate-800 text-slate-100"
             }`}
           >
@@ -290,8 +290,8 @@ export function InsperaSimulator({
               <span>Timer Hidden</span>
             ) : (
               <span>
-                {String(minsLeft).padStart(2, "0")}:{String(secsLeft).padStart(2, "0")}{" "}
-                remaining
+                {String(minsLeft).padStart(2, "0")}:{String(secsLeft).padStart(2, "0")}
+                <span className="hidden sm:inline"> remaining</span>
               </span>
             )}
           </div>
@@ -315,7 +315,7 @@ export function InsperaSimulator({
             type="button"
             disabled={submitting}
             onClick={() => setConfirmModal(true)}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-label font-bold transition cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             <span>Submit Test</span>
@@ -324,7 +324,7 @@ export function InsperaSimulator({
       </header>
 
       {/* Official Sub-instruction Ribbon + Tools */}
-      <div className="bg-[#f1f3f5] border-b border-slate-300 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs text-slate-800">
+      <div className="bg-[#f1f3f5] border-b border-slate-300 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 text-label text-slate-800">
         <div>
           <strong>
             {activePart === "task1" ? "Part 1 (Academic Task 1)" : "Part 2 (Academic Task 2)"}:
@@ -363,7 +363,7 @@ export function InsperaSimulator({
                 key={pct}
                 type="button"
                 onClick={() => setLeftWidthPct(pct)}
-                className={`px-2 py-1 text-[11px] font-mono cursor-pointer ${
+                className={`px-2 py-1 text-label font-mono cursor-pointer ${
                   leftWidthPct === pct
                     ? "bg-slate-800 text-white font-bold"
                     : "text-slate-600 hover:bg-slate-100"
@@ -377,13 +377,13 @@ export function InsperaSimulator({
       </div>
 
       {error && (
-        <div className="bg-amber-100 border-b border-amber-300 text-slate-900 px-6 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-amber-100 border-b border-amber-300 text-slate-900 px-6 py-2 text-label font-semibold flex flex-wrap items-center justify-between gap-3">
           <span>{error}</span>
           <button
             type="button"
             disabled={submitting}
             onClick={executeSubmission}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-label font-bold cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Retry Grading</span>
@@ -405,11 +405,11 @@ export function InsperaSimulator({
       )}
 
       {/* Main Split-Screen Exam Area */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden select-text">
+      <div className="flex-1 flex flex-col lg:flex-row overflow-auto select-text">
         {/* Left Scrollable Prompt & Chart Pane */}
         <div
           style={{ width: undefined }}
-          className={`bg-white border-b lg:border-b-0 lg:border-r-4 border-slate-300 overflow-y-auto p-5 sm:p-6 ${
+          className={`bg-white max-lg:shrink-0 max-lg:max-h-[45%] border-b lg:border-b-0 lg:border-r-4 border-slate-300 overflow-y-auto p-5 sm:p-6 ${
             leftWidthPct === 42
               ? "lg:w-[42%]"
               : leftWidthPct === 58
@@ -432,7 +432,7 @@ export function InsperaSimulator({
                   onClick={() =>
                     setHighlights((prev) => ({ ...prev, [activePart]: [] }))
                   }
-                  className="text-[11px] text-slate-500 underline cursor-pointer"
+                  className="text-label text-slate-500 underline cursor-pointer"
                 >
                   Clear prompt highlights
                 </button>
@@ -447,7 +447,7 @@ export function InsperaSimulator({
 
               {notesOpen && (
                 <div className="mt-4 p-3.5 rounded-lg border border-amber-300 bg-amber-50 space-y-1.5">
-                  <label className="block text-xs font-bold text-amber-950">
+                  <label className="block text-label font-bold text-amber-950">
                     Candidate Scratchpad Notes (Not graded by examiner)
                   </label>
                   <textarea
@@ -461,7 +461,7 @@ export function InsperaSimulator({
                       }))
                     }
                     placeholder="Jot down your 3-minute plan, overview trends, or paragraph ideas..."
-                    className="w-full p-2 rounded bg-white border border-amber-300 text-xs text-slate-900 focus:outline-none"
+                    className="w-full p-2 rounded bg-white border border-amber-300 text-body text-slate-900 focus:outline-none"
                   />
                 </div>
               )}
@@ -471,7 +471,7 @@ export function InsperaSimulator({
 
         {/* Right Plain Spellcheck-Disabled Exam Editor Pane */}
         <div
-          className={`flex-1 flex flex-col bg-[#f8fafc] p-4 sm:p-6 overflow-hidden ${
+          className={`flex-1 min-h-48 flex flex-col bg-[#f8fafc] p-4 sm:p-6 overflow-hidden ${
             leftWidthPct === 42
               ? "lg:w-[58%]"
               : leftWidthPct === 58
@@ -495,9 +495,9 @@ export function InsperaSimulator({
             className="inspera-editor flex-1 w-full p-4 rounded border border-slate-400 resize-none shadow-inner"
           />
 
-          <div className="mt-2.5 flex items-center justify-between text-xs font-mono text-slate-700">
+          <div className="mt-2.5 flex items-center justify-between text-caption font-mono text-slate-700">
             <span>Spellcheck &amp; Autocorrect: OFF (Exam Mode)</span>
-            <span className="font-bold text-sm text-slate-900 tabular-nums">
+            <span className="font-bold text-label text-slate-900 tabular-nums">
               Words: {currentWords}
             </span>
           </div>
@@ -512,7 +512,7 @@ export function InsperaSimulator({
               id="inspera-tab-part1"
               type="button"
               onClick={() => setActivePart("task1")}
-              className={`flex items-center gap-2 px-4 py-1.5 rounded text-xs font-bold transition cursor-pointer ${
+              className={`flex items-center gap-2 px-4 py-1.5 rounded text-label font-bold transition cursor-pointer ${
                 activePart === "task1"
                   ? "bg-[#1d242b] text-white"
                   : "bg-white text-slate-800 border border-slate-300 hover:bg-slate-100"
@@ -528,7 +528,7 @@ export function InsperaSimulator({
               id="inspera-tab-part2"
               type="button"
               onClick={() => setActivePart("task2")}
-              className={`flex items-center gap-2 px-4 py-1.5 rounded text-xs font-bold transition cursor-pointer ${
+              className={`flex items-center gap-2 px-4 py-1.5 rounded text-label font-bold transition cursor-pointer ${
                 activePart === "task2"
                   ? "bg-[#1d242b] text-white"
                   : "bg-white text-slate-800 border border-slate-300 hover:bg-slate-100"
@@ -540,7 +540,7 @@ export function InsperaSimulator({
           )}
         </div>
 
-        <div className="text-[11px] font-mono text-slate-600 hidden sm:block">
+        <div className="text-caption font-mono text-slate-600 hidden sm:block">
           {isFull60
             ? `Time split — Part 1: ${Math.floor(secondsPerPart.task1 / 60)}m · Part 2: ${Math.floor(
                 secondsPerPart.task2 / 60
@@ -552,9 +552,9 @@ export function InsperaSimulator({
       {/* Submission Confirmation Modal */}
       {confirmModal && (
         <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white text-slate-900 rounded-xl p-6 space-y-4 shadow-2xl">
-            <h2 className="text-lg font-bold">Submit IELTS Writing Test?</h2>
-            <div className="space-y-2 text-sm text-slate-700">
+          <div className="w-full max-w-md max-h-full overflow-y-auto bg-white text-slate-900 rounded-xl p-6 space-y-4 shadow-2xl">
+            <h2 className="text-heading font-bold">Submit IELTS Writing Test?</h2>
+            <div className="space-y-2 text-body text-slate-700">
               {task1Prompt && (
                 <div className="flex items-center justify-between p-2.5 rounded bg-slate-100">
                   <span>Part 1 (Task 1 · min 150 words)</span>
@@ -581,7 +581,7 @@ export function InsperaSimulator({
               )}
 
               {((task1Prompt && t1Words < 150) || (task2Prompt && t2Words < 250)) && (
-                <p className="flex items-start gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 p-2.5 rounded">
+                <p className="flex items-start gap-2 text-label text-amber-800 bg-amber-50 border border-amber-200 p-2.5 rounded">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
                     One or more responses are below the official minimum word threshold
@@ -590,7 +590,7 @@ export function InsperaSimulator({
                 </p>
               )}
               {submitting && gradingStage && (
-                <div className="flex items-center gap-2 text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 p-2.5 rounded font-medium">
+                <div className="flex items-center gap-2 text-label text-emerald-900 bg-emerald-50 border border-emerald-200 p-2.5 rounded font-medium">
                   <Loader2 className="w-4 h-4 animate-spin text-emerald-700 shrink-0" />
                   <span>{gradingStage}</span>
                 </div>
@@ -606,7 +606,7 @@ export function InsperaSimulator({
               )}
 
               {error && (
-                <div className="flex items-start gap-2 text-xs text-red-900 bg-red-50 border border-red-200 p-2.5 rounded font-medium">
+                <div className="flex items-start gap-2 text-label text-red-900 bg-red-50 border border-red-200 p-2.5 rounded font-medium">
                   <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
@@ -618,7 +618,7 @@ export function InsperaSimulator({
                 type="button"
                 disabled={submitting}
                 onClick={() => setConfirmModal(false)}
-                className="px-4 py-2 rounded border border-slate-300 text-xs font-bold text-slate-700 cursor-pointer"
+                className="px-4 py-2 rounded border border-slate-300 text-label font-bold text-slate-700 cursor-pointer"
               >
                 Return to Test
               </button>
@@ -627,7 +627,7 @@ export function InsperaSimulator({
                 type="button"
                 disabled={submitting}
                 onClick={executeSubmission}
-                className="flex items-center gap-2 px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                className="flex items-center gap-2 px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-label font-bold cursor-pointer disabled:opacity-60"
               >
                 {submitting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

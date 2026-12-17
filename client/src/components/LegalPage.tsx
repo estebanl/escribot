@@ -14,8 +14,8 @@ export function LegalPage({
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
       <PublicHeader />
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-12">
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold">{title}</h1>
-        <p className="text-sm text-ink-muted mt-2">Last updated {updated}</p>
+        <h1 className="font-serif text-title font-semibold">{title}</h1>
+        <p className="text-caption text-ink-muted mt-2">Last updated {updated}</p>
         <div className="legal-prose mt-8">{children}</div>
       </main>
       <SiteFooter />

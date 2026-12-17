@@ -25,7 +25,7 @@ export function ModelAnswer({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-label font-medium text-accent hover:underline cursor-pointer"
       >
         <BookOpen className="w-3.5 h-3.5" />
         <span>{open ? "Hide Model Answer" : "Show Model Answer"}</span>
@@ -34,14 +34,14 @@ export function ModelAnswer({
       {open && (
         <div className="mt-3 rounded-xl border border-line bg-subtle p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span className="text-xs font-mono uppercase tracking-wider text-ink-muted">
+            <span className="text-caption font-mono uppercase tracking-wider text-ink-muted">
               Model Answer · {countEssayWords(answer)} words
             </span>
-            <span className="text-xs text-ink-muted">
+            <span className="text-label text-ink-muted">
               One possible high-band response, not the only valid one
             </span>
           </div>
-          <div className="space-y-3 font-serif text-sm text-ink leading-relaxed">
+          <div className="space-y-3 editorial-prose text-ink">
             {answer.split("\n\n").map((paragraph, i) => (
               <p key={i}>{paragraph}</p>
             ))}

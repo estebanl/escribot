@@ -17,7 +17,7 @@ export function ServerWakeNotice() {
       className={`pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4 ${pageEmpty ? "inset-y-0 items-center" : "bottom-6"}`}
     >
       {starting && (
-        <p className="flex items-center gap-3 rounded-full border border-line bg-surface px-4 py-2.5 text-sm text-ink-secondary shadow-[var(--shadow-float)]">
+        <p className="flex items-center gap-3 rounded-full border border-line bg-surface px-4 py-2.5 text-body text-ink-secondary shadow-[var(--shadow-float)]">
           <span className="size-2 shrink-0 animate-pulse rounded-full bg-accent" aria-hidden="true" />
           Starting up after a quiet spell. This takes about 30 seconds.
         </p>

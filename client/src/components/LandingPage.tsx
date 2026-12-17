@@ -66,7 +66,7 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
             <p
               id="account-deleted-notice"
               role="status"
-              className="px-4 py-3 rounded-lg border border-line-strong bg-subtle text-sm text-ink"
+              className="px-4 py-3 rounded-lg border border-line-strong bg-subtle text-label text-ink"
             >
               Your account and all of its data have been deleted.
             </p>
@@ -75,13 +75,13 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
 
         <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-14 pb-16 grid lg:grid-cols-[1.2fr_1fr] gap-10 items-center">
           <div className="space-y-6">
-            <p className="text-xs font-mono uppercase tracking-widest text-accent font-semibold">
+            <p className="text-caption font-mono uppercase tracking-widest text-accent font-semibold">
               Academic IELTS Writing practice
             </p>
-            <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight leading-tight">
+            <h1 className="font-serif text-title sm:text-display font-semibold tracking-tight">
               Stuck at 6.5 in IELTS Writing? See exactly what’s holding you back.
             </h1>
-            <p className="text-lg text-ink-secondary leading-relaxed max-w-xl">
+            <p className="text-reading text-ink-secondary max-w-xl">
               Write a Task 1 or Task 2 essay and get it marked on all four criteria in under a
               minute, with the weak sentences highlighted and rewritten. Then redraft and watch your
               band move.
@@ -102,7 +102,7 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
                 Compare plans
               </Link>
             </div>
-            <p className="text-sm text-ink-muted">
+            <p className="text-body text-ink-muted">
               {free ? <>{free.evaluationsPerMonth} free marked essays</> : "Free marked essays"} every
               month. No card needed.
             </p>
@@ -112,14 +112,14 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
             aria-label="Example feedback"
             className="editorial-surface rounded-2xl p-6 space-y-4"
           >
-            <figcaption className="text-xs font-mono uppercase tracking-widest text-ink-muted">
+            <figcaption className="text-caption font-mono uppercase tracking-widest text-ink-muted">
               Example feedback · Task 2, draft 2
             </figcaption>
             <div className="flex items-baseline justify-between">
-              <span className="font-serif text-lg font-semibold">Overall band</span>
-              <span className="font-serif text-4xl font-semibold text-accent">7.0</span>
+              <span className="font-serif text-body font-semibold">Overall band</span>
+              <span className="font-serif text-title font-semibold text-accent">7.0</span>
             </div>
-            <dl className="grid grid-cols-2 gap-3 text-sm">
+            <dl className="grid grid-cols-2 gap-3 text-label">
               {[
                 ["Task Response", "7.0"],
                 ["Coherence & Cohesion", "6.5"],
@@ -127,17 +127,17 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
                 ["Grammar", "7.0"],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-lg bg-subtle px-3 py-2">
-                  <dt className="text-ink-secondary text-xs">{k}</dt>
+                  <dt className="text-ink-secondary text-label">{k}</dt>
                   <dd className="font-mono font-medium">{v}</dd>
                 </div>
               ))}
             </dl>
-            <p className="text-sm leading-relaxed">
+            <p className="text-body">
               <span className="line-through text-ink-muted">Actually, many cities</span>{" "}
               <span className="text-accent font-medium">At present, many cities</span> face
               severe housing shortages.
             </p>
-            <p className="text-xs text-ink-secondary">
+            <p className="text-label text-ink-secondary">
               ‘Actually’ is a false friend of Spanish ‘actualmente’ (currently).
             </p>
           </figure>
@@ -145,7 +145,7 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
 
         <section aria-labelledby="features-heading" className="bg-surface border-y border-line">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 space-y-10">
-            <h2 id="features-heading" className="font-serif text-3xl font-semibold text-center">
+            <h2 id="features-heading" className="font-serif text-heading font-semibold text-center">
               What moves you up a band
             </h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -153,7 +153,7 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
                 <div key={title} className="space-y-2">
                   <Icon className="w-5 h-5 text-accent" />
                   <h3 className="font-semibold">{title}</h3>
-                  <p className="text-sm text-ink-secondary leading-relaxed">{body}</p>
+                  <p className="text-body text-ink-secondary">{body}</p>
                 </div>
               ))}
             </div>
@@ -161,15 +161,15 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
         </section>
 
         <section aria-labelledby="steps-heading" className="max-w-5xl mx-auto px-4 sm:px-6 py-16 space-y-8">
-          <h2 id="steps-heading" className="font-serif text-3xl font-semibold text-center">
+          <h2 id="steps-heading" className="font-serif text-heading font-semibold text-center">
             How it works
           </h2>
           <ol className="grid md:grid-cols-3 gap-6">
             {STEPS.map((step, i) => (
               <li key={step.title} className="editorial-surface rounded-2xl p-6 space-y-2">
-                <span className="font-mono text-sm text-accent">0{i + 1}</span>
+                <span className="font-mono text-label text-accent">0{i + 1}</span>
                 <h3 className="font-semibold">{step.title}</h3>
-                <p className="text-sm text-ink-secondary">{step.body}</p>
+                <p className="text-body text-ink-secondary">{step.body}</p>
               </li>
             ))}
           </ol>
@@ -178,7 +178,7 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
         <section className="max-w-5xl mx-auto px-4 sm:px-6 pb-20">
           <div className="editorial-surface rounded-2xl p-8 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
-              <h2 className="font-serif text-2xl font-semibold">Find out your band today</h2>
+              <h2 className="font-serif text-heading font-semibold">Find out your band today</h2>
               <p className="text-ink-secondary">
                 {free && pro ? (
                   <>

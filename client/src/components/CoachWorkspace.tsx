@@ -582,13 +582,13 @@ export function CoachWorkspace({
     return (
       <div className="space-y-2.5">
         <div className="p-2 rounded-lg border-l-2 border-accent/60 bg-subtle/50">
-          <span className="text-xs font-mono uppercase text-ink-muted">Checked text</span>
-          <p className="text-xs text-ink-secondary italic line-clamp-3">
+          <span className="text-caption font-mono uppercase text-ink-muted">Checked text</span>
+          <p className="text-body text-ink-secondary italic line-clamp-3">
             &ldquo;{entry.checkedText}&rdquo;
           </p>
         </div>
         {!compact && (
-          <p className="text-ink-secondary leading-relaxed">{entry.analysis}</p>
+          <p className="text-ink-secondary">{entry.analysis}</p>
         )}
         <div className="space-y-2 pt-1">
           {entry.suggestions.map((sug, idx) => {
@@ -599,11 +599,11 @@ export function CoachWorkspace({
                 className="p-2.5 rounded-lg bg-subtle flex items-start justify-between gap-3"
               >
                 <div className="space-y-0.5">
-                  <span className="text-xs font-mono uppercase font-semibold text-accent">
+                  <span className="text-caption font-mono uppercase font-semibold text-accent">
                     {sug.label}
                   </span>
                   <p className="text-ink font-medium">{sug.rewrittenOrPhrase}</p>
-                  <p className="text-xs text-ink-secondary">{sug.rationale}</p>
+                  <p className="text-body text-ink-secondary">{sug.rationale}</p>
                 </div>
                 <div className="flex items-center gap-0.5 shrink-0">
                   <button
@@ -651,13 +651,13 @@ export function CoachWorkspace({
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <p className="text-sm text-ink-muted">
+            <p className="text-body text-ink-muted">
               <span className="font-semibold text-accent">
                 Coach · {taskType === "task1" ? "Task 1" : "Task 2"}
               </span>{" "}
               · about {recMinutes} min · {minWords}+ words
             </p>
-            <h1 className="font-serif text-lg sm:text-xl font-semibold text-ink mt-0.5">
+            <h1 className="font-serif text-title font-semibold text-ink mt-0.5">
               {prompt.title}
             </h1>
           </div>
@@ -701,7 +701,7 @@ export function CoachWorkspace({
       </div>
 
       {submitting && gradingStage && (
-        <div className="p-3.5 rounded-xl border border-accent/35 bg-accent-soft/60 flex items-center gap-2.5 text-xs sm:text-sm text-ink">
+        <div className="p-3.5 rounded-xl border border-accent/35 bg-accent-soft/60 flex items-center gap-2.5 text-label text-ink">
           <Loader2 className="w-4 h-4 animate-spin text-accent shrink-0" />
           <span className="font-medium">{gradingStage}</span>
         </div>
@@ -712,7 +712,7 @@ export function CoachWorkspace({
       {error && (
         <div
           role="alert"
-          className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm ${
+          className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-label ${
             errorKind === "timeout"
               ? "border-warm bg-warm-soft text-ink"
               : "border-red-400 bg-red-500/10 text-red-600 dark:text-red-300"
@@ -733,7 +733,7 @@ export function CoachWorkspace({
               type="button"
               disabled={submitting}
               onClick={handleSubmitEssay}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold transition cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold transition cursor-pointer shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Retry Grading</span>
@@ -745,7 +745,7 @@ export function CoachWorkspace({
       {restoredNotice && (
         <div
           role="status"
-          className="p-3 rounded-xl border border-accent/35 bg-accent-soft/50 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-ink"
+          className="p-3 rounded-xl border border-accent/35 bg-accent-soft/50 flex flex-wrap items-center justify-between gap-2 text-label text-ink"
         >
           <div className="flex items-center gap-2">
             <History className="w-4 h-4 text-accent shrink-0" />
@@ -755,14 +755,14 @@ export function CoachWorkspace({
             <button
               type="button"
               onClick={() => setRestoredNotice(false)}
-              className="text-xs font-medium text-accent hover:underline cursor-pointer"
+              className="text-label font-medium text-accent hover:underline cursor-pointer"
             >
               Keep
             </button>
             <button
               type="button"
               onClick={discardRestoredDraft}
-              className="text-xs font-medium text-ink-muted hover:text-ink hover:underline cursor-pointer"
+              className="text-label font-medium text-ink-muted hover:text-ink hover:underline cursor-pointer"
             >
               Discard
             </button>
@@ -773,13 +773,13 @@ export function CoachWorkspace({
       {vaultError && (
         <div
           role="alert"
-          className="p-3 rounded-xl border border-red-400 bg-red-500/10 text-red-600 dark:text-red-300 flex items-center justify-between gap-3 text-xs sm:text-sm"
+          className="p-3 rounded-xl border border-red-400 bg-red-500/10 text-red-600 dark:text-red-300 flex items-center justify-between gap-3 text-label"
         >
           <span>{vaultError}</span>
           <button
             type="button"
             onClick={() => setVaultError(null)}
-            className="text-xs font-medium hover:underline cursor-pointer"
+            className="text-label font-medium hover:underline cursor-pointer"
           >
             Dismiss
           </button>
@@ -792,7 +792,7 @@ export function CoachWorkspace({
         <div className="lg:col-span-5 space-y-5">
           <section className="editorial-surface rounded-2xl p-5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">
+              <h2 className="text-caption font-mono uppercase tracking-wider text-ink-muted">
                 Prompt Instructions
               </h2>
               <CardToggle
@@ -803,7 +803,7 @@ export function CoachWorkspace({
               />
             </div>
             <div id={promptCard.bodyId} hidden={!promptCard.open}>
-              <p className="text-sm text-ink leading-relaxed whitespace-pre-line mt-2">
+              <p className="text-reading text-ink whitespace-pre-line mt-2">
                 {prompt.promptText}
               </p>
               {taskType === "task1" && (
@@ -821,10 +821,10 @@ export function CoachWorkspace({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                   <Target className="w-4 h-4 text-warm" />
-                  <h2 className="font-serif text-base font-semibold text-ink">
+                  <h2 className="font-serif text-heading font-semibold text-ink">
                     Your Focus for This Draft
                   </h2>
-                  <span className="text-xs font-mono text-ink-muted">
+                  <span className="text-caption font-mono text-ink-muted">
                     {previousFocus.isRedraft
                       ? `From v${previousFocus.fromVersion}`
                       : "Last graded essay"}{" "}
@@ -839,7 +839,7 @@ export function CoachWorkspace({
                 />
               </div>
               <div id={focusCard.bodyId} hidden={!focusCard.open} className="mt-3 space-y-3">
-                <p className="text-xs text-ink-secondary leading-relaxed">
+                <p className="text-label text-ink-secondary">
                   {previousFocus.isRedraft
                     ? "The examiner's highest-leverage fixes from your previous version. Tick each one off as you address it."
                     : "Carry these examiner priorities from your last graded essay of this task type into this one."}
@@ -849,7 +849,7 @@ export function CoachWorkspace({
                     const done = doneFocus.has(idx);
                     return (
                       <li key={idx}>
-                        <label className="flex items-start gap-2 p-2 rounded-lg bg-subtle/60 text-xs cursor-pointer">
+                        <label className="flex items-start gap-2 p-2 rounded-lg bg-subtle/60 text-label cursor-pointer">
                           <input
                             type="checkbox"
                             checked={done}
@@ -873,7 +873,7 @@ export function CoachWorkspace({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Compass className="w-4 h-4 text-accent" />
-                <h2 className="font-serif text-base font-semibold text-ink">
+                <h2 className="font-serif text-heading font-semibold text-ink">
                   Step 1 · 5-Min Outline Check
                 </h2>
               </div>
@@ -886,14 +886,14 @@ export function CoachWorkspace({
             </div>
 
             <div id={outlineCard.bodyId} hidden={!outlineCard.open} className="mt-4 space-y-3">
-              <p className="text-xs text-ink-secondary leading-relaxed">
+              <p className="text-label text-ink-secondary">
                 {taskType === "task1"
                   ? "Sketch your number-free Macro Overview + how you will group figures across Body 1 & Body 2 before writing."
                   : "Lock in a clear Thesis position + two distinct, extended Body Paragraph claims before writing."}
               </p>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1">
+                <label className="block text-label font-semibold uppercase tracking-wider text-ink-secondary mb-1">
                   {taskType === "task1"
                     ? "Macro Overview (2–3 overarching trends, NO raw numbers)"
                     : "Thesis & Clear Position"}
@@ -911,13 +911,13 @@ export function CoachWorkspace({
                       ? "Overall, coal generation declined precipitously while renewables surged to become the dominant power source..."
                       : "While applied research delivers short-term utility, restricting theoretical grants would cripple foundational breakthroughs..."
                   }
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-xs sm:text-sm text-ink"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1">
+                  <label className="block text-label font-semibold uppercase tracking-wider text-ink-secondary mb-1">
                     Body 1 Grouping / Claim
                   </label>
                   <textarea
@@ -933,11 +933,11 @@ export function CoachWorkspace({
                         ? "Fossil fuels: Coal 65%->0% vs Gas peaking in 2010..."
                         : "Core claim + causal mechanism + concrete example..."
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-xs text-ink"
+                    className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-1">
+                  <label className="block text-label font-semibold uppercase tracking-wider text-ink-secondary mb-1">
                     Body 2 Grouping / Claim
                   </label>
                   <textarea
@@ -953,7 +953,7 @@ export function CoachWorkspace({
                         ? "Low-carbon: Renewables overtake Gas in 2020 (51%) vs steady Nuclear..."
                         : "Second distinct claim / counter-perspective + example..."
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-xs text-ink"
+                    className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
                   />
                 </div>
               </div>
@@ -963,7 +963,7 @@ export function CoachWorkspace({
                 type="button"
                 disabled={checkingOutline || !outline.thesisOrOverview.trim()}
                 onClick={handleValidateOutline}
-                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-subtle hover:bg-line text-ink text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-subtle hover:bg-line text-ink text-label font-semibold transition cursor-pointer disabled:opacity-50"
               >
                 {checkingOutline ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -976,10 +976,10 @@ export function CoachWorkspace({
               </button>
 
               {outlineFeedback && (
-                <div className="mt-3 p-3.5 rounded-xl bg-canvas border border-line-strong space-y-2.5 text-xs">
+                <div className="mt-3 p-3.5 rounded-xl bg-canvas border border-line-strong space-y-2.5 text-label">
                   <div className="flex items-center justify-between">
                     <span
-                      className={`px-2 py-0.5 rounded font-mono font-semibold uppercase text-xs ${
+                      className={`px-2 py-0.5 rounded font-mono font-semibold uppercase text-caption ${
                         outlineFeedback.readiness === "strong"
                           ? "bg-accent-soft text-accent"
                           : "bg-warm-soft text-warm"
@@ -994,7 +994,7 @@ export function CoachWorkspace({
                   </div>
 
                   {outlineIsStale && (
-                    <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-warm-soft text-xs text-ink">
+                    <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-warm-soft text-label text-ink">
                       <span className="flex items-center gap-1.5">
                         <AlertTriangle className="w-3.5 h-3.5 text-warm shrink-0" />
                         Outline changed since this check.
@@ -1021,7 +1021,7 @@ export function CoachWorkspace({
 
                   {outlineFeedback.actionableTweaks?.length > 0 && (
                     <div className="pt-2 border-t border-line space-y-1.5">
-                      <p className="text-xs font-mono uppercase text-ink-muted">
+                      <p className="text-caption font-mono uppercase text-ink-muted">
                         Fix Before You Write ({doneTweaks.size}/
                         {outlineFeedback.actionableTweaks.length})
                       </p>
@@ -1054,7 +1054,7 @@ export function CoachWorkspace({
 
                   {outlineFeedback.suggestedAcademicCollocations?.length > 0 && (
                     <div className="pt-2 border-t border-line space-y-1.5">
-                      <p className="text-xs font-mono uppercase text-ink-muted">
+                      <p className="text-caption font-mono uppercase text-ink-muted">
                         High-Register Collocations for This Topic
                       </p>
                       {outlineFeedback.suggestedAcademicCollocations.map((c, idx) => (
@@ -1066,7 +1066,7 @@ export function CoachWorkspace({
                             <span className="font-semibold text-ink">
                               &ldquo;{c.phrase}&rdquo;
                             </span>
-                            <p className="text-xs text-ink-secondary">
+                            <p className="text-label text-ink-secondary">
                               {c.usageNote}
                             </p>
                           </div>
@@ -1116,10 +1116,10 @@ export function CoachWorkspace({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                     <Tags className="w-4 h-4 text-accent" />
-                    <h2 className="font-serif text-base font-semibold text-ink">
+                    <h2 className="font-serif text-heading font-semibold text-ink">
                       Suggested Keywords
                     </h2>
-                    <span className="text-xs font-mono text-ink-muted tabular-nums">
+                    <span className="text-caption font-mono text-ink-muted tabular-nums">
                       {usedCount}/{allKeywords.length} used
                     </span>
                   </div>
@@ -1136,7 +1136,7 @@ export function CoachWorkspace({
                   hidden={!keywordsCard.open}
                   className="mt-3 space-y-3"
                 >
-                  <p className="text-xs text-ink-secondary leading-relaxed">
+                  <p className="text-label text-ink-secondary">
                     Reusable academic terms for{" "}
                     <span className="font-medium text-ink">
                       {prompt.category.replace("_", " ")}
@@ -1147,7 +1147,7 @@ export function CoachWorkspace({
                   <div className="space-y-2.5">
                     {keywordGroups.map((group) => (
                       <div key={group.label} className="space-y-1.5">
-                        <p className="text-xs font-mono font-semibold uppercase tracking-wider text-ink-muted">
+                        <p className="text-caption font-mono font-semibold uppercase tracking-wider text-ink-muted">
                           {group.label}
                         </p>
                         <div className="flex flex-wrap gap-1.5">
@@ -1163,7 +1163,7 @@ export function CoachWorkspace({
                                     ? `"${kw}" is already in your draft — click to insert again`
                                     : `Insert "${kw}" at cursor`
                                 }
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer ${
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-label font-medium transition cursor-pointer ${
                                   used
                                     ? "bg-accent-soft text-accent border-accent/30"
                                     : "bg-canvas hover:bg-subtle text-ink border-line-strong"
@@ -1193,10 +1193,10 @@ export function CoachWorkspace({
               }`}
             >
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-                <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">
+                <h2 className="text-caption font-mono uppercase tracking-wider text-ink-muted">
                   Your Essay
                 </h2>
-                <span className="text-xs font-mono tabular-nums font-semibold text-ink">
+                <span className="text-caption font-mono tabular-nums font-semibold text-ink">
                   {wordCount} / {minWords}+ words
                 </span>
                 <div className="w-28 h-1.5 rounded-full bg-subtle overflow-hidden">
@@ -1207,7 +1207,7 @@ export function CoachWorkspace({
                 </div>
                 {lastLocalSave && (
                   <span
-                    className="text-xs text-ink-muted"
+                    className="text-label text-ink-muted"
                     title="Your draft is saved on this device until you submit it for grading"
                   >
                     Saved locally · {lastLocalSave}
@@ -1220,7 +1220,7 @@ export function CoachWorkspace({
                   <button
                     type="button"
                     onClick={() => setSerifEditor((s) => !s)}
-                    className="text-xs font-mono text-ink-muted hover:text-ink cursor-pointer"
+                    className="text-label font-mono text-ink-muted hover:text-ink cursor-pointer"
                   >
                     Font: {serifEditor ? "Serif" : "Sans"}
                   </button>
@@ -1254,14 +1254,14 @@ export function CoachWorkspace({
                 className={`w-full bg-transparent text-ink placeholder:text-ink-muted/60 focus:outline-none resize-y min-h-[380px] ${
                   serifEditor
                     ? "editorial-prose"
-                    : "font-sans text-base leading-relaxed"
+                    : "font-sans text-reading"
                 }`}
               />
 
               {/* On-Demand Surgical Toolkit Bar (No Ghost Autocomplete) */}
               <div className="pt-3 border-t border-line space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-mono uppercase tracking-wider text-ink-muted">
+                  <span className="text-caption font-mono uppercase tracking-wider text-ink-muted">
                     Coach tools{" "}
                     <span className="normal-case tracking-normal font-normal">
                       {selectedSnippet
@@ -1279,7 +1279,7 @@ export function CoachWorkspace({
                     type="button"
                     disabled={Boolean(toolkitLoading)}
                     onClick={() => handleRunToolkit("collocations")}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-xs font-medium text-ink transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-label font-medium text-ink transition cursor-pointer"
                   >
                     {toolkitLoading === "collocations" ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1294,7 +1294,7 @@ export function CoachWorkspace({
                     type="button"
                     disabled={Boolean(toolkitLoading)}
                     onClick={() => handleRunToolkit("l1_check")}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-xs font-medium text-ink transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-label font-medium text-ink transition cursor-pointer"
                   >
                     {toolkitLoading === "l1_check" ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1309,7 +1309,7 @@ export function CoachWorkspace({
                     type="button"
                     disabled={Boolean(toolkitLoading)}
                     onClick={() => handleRunToolkit("paragraph_check")}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-xs font-medium text-ink transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-label font-medium text-ink transition cursor-pointer"
                   >
                     {toolkitLoading === "paragraph_check" ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1321,9 +1321,9 @@ export function CoachWorkspace({
                 </div>
 
                 {toolkitResult && (
-                  <div className="p-4 rounded-xl bg-canvas border border-line-strong space-y-2.5 text-xs">
+                  <div className="p-4 rounded-xl bg-canvas border border-line-strong space-y-2.5 text-label">
                     <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-sm text-ink">
+                      <h3 className="font-semibold text-body text-ink">
                         {toolkitResult.headline}
                       </h3>
                       <button
@@ -1344,7 +1344,7 @@ export function CoachWorkspace({
                       type="button"
                       onClick={() => setShowEarlierChecks((v) => !v)}
                       aria-expanded={showEarlierChecks}
-                      className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-ink-secondary hover:text-ink cursor-pointer"
+                      className="w-full flex items-center justify-between px-3 py-2 text-label font-medium text-ink-secondary hover:text-ink cursor-pointer"
                     >
                       <span className="flex items-center gap-1.5">
                         <History className="w-3.5 h-3.5" />
@@ -1353,7 +1353,7 @@ export function CoachWorkspace({
                       <span>{showEarlierChecks ? "Hide" : "Show"}</span>
                     </button>
                     {showEarlierChecks && (
-                      <div className="px-3 pb-3 space-y-4 text-xs">
+                      <div className="px-3 pb-3 space-y-4 text-body">
                         {earlierChecks
                           .map((entry, idx) => ({ entry, idx }))
                           .reverse()

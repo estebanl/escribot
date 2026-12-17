@@ -8,7 +8,7 @@ const BAND_OPTIONS = [5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0];
 
 const selectClass =
   "w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-ink focus:outline-none focus:border-accent";
-const labelClass = "block text-sm font-medium text-ink mb-1.5";
+const labelClass = "block text-label font-medium text-ink mb-1.5";
 
 export function WelcomeClient({
   firstName,
@@ -75,22 +75,22 @@ export function WelcomeClient({
             <Feather className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs font-mono uppercase tracking-widest text-ink-muted">
+            <p className="text-caption font-mono uppercase tracking-widest text-ink-muted">
               Welcome{firstName ? `, ${firstName}` : ""}
             </p>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight text-ink">
+            <h1 className="font-serif text-title font-semibold tracking-tight text-ink">
               Let&apos;s calibrate your coach
             </h1>
           </div>
         </div>
 
-        <p className="text-sm text-ink-secondary leading-relaxed">
+        <p className="text-body text-ink-secondary">
           Your answers set how strictly essays are marked, which drills you get, and which
           first-language habits the coach watches for. You can change them any time in Settings.
         </p>
 
         {freeEssays !== null && freeEssays > 0 && (
-          <p id="welcome-free-allowance" className="text-sm text-ink-secondary leading-relaxed">
+          <p id="welcome-free-allowance" className="text-body text-ink-secondary">
             Your Free plan includes {freeEssays} graded {freeEssays === 1 ? "essay" : "essays"} a
             month, with band scores and rewrites.
           </p>
@@ -162,7 +162,7 @@ export function WelcomeClient({
               </option>
             ))}
           </select>
-          <label className="mt-3 flex items-start gap-2.5 text-sm text-ink-secondary">
+          <label className="mt-3 flex items-start gap-2.5 text-label text-ink-secondary">
             <input
               id="welcome-l1-coaching"
               type="checkbox"
@@ -175,7 +175,7 @@ export function WelcomeClient({
         </div>
 
         {error && (
-          <p role="alert" className="text-sm" style={{ color: "var(--status-danger)" }}>
+          <p role="alert" className="text-body" style={{ color: "var(--status-danger)" }}>
             {error}
           </p>
         )}
@@ -186,7 +186,7 @@ export function WelcomeClient({
             type="button"
             onClick={() => save(true)}
             disabled={busy}
-            className="text-sm text-ink-secondary hover:text-ink cursor-pointer disabled:opacity-50"
+            className="text-label text-ink-secondary hover:text-ink cursor-pointer disabled:opacity-50"
           >
             Skip for now
           </button>
@@ -194,7 +194,7 @@ export function WelcomeClient({
             id="welcome-submit-button"
             type="submit"
             disabled={busy}
-            className="flex items-center justify-center gap-2 py-3 px-5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg font-medium text-sm transition disabled:opacity-50 cursor-pointer"
+            className="flex items-center justify-center gap-2 py-3 px-5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg font-medium text-label transition disabled:opacity-50 cursor-pointer"
           >
             {busy ? "Saving..." : "Start writing"}
             <ArrowRight className="w-4 h-4" />
