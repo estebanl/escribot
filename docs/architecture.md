@@ -177,6 +177,9 @@ answered with a fixed JSON 500. Nothing about the exception reaches the caller.
 
 Detail: [data-model.md](../server/docs/data-model.md).
 
+An experimental `Storage__Provider=google` setting runs the same app on Firestore and Cloud
+Storage instead, for a test deployment on Google Cloud Run; see the data model doc.
+
 ## Cross-cutting concerns
 
 | Concern | How |
@@ -293,6 +296,6 @@ Worker's route falls back to it.
 
 ## Essay Builder
 
-The signed-in routes `/builder` and `/builder/:id` share the Builder page and AppShell. The catalog uses the embedded prompt bank, and the workspace renders Task 1 visuals with TaskVisualRenderer. The browser saves typing to a separate localStorage entry per editor and syncs on step changes, explicit saves, actions and in-app navigation. Each entry records the server revision and any pending write so the browser can recover edits even if a save response was lost. The student chooses between conflicting drafts. If storage fails, the browser falls back to debounced server saves and warns before leaving with unsaved work.
+The signed-in routes `/builder` and `/builder/:id` share the Builder page and AppShell. The catalog uses the embedded prompt bank, and the workspace renders Task 1 visuals with TaskVisualRenderer. The browser saves typing to a separate localStorage entry per editor and syncs on step changes, actions and in-app navigation. Saves are silent unless a sync fails, when the workspace displays a warning and a retry button. Each entry records the server revision and any pending write so the browser can recover edits even if a save response was lost. The student chooses between conflicting drafts. If storage fails, the browser falls back to debounced server saves and warns before leaving with unsaved work.
 
 BuilderEndpoints uses the existing user partition and fast AI pipeline. A promoted essay reuses the examiner stream and evaluation workbench. Studio and Progress omit unfinished promotions from their writing history. A direct visit to the unfinished writing session returns the student to Builder. There are no additional Azure resources.
