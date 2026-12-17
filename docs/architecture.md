@@ -293,6 +293,6 @@ Worker's route falls back to it.
 
 ## Essay Builder
 
-The signed-in routes `/builder` and `/builder/:id` share the Builder page and AppShell. The catalog uses the embedded prompt bank, and the workspace renders Task 1 visuals with TaskVisualRenderer. The browser serializes debounced writes, flushes before actions, and warns before leaving with unsaved work. A server revision protects edits made on another device.
+The signed-in routes `/builder` and `/builder/:id` share the Builder page and AppShell. The catalog uses the embedded prompt bank, and the workspace renders Task 1 visuals with TaskVisualRenderer. The browser saves typing to a separate localStorage entry per editor and syncs on step changes, explicit saves, actions and in-app navigation. Each entry records the server revision and any pending write so the browser can recover edits even if a save response was lost. The student chooses between conflicting drafts. If storage fails, the browser falls back to debounced server saves and warns before leaving with unsaved work.
 
 BuilderEndpoints uses the existing user partition and fast AI pipeline. A promoted essay reuses the examiner stream and evaluation workbench. Studio and Progress omit unfinished promotions from their writing history. A direct visit to the unfinished writing session returns the student to Builder. There are no additional Azure resources.
