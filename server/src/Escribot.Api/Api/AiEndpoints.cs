@@ -169,8 +169,8 @@ internal static class AiEndpoints
                     var now = time.GetUtcNow();
                     var existingVault = await vault.ListAsync(userId, ct);
                     var knownOriginals = existingVault
-                        .Select(v => v.OriginalText.Trim().ToLowerInvariant())
-                        .ToHashSet(StringComparer.Ordinal);
+                        .Select(v => (v.Criterion == "SPELLING", v.OriginalText.Trim().ToLowerInvariant()))
+                        .ToHashSet();
 
                     var evaluationsByDraft = bundle.Evaluations.ToDictionary(e => e.DraftId);
                     var allDrafts = bundle.Drafts.ToList();
@@ -312,7 +312,7 @@ internal static class AiEndpoints
                         foreach (var v in p.VaultItems)
                         {
                             var key = v.OriginalText.Trim().ToLowerInvariant();
-                            if (string.IsNullOrEmpty(key) || string.IsNullOrWhiteSpace(v.UpgradedText) || !knownOriginals.Add(key))
+                            if (string.IsNullOrEmpty(key) || string.IsNullOrWhiteSpace(v.UpgradedText) || !knownOriginals.Add((v.Criterion == "SPELLING", key)))
                             {
                                 continue;
                             }
@@ -335,9 +335,9 @@ internal static class AiEndpoints
                             });
                         }
 
-                        if (newVaultItems.Count > 0)
+                        foreach (var batch in newVaultItems.Chunk(100))
                         {
-                            await vault.SaveManyAsync(userId, newVaultItems, saveCt);
+                            await vault.SaveManyAsync(userId, batch, saveCt);
                         }
 
                         gradedResults.Add(new JsonObject

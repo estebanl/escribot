@@ -23,6 +23,10 @@ export interface VaultItemRecord {
   createdAt: string;
 }
 
+function categoryLabel(category: string) {
+  return category === "SPELLING" ? "Spelling" : category.replace("_", "/");
+}
+
 const MASTERY_LABELS = ["New", "Learning", "Reviewing", "Mastered"];
 
 export function VaultClient({
@@ -43,6 +47,7 @@ export function VaultClient({
   const [newCriterion, setNewCriterion] = useState("LR");
   const [newExplanation, setNewExplanation] = useState("");
 
+  const addingSpelling = newCriterion === "SPELLING";
   const filtered = items.filter(
     (item) => filterCriterion === "ALL" || item.criterion === filterCriterion
   );
@@ -73,7 +78,7 @@ export function VaultClient({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        itemType: newCriterion === "L1" || newCriterion === "GRA" ? "error" : "collocation",
+        itemType: addingSpelling || newCriterion === "L1" || newCriterion === "GRA" ? "error" : "collocation",
         criterion: newCriterion,
         originalText: newOriginal,
         upgradedText: newUpgraded,
@@ -93,6 +98,8 @@ export function VaultClient({
 
   const activeCard = filtered[cardIndex % Math.max(1, filtered.length)];
 
+  const reviewingSpelling = activeCard?.criterion === "SPELLING";
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-7 space-y-6">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-line">
@@ -104,8 +111,8 @@ export function VaultClient({
             Error &amp; Academic Collocation Vault
           </h1>
           <p className="text-body text-ink-secondary max-w-2xl">
-            Every graded essay automatically populates your Vault with recurring grammar
-            slips, L1 transfer traps, and Band 8.0+ academic collocations.
+            Review spelling mistakes, grammar corrections, L1 transfer traps and academic
+            collocations saved from your essays.
           </p>
         </div>
 
@@ -138,7 +145,7 @@ export function VaultClient({
       {/* Criterion Filter Pills */}
       <div className="flex flex-wrap items-center gap-2">
         <ListFilter className="w-4 h-4 text-ink-muted mr-1" />
-        {(["ALL", "L1", "CC", "LR", "GRA", "TA_TR"] as const).map((crit) => (
+        {(["ALL", "SPELLING", "L1", "CC", "LR", "GRA", "TA_TR"] as const).map((crit) => (
           <button
             key={crit}
             type="button"
@@ -153,13 +160,18 @@ export function VaultClient({
                 : "bg-surface border border-line text-ink-secondary hover:text-ink"
             }`}
           >
-            {crit === "ALL" ? "All Categories" : crit.replace("_", "/")}
+            {crit === "ALL" ? "All Categories" : categoryLabel(crit)}
           </button>
         ))}
       </div>
 
       {/* FLASHCARD REVIEW DECK (Great on Mobile & Desktop) */}
-      {mode === "flashcards" && activeCard ? (
+      {filterCriterion === "SPELLING" && !filtered.length ? (
+        <p className="editorial-surface rounded-2xl p-6 text-body text-ink-secondary">
+          No spelling mistakes saved yet. When the AI finds a misspelled word in
+          your essay, it will appear here. You can also add a card yourself.
+        </p>
+      ) : mode === "flashcards" && activeCard ? (
         <div className="max-w-xl mx-auto py-4 space-y-4">
           <div className="flex items-center justify-between text-caption font-mono text-ink-muted">
             <span>
@@ -176,8 +188,10 @@ export function VaultClient({
               <span
                 className={`px-2.5 py-0.5 rounded text-caption font-mono font-bold span-${activeCard.criterion}`}
               >
-                {activeCard.criterion} ·{" "}
-                {flipped ? "Band 8.0+ Upgrade" : "Upgrade This Band 6 Phrasing"}
+                {categoryLabel(activeCard.criterion)} ·{" "}
+                {reviewingSpelling
+                  ? flipped ? "Correct spelling" : "Misspelled word"
+                  : flipped ? "Band 8.0+ Upgrade" : "Upgrade This Band 6 Phrasing"}
               </span>
               <RotateCw className="w-4 h-4 text-ink-muted" />
             </div>
@@ -188,7 +202,9 @@ export function VaultClient({
                   &ldquo;{activeCard.originalText}&rdquo;
                 </p>
                 <p className="text-label text-ink-muted">
-                  How would you express this cleanly at Band 8.0+? (Tap card to reveal)
+                  {reviewingSpelling
+                    ? "How do you spell this word correctly?"
+                    : "How would you express this cleanly at Band 8.0+?"} (Tap card to reveal)
                 </p>
               </div>
             ) : (
@@ -252,7 +268,7 @@ export function VaultClient({
                     <span
                       className={`px-2 py-0.5 rounded text-caption font-mono font-bold span-${item.criterion}`}
                     >
-                      {item.criterion.replace("_", "/")}
+                      {categoryLabel(item.criterion)}
                     </span>
                     <span className="text-caption font-mono text-ink-muted uppercase">
                       {item.itemType}
@@ -334,6 +350,7 @@ export function VaultClient({
                   onChange={(e) => setNewCriterion(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
                 >
+                  <option value="SPELLING">Spelling</option>
                   <option value="L1">L1 Transfer (Spanish → English)</option>
                   <option value="LR">LR · Academic Collocation / Hedging</option>
                   <option value="CC">CC · Cohesive Linking</option>
@@ -344,7 +361,7 @@ export function VaultClient({
 
               <div>
                 <label className="block text-label font-medium text-ink-secondary mb-1">
-                  Band 6 / Flawed Phrasing *
+                  {addingSpelling ? "Misspelled word" : "Band 6 / Flawed Phrasing"} *
                 </label>
                 <input
                   required
@@ -352,14 +369,14 @@ export function VaultClient({
                   value={newOriginal}
                   maxLength={TEXT_LIMITS.vaultText}
                   onChange={(e) => setNewOriginal(e.target.value)}
-                  placeholder="e.g., Actually, governments spend a lot of money..."
+                  placeholder={addingSpelling ? "e.g., goverment" : "e.g., Actually, governments spend a lot of money..."}
                   className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
                 />
               </div>
 
               <div>
                 <label className="block text-label font-medium text-ink-secondary mb-1">
-                  Band 8.0+ Upgraded Phrasing *
+                  {addingSpelling ? "Correct spelling" : "Band 8.0+ Upgraded Phrasing"} *
                 </label>
                 <input
                   required
@@ -367,7 +384,7 @@ export function VaultClient({
                   value={newUpgraded}
                   maxLength={TEXT_LIMITS.vaultText}
                   onChange={(e) => setNewUpgraded(e.target.value)}
-                  placeholder="e.g., Currently, municipal authorities allocate substantial capital..."
+                  placeholder={addingSpelling ? "e.g., government" : "e.g., Currently, municipal authorities allocate substantial capital..."}
                   className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
                 />
               </div>
@@ -381,7 +398,7 @@ export function VaultClient({
                   value={newExplanation}
                   maxLength={TEXT_LIMITS.vaultText}
                   onChange={(e) => setNewExplanation(e.target.value)}
-                  placeholder="Why this upgrade scores higher..."
+                  placeholder={addingSpelling ? "How to remember the spelling..." : "Why this upgrade scores higher..."}
                   className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
                 />
               </div>

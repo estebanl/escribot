@@ -813,6 +813,93 @@ public class AiEndpointTests
     }
 
     [Fact]
+    public async Task Spelling_cards_are_private_and_preserve_mastery_across_drafts()
+    {
+        var fake = new FakeChatClientFactory((request, prompt) => new FakeChatResult(
+            prompt.Contains("taTrBand", StringComparison.Ordinal)
+                ? """{"taTrBand":7,"ccBand":7,"lrBand":7,"graBand":7,"criteria":{},"topPriorities":[]}"""
+                : """
+                  {"inlineAnnotations":[],"targetBandRewrite":"Improved.","vaultItems":[],"spellingErrors":[
+                    {"word":"Goverment","correction":"Government","explanation":"Remember the n."},
+                    {"word":"goverment","correction":"government"},
+                    {"word":"enviroment","correction":"environment"},
+                    {"word":"ment","correction":"meant"},
+                    {"word":"absent","correction":"absence"},
+                    {"word":"the","correction":"The"},null,{"word":"the","correction":42}
+                  ]}
+                  """, request.Model));
+        await using var factory = CreateAiFactory(fake);
+        var (browser, owner) = await SignUpAsync(factory, "spelling");
+        var (_, other) = await SignUpAsync(factory, "other");
+        var vault = (IVaultRepository)factory.Data;
+        using var promptResponse = await browser.PostAsJsonAsync("/api/prompts", new
+        {
+            taskType = "task2", promptText = "Discuss the environment.", title = "Environment",
+        });
+        var promptId = (await AuthEndpointTests.Json(promptResponse)).GetProperty("prompt").GetProperty("id").GetString();
+        async Task Evaluate(string essayText)
+        {
+            using var session = await browser.PostAsJsonAsync("/api/sessions", new { mode = "coach", task2PromptId = promptId });
+            var sessionId = (await AuthEndpointTests.Json(session)).GetProperty("session").GetProperty("id").GetString();
+            using var response = await browser.PostAsJsonAsync("/api/ai/evaluate", new
+            {
+                sessionId, submissions = new[] { new { promptId, taskType = "task2", essayText } },
+            });
+            Assert.Contains("Improved.", await response.Content.ReadAsStringAsync());
+        }
+
+        await Evaluate("The government protects the environment and improves public transport across major cities.");
+        Assert.DoesNotContain(await vault.ListAsync(owner), v => v.Criterion == "SPELLING");
+        await Evaluate("Goverment policy helps the enviroment, and the goverment should support public transport.");
+        var cards = (await vault.ListAsync(owner)).Where(v => v.Criterion == "SPELLING").ToList();
+        Assert.Equal(2, cards.Count);
+        var card = cards.Single(v => v.OriginalText == "Goverment");
+        Assert.Equal("Government", card.UpgradedText);
+        Assert.NotNull(card.SourceDraftId);
+        using var review = await browser.PatchAsJsonAsync("/api/vault", new { id = card.Id, masteryLevel = 3 });
+        review.EnsureSuccessStatusCode();
+        await Evaluate("The goverment should protect the enviroment and improve public transport across major cities.");
+        var after = (await vault.ListAsync(owner)).Where(v => v.Criterion == "SPELLING").ToList();
+        Assert.Equal(2, after.Count);
+        Assert.Equal(3, after.Single(v => v.Id == card.Id).MasteryLevel);
+        Assert.DoesNotContain(await vault.ListAsync(other), v => v.Criterion == "SPELLING");
+    }
+
+    [Fact]
+    public async Task Spelling_cards_match_any_case_and_are_capped_per_essay()
+    {
+        var misspellings = Enumerable.Range(0, 20).Select(i => $"wrod{(char)('a' + i)}").ToList();
+        var rows = string.Join(",", misspellings.Select(w => $$"""{"word":"{{w}}","correction":"word"}"""));
+        var fake = new FakeChatClientFactory((request, prompt) => new FakeChatResult(
+            prompt.Contains("taTrBand", StringComparison.Ordinal)
+                ? """{"taTrBand":7,"ccBand":7,"lrBand":7,"graBand":7,"criteria":{},"topPriorities":[]}"""
+                : $$"""{"inlineAnnotations":[],"targetBandRewrite":"Improved.","vaultItems":[],"spellingErrors":[{{rows}}]}""",
+            request.Model));
+        await using var factory = CreateAiFactory(fake);
+        var (browser, owner) = await SignUpAsync(factory, "spellcap");
+        using var promptResponse = await browser.PostAsJsonAsync("/api/prompts", new
+        {
+            taskType = "task2", promptText = "Discuss words.", title = "Words",
+        });
+        var promptId = (await AuthEndpointTests.Json(promptResponse)).GetProperty("prompt").GetProperty("id").GetString();
+        using var session = await browser.PostAsJsonAsync("/api/sessions", new { mode = "coach", task2PromptId = promptId });
+        var sessionId = (await AuthEndpointTests.Json(session)).GetProperty("session").GetProperty("id").GetString();
+
+        // The first misspelling only appears capitalized, at the start of the essay.
+        var essay = "Wroda " + string.Join(" ", misspellings.Skip(1)) + " end.";
+        using var response = await browser.PostAsJsonAsync("/api/ai/evaluate", new
+        {
+            sessionId, submissions = new[] { new { promptId, taskType = "task2", essayText = essay } },
+        });
+        Assert.Contains("Improved.", await response.Content.ReadAsStringAsync());
+
+        var cards = (await ((IVaultRepository)factory.Data).ListAsync(owner)).Where(v => v.Criterion == "SPELLING").ToList();
+        Assert.Equal(15, cards.Count);
+        Assert.Contains(cards, v => v.OriginalText == "wroda");
+        Assert.DoesNotContain(cards, v => v.OriginalText == "wrodt");
+    }
+
+    [Fact]
     public async Task Evaluate_streams_sse_with_semantic_progress_milestones_when_accept_is_event_stream()
     {
         var fake = new FakeChatClientFactory((_, userPrompt) =>

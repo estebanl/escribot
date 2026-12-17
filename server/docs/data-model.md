@@ -218,6 +218,11 @@ What changed from the relational shape:
 - **Timestamps** are UTC strings with exactly three decimals (`2026-11-15T18:04:05.123Z`),
   the format the existing API already returns, so they sort correctly as strings.
 
+Spelling cards use `itemType: error` and the Vault-only criterion `SPELLING`.
+`originalText` holds the misspelling and `upgradedText` holds its correction.
+Automatic saves skip existing spelling words for that user regardless of case,
+preserving the first source draft and review progress.
+
 ### Queries served
 
 All single-partition unless stated.

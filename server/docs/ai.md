@@ -159,6 +159,14 @@ estimates (about 4 characters per token, from the prompt and the text streamed s
 draft, evaluation, Vault items and the completed session are written with a 10-second grace
 token instead of the request's.
 
+The coach returns optional `spellingErrors` alongside the usual Vault suggestions in the
+same call, listed last so a cut-off reply loses spelling before the regular suggestions.
+Each distinct misspelling must appear as a whole word in that draft (any case), and at most
+15 are kept per essay. The API
+maps valid pairs to `SPELLING` errors in `payload.vaultItems`. The coach excludes proper
+names and valid regional variants. Local previews and annotation fallbacks do not
+generate spelling cards.
+
 ## When a call fails
 
 - **Timeouts.** Each call sets its own timeout (20–40 seconds, in `ExaminerService`).
