@@ -239,7 +239,7 @@ export interface InlineAnnotation {
 
 export interface ExtractedVaultCandidate {
   itemType: "error" | "collocation";
-  criterion: AnnotationCategory;
+  criterion: AnnotationCategory | "SPELLING";
   originalText: string;
   upgradedText: string;
   explanation: string;

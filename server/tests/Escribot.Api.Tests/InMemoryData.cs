@@ -232,8 +232,13 @@ public sealed class InMemoryData(TimeProvider time) :
         }
     }
 
-    Task<VaultItem?> IVaultRepository.GetAsync(string userId, string itemId, CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+    Task<VaultItem?> IVaultRepository.GetAsync(string userId, string itemId, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(Vault.GetValueOrDefault(userId)?.FirstOrDefault(v => v.Id == itemId));
+        }
+    }
 
     public Task SaveAsync(string userId, VaultItem item, CancellationToken cancellationToken = default) =>
         SaveManyAsync(userId, [item], cancellationToken);
@@ -247,6 +252,7 @@ public sealed class InMemoryData(TimeProvider time) :
                 Vault[userId] = list = [];
             }
 
+            list.RemoveAll(existing => items.Any(v => v.Id == existing.Id));
             list.AddRange(items);
             return Task.CompletedTask;
         }

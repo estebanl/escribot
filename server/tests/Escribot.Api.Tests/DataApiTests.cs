@@ -548,7 +548,11 @@ public class DataApiTests(AppHostFixture fixture)
         var writing = Service<IWritingRepository>();
         await writing.SaveDraftAsync(anaId, TestData.Draft("d1", sessionId) with { PromptId = promptId });
         await writing.SaveEvaluationAsync(anaId, TestData.Evaluation("e1", sessionId, "d1"));
-        await Service<IVaultRepository>().SaveAsync(anaId, TestData.VaultItem("from-draft") with { SourceDraftId = "d1" });
+        await Service<IVaultRepository>().SaveAsync(anaId, TestData.VaultItem("from-draft") with
+        {
+            SourceDraftId = "d1", Criterion = "SPELLING", ItemType = "error",
+            OriginalText = "goverment", UpgradedText = "government", MasteryLevel = 3,
+        });
         await Service<IDrillRepository>().SaveAsync(anaId, TestData.Drill("drill-1"));
 
         var builder = await PostJsonAsync(ana, "/api/builder/sessions", new { templateId = "t1-line-uk-electricity", level = "beginner" });
@@ -592,7 +596,10 @@ public class DataApiTests(AppHostFixture fixture)
         Assert.Equal(draft.GetProperty("id").GetString(), draft.GetProperty("evaluation").GetProperty("draftId").GetString());
         var benVault = await Service<IVaultRepository>().ListAsync(benId);
         Assert.Equal(9, benVault.Count);
-        Assert.Equal(draft.GetProperty("id").GetString(), benVault.Single(v => v.SourceDraftId is not null).SourceDraftId);
+        var spelling = benVault.Single(v => v.Criterion == "SPELLING");
+        Assert.Equal(draft.GetProperty("id").GetString(), spelling.SourceDraftId);
+        Assert.Equal("government", spelling.UpgradedText);
+        Assert.Equal(3, spelling.MasteryLevel);
 
         // The image is a new copy that belongs to the importer.
         var restoredImage = restoredPrompt.GetProperty("imageDataUrl").GetString()!;

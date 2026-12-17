@@ -242,6 +242,7 @@ h2.font-serif {
   background-color: var(--crit-cc-bg);
   border-bottom-color: var(--crit-cc);
 }
+.span-SPELLING,
 .span-LR {
   background-color: var(--crit-lr-bg);
   border-bottom-color: var(--crit-lr);

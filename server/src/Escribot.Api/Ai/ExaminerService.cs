@@ -271,9 +271,9 @@ public sealed partial class ExaminerService(
         var rubricUserPrompt = $"{sharedEssayContext}\n\nReturn ONLY a valid JSON object matching this exact structure:\n{{\n  \"taTrBand\": 6.5,\n  \"ccBand\": 6.5,\n  \"lrBand\": 7.0,\n  \"graBand\": 6.5,\n  \"examinerSummary\": \"2-3 sentence candid synthesis of what held this draft back and its strongest asset.\",\n  \"criteria\": {{\n    \"TA_TR\": {{\n      \"band\": 6.5,\n      \"descriptorSummary\": \"1-2 sentences on why this band applies under official descriptors.\",\n      \"strengths\": [\"1-2 concise strengths\"],\n      \"limitingFactors\": [\"1-2 concise limiting factors\"],\n      \"howToGainHalfBand\": \"1 concrete revision step to reach +0.5/+1.0 (for Task 1: keep Overview number-free; put exact figures in Body 1 & 2).\"\n    }},\n    \"CC\": {{ \"band\": 6.5, \"descriptorSummary\": \"...\", \"strengths\": [\"...\"], \"limitingFactors\": [\"...\"], \"howToGainHalfBand\": \"...\" }},\n    \"LR\": {{ \"band\": 7.0, \"descriptorSummary\": \"...\", \"strengths\": [\"...\"], \"limitingFactors\": [\"...\"], \"howToGainHalfBand\": \"...\" }},\n    \"GRA\": {{ \"band\": 6.5, \"descriptorSummary\": \"...\", \"strengths\": [\"...\"], \"limitingFactors\": [\"...\"], \"howToGainHalfBand\": \"...\" }}\n  }},\n  \"topPriorities\": [\"Top 1 highest-leverage fix for v{input.DraftVersion + 1}\", \"Top 2...\", \"Top 3...\"]\n}}";
 
         var l1Clause = cfg.L1CoachingEnabled && cfg.NativeLanguage != "neutral" ? ", and L1" : string.Empty;
-        var coachSystemPrompt = $"You are a Band {targetRewriteBand} Academic IELTS Prose Coach & Marginalia Editor.\nLinguistic Lens ({l1Profile.Label}): {l1Profile.CoachingFocus}\n\n{sharedPedagogyRules}\n\nCRITICAL RULES FOR JSON OUTPUT:\n- Each \"inlineAnnotations\" item MUST set \"originalSpan\" to an EXACT verbatim substring copied character-for-character from the candidate's essay (15 to 140 characters) so it highlights cleanly in the UI. Include 3 to 7 genuinely high-impact annotations spanning TA_TR, CC, LR, GRA{l1Clause} (do NOT pad with lateral synonym swaps like \"whereas\" -> \"while\").\n- Ensure every \"replacement\" is a complete, grammatically sound drop-in replacement for \"originalSpan\" that reads naturally in the surrounding sentence (never leave false cognates like \"actually\" in place or create double intensifiers).\n- \"targetBandRewrite\" MUST rewrite the candidate's OWN arguments/data groupings elevated to natural Band {targetRewriteBand} academic prose (multi-paragraph essay separated by \"\\n\\n\"; for Task 1, ensure the Overview paragraph has NO raw numbers and Body 1 & 2 contain the exact figures).\n- \"vaultItems\" MUST extract 3 to 4 reusable items (recurring error fixes and high-utility academic collocations) for spaced review.";
+        var coachSystemPrompt = $"You are a Band {targetRewriteBand} Academic IELTS Prose Coach & Marginalia Editor.\nLinguistic Lens ({l1Profile.Label}): {l1Profile.CoachingFocus}\n\n{sharedPedagogyRules}\n\nCRITICAL RULES FOR JSON OUTPUT:\n- Each \"inlineAnnotations\" item MUST set \"originalSpan\" to an EXACT verbatim substring copied character-for-character from the candidate's essay (15 to 140 characters) so it highlights cleanly in the UI. Include 3 to 7 genuinely high-impact annotations spanning TA_TR, CC, LR, GRA{l1Clause} (do NOT pad with lateral synonym swaps like \"whereas\" -> \"while\").\n- Ensure every \"replacement\" is a complete, grammatically sound drop-in replacement for \"originalSpan\" that reads naturally in the surrounding sentence (never leave false cognates like \"actually\" in place or create double intensifiers).\n- \"targetBandRewrite\" MUST rewrite the candidate's OWN arguments/data groupings elevated to natural Band {targetRewriteBand} academic prose (multi-paragraph essay separated by \"\\n\\n\"; for Task 1, ensure the Overview paragraph has NO raw numbers and Body 1 & 2 contain the exact figures).\n- \"vaultItems\" MUST extract 3 to 4 reusable items (recurring error fixes and high-utility academic collocations) for spaced review. Exclude spelling from these items.\n- Return every distinct, high-confidence single-word spelling mistake from the candidate essay in \"spellingErrors\". Copy the word exactly, correct only its spelling and give a short memory tip. Exclude proper names, valid British and American variants, grammar, word choice and capitalization. Return [] if none.";
 
-        var coachUserPrompt = $"{sharedEssayContext}\n\nReturn ONLY a valid JSON object matching this exact structure:\n{{\n  \"inlineAnnotations\": [\n    {{\n      \"id\": \"ann-1\",\n      \"category\": \"GRA\",\n      \"severity\": \"error\",\n      \"originalSpan\": \"exact substring from candidate essay\",\n      \"replacement\": \"natural Band 8+ revision of that exact span\",\n      \"explanation\": \"Concise 1-sentence examiner note explaining why.\"\n    }}\n  ],\n  \"targetBandRewrite\": \"Full multi-paragraph rewrite of the candidate's own essay at Band {targetRewriteBand}...\",\n  \"rewriteKeyChanges\": [\"3-4 concise bullet takeaways comparing the rewrite to the candidate's draft\"],\n  \"vaultItems\": [\n    {{\n      \"itemType\": \"error\",\n      \"criterion\": \"L1\",\n      \"originalText\": \"...\",\n      \"upgradedText\": \"...\",\n      \"explanation\": \"...\",\n      \"exampleSentence\": \"...\"\n    }}\n  ]\n}}";
+        var coachUserPrompt = $"{sharedEssayContext}\n\nReturn ONLY a valid JSON object matching this exact structure:\n{{\n  \"inlineAnnotations\": [\n    {{\n      \"id\": \"ann-1\",\n      \"category\": \"GRA\",\n      \"severity\": \"error\",\n      \"originalSpan\": \"exact substring from candidate essay\",\n      \"replacement\": \"natural Band 8+ revision of that exact span\",\n      \"explanation\": \"Concise 1-sentence examiner note explaining why.\"\n    }}\n  ],\n  \"targetBandRewrite\": \"Full multi-paragraph rewrite of the candidate's own essay at Band {targetRewriteBand}...\",\n  \"rewriteKeyChanges\": [\"3-4 concise bullet takeaways comparing the rewrite to the candidate's draft\"],\n  \"spellingErrors\": [{{\"word\": \"verbatim misspelling\", \"correction\": \"correct spelling\", \"explanation\": \"short tip\"}}],\n  \"vaultItems\": [\n    {{\n      \"itemType\": \"error\",\n      \"criterion\": \"L1\",\n      \"originalText\": \"...\",\n      \"upgradedText\": \"...\",\n      \"explanation\": \"...\",\n      \"exampleSentence\": \"...\"\n    }}\n  ]\n}}";
 
         input.OnProgress?.Invoke("Scoring 4 IELTS criteria & generating Band 8+ rewrite...");
 
@@ -376,7 +376,7 @@ public sealed partial class ExaminerService(
                         UserPrompt = coachUserPrompt,
                         JsonMode = true,
                         ThinkingMode = "disabled",
-                        MaxTokens = 2100,
+                        MaxTokens = 2800,
                         TimeoutMs = 40_000,
                     },
                     JsonExtractor.ExtractJsonObject<AnnotationRewriteOutput>,
@@ -515,6 +515,10 @@ public sealed partial class ExaminerService(
                 };
             })
             .ToList();
+
+        var spelling = SpellingItems(input.EssayText, coachData.SpellingErrors);
+        vaultItems.RemoveAll(item => spelling.ContainsKey(item.OriginalText.Trim()));
+        vaultItems.AddRange(spelling.Values);
 
         var payload = new EvaluationPayload
         {
@@ -1586,11 +1590,58 @@ public sealed partial class ExaminerService(
         public CriterionFeedback? Gra { get; set; }
     }
 
+    [GeneratedRegex(@"[\p{L}\p{M}\d_]+(?:['’-][\p{L}\p{M}\d_]+)*")]
+    private static partial Regex EssayWordRegex();
+
+    private static Dictionary<string, EvaluationVaultItem> SpellingItems(string essay, JsonElement errors)
+    {
+        var items = new Dictionary<string, EvaluationVaultItem>(StringComparer.OrdinalIgnoreCase);
+        if (errors.ValueKind != JsonValueKind.Array)
+        {
+            return items;
+        }
+
+        // A malformed optional correction should never discard the rewrite and annotations.
+        static string Read(JsonElement row, string key) =>
+            row.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString()!.Trim() : string.Empty;
+
+        var words = EssayWordRegex().Matches(essay).Select(m => m.Value).ToHashSet(StringComparer.Ordinal);
+        foreach (var row in errors.EnumerateArray())
+        {
+            if (row.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var word = Read(row, "word");
+            var correction = Read(row, "correction");
+            if (!words.Contains(word) || correction.Length == 0 || EssayWordRegex().Match(correction).Length != correction.Length
+                || word.Equals(correction, StringComparison.OrdinalIgnoreCase)
+                || word.Any(c => char.IsDigit(c) || c == '_') || correction.Any(c => char.IsDigit(c) || c == '_'))
+            {
+                continue;
+            }
+
+            items.TryAdd(word, new EvaluationVaultItem
+            {
+                ItemType = "error",
+                Criterion = "SPELLING",
+                OriginalText = word,
+                UpgradedText = correction,
+                Explanation = Read(row, "explanation"),
+            });
+        }
+
+        return items;
+    }
+
     private sealed class AnnotationRewriteOutput
     {
         public List<InlineAnnotation>? InlineAnnotations { get; set; }
         public string? TargetBandRewrite { get; set; }
         public List<string>? RewriteKeyChanges { get; set; }
+        public JsonElement SpellingErrors { get; set; }
         public List<EvaluationVaultItem>? VaultItems { get; set; }
     }
 
