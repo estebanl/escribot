@@ -866,6 +866,40 @@ public class AiEndpointTests
     }
 
     [Fact]
+    public async Task Spelling_cards_match_any_case_and_are_capped_per_essay()
+    {
+        var misspellings = Enumerable.Range(0, 20).Select(i => $"wrod{(char)('a' + i)}").ToList();
+        var rows = string.Join(",", misspellings.Select(w => $$"""{"word":"{{w}}","correction":"word"}"""));
+        var fake = new FakeChatClientFactory((request, prompt) => new FakeChatResult(
+            prompt.Contains("taTrBand", StringComparison.Ordinal)
+                ? """{"taTrBand":7,"ccBand":7,"lrBand":7,"graBand":7,"criteria":{},"topPriorities":[]}"""
+                : $$"""{"inlineAnnotations":[],"targetBandRewrite":"Improved.","vaultItems":[],"spellingErrors":[{{rows}}]}""",
+            request.Model));
+        await using var factory = CreateAiFactory(fake);
+        var (browser, owner) = await SignUpAsync(factory, "spellcap");
+        using var promptResponse = await browser.PostAsJsonAsync("/api/prompts", new
+        {
+            taskType = "task2", promptText = "Discuss words.", title = "Words",
+        });
+        var promptId = (await AuthEndpointTests.Json(promptResponse)).GetProperty("prompt").GetProperty("id").GetString();
+        using var session = await browser.PostAsJsonAsync("/api/sessions", new { mode = "coach", task2PromptId = promptId });
+        var sessionId = (await AuthEndpointTests.Json(session)).GetProperty("session").GetProperty("id").GetString();
+
+        // The first misspelling only appears capitalized, at the start of the essay.
+        var essay = "Wroda " + string.Join(" ", misspellings.Skip(1)) + " end.";
+        using var response = await browser.PostAsJsonAsync("/api/ai/evaluate", new
+        {
+            sessionId, submissions = new[] { new { promptId, taskType = "task2", essayText = essay } },
+        });
+        Assert.Contains("Improved.", await response.Content.ReadAsStringAsync());
+
+        var cards = (await ((IVaultRepository)factory.Data).ListAsync(owner)).Where(v => v.Criterion == "SPELLING").ToList();
+        Assert.Equal(15, cards.Count);
+        Assert.Contains(cards, v => v.OriginalText == "wroda");
+        Assert.DoesNotContain(cards, v => v.OriginalText == "wrodt");
+    }
+
+    [Fact]
     public async Task Evaluate_streams_sse_with_semantic_progress_milestones_when_accept_is_event_stream()
     {
         var fake = new FakeChatClientFactory((_, userPrompt) =>
