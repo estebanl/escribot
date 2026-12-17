@@ -506,6 +506,7 @@ function Workspace({
     setSession,
   } = useDraft(initial, restored);
   const { busy, setBusy, run, notice } = useAction();
+  const [retrying, setRetrying] = useState(false);
   const navigate = useNavigate();
   const { topic } = b;
   const i = p.index,
@@ -591,6 +592,13 @@ function Workspace({
       }
     });
   }
+  function retrySave() {
+    if (retrying) return;
+    setRetrying(true);
+    void flush()
+      .catch(() => {})
+      .finally(() => setRetrying(false));
+  }
   return (
     <>
       <div className="flex justify-between gap-3">
@@ -601,10 +609,12 @@ function Workspace({
           <div role="alert" className="text-body">
             {saveError}{" "}
             <button
-              className="underline"
-              onClick={() => void flush().catch(() => {})}
+              type="button"
+              className="underline cursor-pointer disabled:opacity-50 disabled:cursor-default"
+              disabled={retrying}
+              onClick={retrySave}
             >
-              Retry save
+              {retrying ? "Retrying…" : "Retry save"}
             </button>
           </div>
         )}

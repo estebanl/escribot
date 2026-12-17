@@ -122,8 +122,12 @@ def check(browser):
     expect(page.get_by_role("alert")).to_contain_text("Your writing is kept on this device.")
     page.get_by_label("Woven paragraph").fill("Updated offline")
     wait_for_draft(page, "Updated offline")
-    app.mode = "normal"
     retry.click()
+    expect(retry).to_be_enabled()
+    app.mode = "delay"
+    retry.click()
+    expect(page.get_by_role("button", name="Retrying…")).to_be_disabled()
+    app.delayed.fulfill(json=app.session)
     expect(page.get_by_role("alert")).to_have_count(0)
     expect(retry).to_have_count(0)
     assert app.session["progress"]["paragraphs"][0]["text"] == "Updated offline"
