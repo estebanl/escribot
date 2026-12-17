@@ -283,6 +283,11 @@ function Feedback({ advice }: { advice: BuilderAdvice }) {
   );
 }
 
+// Autosave timing. A save waits for a pause in typing, but steady typing still
+// saves at least every SAVE_MAX_WAIT_MS so little can be lost.
+const SAVE_IDLE_MS = 2000;
+const SAVE_MAX_WAIT_MS = 15000;
+
 // Serialize writes. A late response only updates metadata, never the editor.
 function useDraft(initial: BuilderSession) {
   const [session, setSession] = useState(initial);
@@ -290,25 +295,24 @@ function useDraft(initial: BuilderSession) {
   const latest = useRef(progress);
   const stored = useRef(initial);
   const queue = useRef(Promise.resolve());
+  const firstUnsaved = useRef(0);
   const [status, setStatus] = useState("Saved");
   const [dirty, setDirty] = useState(false);
-  function edit(p: BuilderProgress) {
-    latest.current = p;
-    setProgress(p);
-    setDirty(true);
-    setStatus("Saving…");
-  }
   const flush = useCallback(() => {
     const save = queue.current.then(async () => {
       const next = latest.current;
       if (next === stored.current.progress) return;
-      const saved = await send<BuilderSession>(
-        root + "/" + initial.id,
-        { progress: next, revision: stored.current.revision },
-        "PUT",
-      );
-      stored.current = { ...saved, progress: next };
-      setSession(saved);
+      firstUnsaved.current = 0;
+      // Typing a letter and deleting it again changes nothing worth a request.
+      if (JSON.stringify(next) !== JSON.stringify(stored.current.progress)) {
+        const saved = await send<BuilderSession>(
+          root + "/" + initial.id,
+          { progress: next, revision: stored.current.revision },
+          "PUT",
+        );
+        setSession(saved);
+        stored.current = { ...saved, progress: next };
+      } else stored.current = { ...stored.current, progress: next };
       if (next === latest.current) {
         setDirty(false);
         setStatus("Saved");
@@ -319,22 +323,42 @@ function useDraft(initial: BuilderSession) {
     );
     return save;
   }, [initial.id]);
+  function edit(p: BuilderProgress) {
+    const prev = latest.current;
+    latest.current = p;
+    setProgress(p);
+    setDirty(true);
+    setStatus("Saving…");
+    if (!firstUnsaved.current) firstUnsaved.current = Date.now();
+    // Moving to another step or paragraph saves straight away.
+    if (p.stage !== prev.stage || p.index !== prev.index)
+      void flush().catch(() => {});
+  }
   const blocker = useBlocker(dirty);
   useEffect(() => {
     if (blocker.state === "blocked" && !dirty) blocker.proceed();
   }, [blocker, dirty]);
   useEffect(() => {
     if (!dirty) return;
-    const timer = setTimeout(() => {
-      void flush().catch(() => {});
-    }, 450);
+    const waited = Date.now() - (firstUnsaved.current || Date.now());
+    const timer = setTimeout(
+      () => {
+        void flush().catch(() => {});
+      },
+      Math.max(0, Math.min(SAVE_IDLE_MS, SAVE_MAX_WAIT_MS - waited)),
+    );
     function warn(e: BeforeUnloadEvent) {
       e.preventDefault();
     }
+    function hidden() {
+      if (document.visibilityState === "hidden") void flush().catch(() => {});
+    }
     window.addEventListener("beforeunload", warn);
+    document.addEventListener("visibilitychange", hidden);
     return () => {
       clearTimeout(timer);
       window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("visibilitychange", hidden);
     };
   }, [dirty, progress, flush]);
   return {

@@ -124,6 +124,11 @@ public class AiEndpointTests
         sentences[0] = "A first thought.";
         sentences[1] = "My thesis.";
         (await client.PutAsJsonAsync(path, new { revision = 0, progress })).EnsureSuccessStatusCode();
+        // Saving the same writing again is accepted but not written: the revision stays at 1.
+        var same = await client.PutAsJsonAsync(path, new { revision = 1, progress });
+        same.EnsureSuccessStatusCode();
+        Assert.Equal(1, (await same.Content.ReadFromJsonAsync<BuilderSession>())!.Revision);
+        Assert.Equal(1, Assert.Single(factory.Data.Builders[user]).Revision);
         var check = client.PostAsJsonAsync(path + "/check-sentences", new { revision = 1 });
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(path + "/check-sentences", new { revision = 1 })).StatusCode);
