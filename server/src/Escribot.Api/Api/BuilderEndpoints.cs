@@ -98,19 +98,20 @@ internal static class BuilderEndpoints
         && (p.Stage != "paragraph" || Filled(p.Paragraphs[p.Index].Sentences))
         && (p.Stage != "essay" || p.Paragraphs.All(Woven));
 
-    // Autosave. Validates against the document read for the update itself (no separate read),
-    // and skips the Cosmos write when the writing hasn't changed since the last save.
+    // Stores the writing (the client keeps keystrokes in localStorage and sends them on a step
+    // change or before an action). Validates against the document read for the update itself
+    // (no separate read), and skips the Cosmos write when the writing hasn't changed.
     private static async Task<IResult> Save(string id, Change input, HttpContext ctx, IBuilderRepository repo, TimeProvider time, CancellationToken ct)
     {
         var user = ctx.GetSession()!.Account.Id;
-        if (input.Progress is not { } progress) return Invalid;
         BuilderSession? saved = null;
         var invalid = false;
         var result = await repo.UpdateAsync(user, id, current =>
         {
             saved = null;
-            invalid = !Valid(current.Topic, progress);
-            if (invalid || current.Revision != input.Revision) return current;
+            var progress = input.Progress;
+            invalid = progress is null || !Valid(current.Topic, progress);
+            if (progress is null || invalid || current.Revision != input.Revision) return current;
             if (SameProgress(current.Progress, progress)) return saved = current;
             var checks = new Dictionary<string, BuilderCheck>(current.Checks);
             foreach (var (key, check) in current.Checks)

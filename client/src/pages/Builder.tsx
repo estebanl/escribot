@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLoaderData, useNavigate, useBlocker } from "react-router";
+import { Link, useLoaderData, useNavigate } from "react-router";
 import { Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { TaskVisualRenderer } from "@/components/TaskVisualRenderer";
@@ -283,28 +283,65 @@ function Feedback({ advice }: { advice: BuilderAdvice }) {
   );
 }
 
-// Autosave timing. A save waits for a pause in typing, but steady typing still
-// saves at least every SAVE_MAX_WAIT_MS so little can be lost.
-const SAVE_IDLE_MS = 2000;
-const SAVE_MAX_WAIT_MS = 15000;
+// Typing is kept on this device (localStorage) only. The server gets the writing
+// when the student moves to another step or paragraph, before an AI check or
+// finishing, and when they leave the essay.
+const LOCAL_SAVE_MS = 500;
+type LocalDraft = { revision: number; progress: BuilderProgress };
+const localKey = (id: string) => "escribot:builder:" + id;
+function readLocal(id: string): LocalDraft | null {
+  try {
+    const raw = window.localStorage.getItem(localKey(id));
+    return raw ? (JSON.parse(raw) as LocalDraft) : null;
+  } catch {
+    return null;
+  }
+}
+function writeLocal(id: string, draft: LocalDraft | null) {
+  try {
+    if (draft) window.localStorage.setItem(localKey(id), JSON.stringify(draft));
+    else window.localStorage.removeItem(localKey(id));
+  } catch {
+    // Storage full or blocked: the next step change still saves to the server.
+  }
+}
+const sameProgress = (a: BuilderProgress, b: BuilderProgress) =>
+  a === b || JSON.stringify(a) === JSON.stringify(b);
 
 // Serialize writes. A late response only updates metadata, never the editor.
 function useDraft(initial: BuilderSession) {
+  // Restore unsent typing from this device if it was based on the server's current revision.
+  const [restored] = useState(() => {
+    const local = readLocal(initial.id);
+    return local?.revision === initial.revision &&
+      !sameProgress(local.progress, initial.progress)
+      ? local.progress
+      : null;
+  });
   const [session, setSession] = useState(initial);
-  const [progress, setProgress] = useState(initial.progress);
+  const [progress, setProgress] = useState(restored ?? initial.progress);
   const latest = useRef(progress);
   const stored = useRef(initial);
   const queue = useRef(Promise.resolve());
-  const firstUnsaved = useRef(0);
-  const [status, setStatus] = useState("Saved");
-  const [dirty, setDirty] = useState(false);
+  const [status, setStatus] = useState(
+    restored ? "Saved on this device" : "Saved",
+  );
+  const [dirty, setDirty] = useState(!!restored);
+  const saveLocal = useCallback(() => {
+    if (sameProgress(latest.current, stored.current.progress)) {
+      writeLocal(initial.id, null);
+      return;
+    }
+    writeLocal(initial.id, {
+      revision: stored.current.revision,
+      progress: latest.current,
+    });
+  }, [initial.id]);
   const flush = useCallback(() => {
     const save = queue.current.then(async () => {
       const next = latest.current;
       if (next === stored.current.progress) return;
-      firstUnsaved.current = 0;
-      // Typing a letter and deleting it again changes nothing worth a request.
-      if (JSON.stringify(next) !== JSON.stringify(stored.current.progress)) {
+      if (!sameProgress(next, stored.current.progress)) {
         const saved = await send<BuilderSession>(
           root + "/" + initial.id,
           { progress: next, revision: stored.current.revision },
@@ -313,54 +350,49 @@ function useDraft(initial: BuilderSession) {
         setSession(saved);
         stored.current = { ...saved, progress: next };
       } else stored.current = { ...stored.current, progress: next };
+      saveLocal();
       if (next === latest.current) {
         setDirty(false);
         setStatus("Saved");
       }
     });
     queue.current = save.catch((error) =>
-      setStatus(error?.error ?? "Not saved. Check your connection and retry."),
+      setStatus(
+        (error?.error ?? "Not synced. Check your connection and retry.") +
+          " Your writing is kept on this device.",
+      ),
     );
     return save;
-  }, [initial.id]);
+  }, [initial.id, saveLocal]);
   function edit(p: BuilderProgress) {
     const prev = latest.current;
     latest.current = p;
     setProgress(p);
     setDirty(true);
-    setStatus("Saving…");
-    if (!firstUnsaved.current) firstUnsaved.current = Date.now();
-    // Moving to another step or paragraph saves straight away.
-    if (p.stage !== prev.stage || p.index !== prev.index)
+    // Moving to another step or paragraph sends the writing to the server.
+    if (p.stage !== prev.stage || p.index !== prev.index) {
+      setStatus("Saving…");
       void flush().catch(() => {});
+    }
   }
-  const blocker = useBlocker(dirty);
-  useEffect(() => {
-    if (blocker.state === "blocked" && !dirty) blocker.proceed();
-  }, [blocker, dirty]);
+  // Keystrokes: debounced write to localStorage, no request.
   useEffect(() => {
     if (!dirty) return;
-    const waited = Date.now() - (firstUnsaved.current || Date.now());
-    const timer = setTimeout(
-      () => {
-        void flush().catch(() => {});
-      },
-      Math.max(0, Math.min(SAVE_IDLE_MS, SAVE_MAX_WAIT_MS - waited)),
-    );
-    function warn(e: BeforeUnloadEvent) {
-      e.preventDefault();
-    }
-    function hidden() {
-      if (document.visibilityState === "hidden") void flush().catch(() => {});
-    }
-    window.addEventListener("beforeunload", warn);
-    document.addEventListener("visibilitychange", hidden);
+    const timer = setTimeout(() => {
+      saveLocal();
+      setStatus((s) => (s === "Saving…" ? s : "Saved on this device"));
+    }, LOCAL_SAVE_MS);
+    return () => clearTimeout(timer);
+  }, [dirty, progress, saveLocal]);
+  // Keep the latest typing if the tab closes, and send it when leaving the essay.
+  useEffect(() => {
+    window.addEventListener("pagehide", saveLocal);
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener("beforeunload", warn);
-      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", saveLocal);
+      saveLocal();
+      void flush().catch(() => {});
     };
-  }, [dirty, progress, flush]);
+  }, [saveLocal, flush]);
   return {
     session,
     progress,
@@ -368,7 +400,6 @@ function useDraft(initial: BuilderSession) {
     status,
     dirty,
     flush,
-    blocker,
     stored,
     setSession,
   };
@@ -387,7 +418,6 @@ function Workspace({
     status,
     dirty,
     flush,
-    blocker,
     stored,
     setSession,
   } = useDraft(initial);
@@ -495,17 +525,6 @@ function Workspace({
           )}
         </span>
       </div>
-      {blocker.state === "blocked" && (
-        <div>
-          Waiting for save.{" "}
-          <button className={button} onClick={blocker.reset}>
-            Stay
-          </button>{" "}
-          <button className={button} onClick={blocker.proceed}>
-            Leave without saving
-          </button>
-        </div>
-      )}
       <header className="space-y-2">
         <p className={label}>
           Task {topic.taskType.at(-1)} · {b.level}{" "}
