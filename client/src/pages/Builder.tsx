@@ -169,17 +169,17 @@ function Catalog({ home }: { home: BuilderHome }) {
             >
               Generate fresh topic with AI
             </button>
-            <p className="text-sm">
-              {home.keySource === "none"
-                ? unavailable
-                : home.keySource === "user"
-                  ? "Using your own API key."
+            {home.keySource !== "user" && (
+              <p className="text-sm">
+                {home.keySource === "none"
+                  ? unavailable
                   : "Uses one guided essay. " +
                     home.builderEssays.used +
                     " of " +
                     (home.builderEssays.limit ?? "unlimited") +
                     " used this month."}
-            </p>
+              </p>
+            )}
             {notice}
           </div>
           {home.templates
