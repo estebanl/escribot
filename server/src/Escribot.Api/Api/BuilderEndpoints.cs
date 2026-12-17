@@ -98,17 +98,21 @@ internal static class BuilderEndpoints
         && (p.Stage != "paragraph" || Filled(p.Paragraphs[p.Index].Sentences))
         && (p.Stage != "essay" || p.Paragraphs.All(Woven));
 
+    // Stores the writing (the client keeps keystrokes in localStorage and sends them on a step
+    // change or before an action). Validates against the document read for the update itself
+    // (no separate read), and skips the Cosmos write when the writing hasn't changed.
     private static async Task<IResult> Save(string id, Change input, HttpContext ctx, IBuilderRepository repo, TimeProvider time, CancellationToken ct)
     {
         var user = ctx.GetSession()!.Account.Id;
-        var b = await repo.GetAsync(user, id, ct);
-        if (b is null) return Missing;
-        if (input.Progress is not { } progress || !Valid(b.Topic, progress)) return ApiResults.Error(400, "Invalid stage or writing length.");
         BuilderSession? saved = null;
+        var invalid = false;
         var result = await repo.UpdateAsync(user, id, current =>
         {
             saved = null;
-            if (current.Revision != input.Revision) return current;
+            var progress = input.Progress;
+            invalid = progress is null || !Valid(current.Topic, progress);
+            if (progress is null || invalid || current.Revision != input.Revision) return current;
+            if (SameProgress(current.Progress, progress)) return saved = current;
             var checks = new Dictionary<string, BuilderCheck>(current.Checks);
             foreach (var (key, check) in current.Checks)
             {
@@ -123,8 +127,14 @@ internal static class BuilderEndpoints
             }
             return saved = current with { Checks = checks, Revision = current.Revision + 1, UpdatedAt = time.GetUtcNow(), Progress = progress };
         }, ct);
-        return result is null ? Missing : saved is null ? Conflict : Results.Json(Wire.Builder(saved));
+        return result is null ? Missing : invalid ? Invalid : saved is null ? Conflict : Results.Json(Wire.Builder(saved));
     }
+
+    private static IResult Invalid => ApiResults.Error(400, "Invalid stage or writing length.");
+
+    // Records hold arrays, which compare by reference, so compare the serialized values.
+    internal static bool SameProgress(BuilderProgress a, BuilderProgress b) =>
+        JsonSerializer.Serialize(a) == JsonSerializer.Serialize(b);
 
     private static async Task<IResult> Act(string id, string action, Change input, HttpContext ctx, IBuilderRepository repo,
         IWritingRepository writing, IPromptRepository prompts, AiAccessGuard guard, AiCompletionService ai, AiRequestMeter meter, TimeProvider time, CancellationToken ct)

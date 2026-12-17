@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLoaderData, useNavigate, useBlocker } from "react-router";
+import { Link, useBlocker, useLoaderData, useNavigate } from "react-router";
+import {
+  readDrafts,
+  discardCopy,
+  draftKey,
+  sameProgress,
+  writeDraft,
+  type DraftCopy,
+} from "@/lib/builder-drafts";
 import { Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { TaskVisualRenderer } from "@/components/TaskVisualRenderer";
@@ -57,7 +65,7 @@ export function Page() {
     <AppShell user={user}>
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
         {session ? (
-          <Workspace initial={session} home={home} />
+          <RecoverWorkspace key={session.id} initial={session} home={home} />
         ) : (
           <Catalog home={home} />
         )}
@@ -283,76 +291,218 @@ function Feedback({ advice }: { advice: BuilderAdvice }) {
   );
 }
 
-// Serialize writes. A late response only updates metadata, never the editor.
-function useDraft(initial: BuilderSession) {
+// Debounce local saves, falling back to the server when storage is unavailable.
+const LOCAL_SAVE_MS = 500;
+
+function preview(p: BuilderProgress) {
+  return [...p.paragraphs.flatMap((w) => [...w.sentences, w.text]), p.essay]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+function RecoverWorkspace({
+  initial,
+  home,
+}: {
+  initial: BuilderSession;
+  home: BuilderHome;
+}) {
+  const [copies] = useState(() => readDrafts(initial));
+  const [choice, choose] = useState<DraftCopy | null | undefined>(() =>
+    !copies.length
+      ? null
+      : copies.length === 1 && copies[0].matches
+        ? copies[0]
+        : undefined,
+  );
+  if (choice !== undefined)
+    return <Workspace initial={initial} home={home} restored={choice} />;
+  return (
+    <section className={card}>
+      <h1 className="text-2xl font-semibold">
+        Choose a draft for {initial.topic.title}
+      </h1>
+      <p>
+        We found different versions of your writing. Review them before
+        continuing. Keeping the server version discards the local copies shown
+        here.
+      </p>
+      <details>
+        <summary>Server version</summary>
+        <p className="whitespace-pre-wrap">{preview(initial.progress)}</p>
+      </details>
+      <button
+        className={button}
+        onClick={() => {
+          copies.forEach(discardCopy);
+          choose(null);
+        }}
+      >
+        Keep server version
+      </button>
+      {copies.map((copy, i) => (
+        <div key={copy.key} className="space-y-2">
+          <details open>
+            <summary>Local draft {i + 1}</summary>
+            <p className="whitespace-pre-wrap">{preview(copy.progress)}</p>
+          </details>
+          <button className={primary} onClick={() => choose(copy)}>
+            Restore local draft
+          </button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function useDraft(initial: BuilderSession, restored: DraftCopy | null) {
+  const [key] = useState(() => draftKey(initial.id));
   const [session, setSession] = useState(initial);
-  const [progress, setProgress] = useState(initial.progress);
+  const [progress, setProgress] = useState(
+    restored?.progress ?? initial.progress,
+  );
   const latest = useRef(progress);
   const stored = useRef(initial);
+  const pending = useRef<BuilderProgress | undefined>(undefined);
+  const source = useRef(restored);
+  const edited = useRef(false);
   const queue = useRef(Promise.resolve());
-  const [status, setStatus] = useState("Saved");
-  const [dirty, setDirty] = useState(false);
-  function edit(p: BuilderProgress) {
-    latest.current = p;
-    setProgress(p);
-    setDirty(true);
-    setStatus("Saving…");
-  }
+  const [status, setStatus] = useState(
+    restored ? "Saved on this device" : "Saved",
+  );
+  const [dirty, setDirty] = useState(!!restored);
+
+  const saveLocal = useCallback(() => {
+    const synced =
+      !pending.current && sameProgress(latest.current, stored.current.progress);
+    const ok = writeDraft(
+      key,
+      synced
+        ? null
+        : {
+            revision: stored.current.revision,
+            progress: latest.current,
+            pending: pending.current,
+          },
+    );
+    if ((ok || synced) && source.current) {
+      discardCopy(source.current);
+      source.current = null;
+    }
+    return ok || synced;
+  }, [key]);
+
   const flush = useCallback(() => {
     const save = queue.current.then(async () => {
       const next = latest.current;
       if (next === stored.current.progress) return;
-      const saved = await send<BuilderSession>(
-        root + "/" + initial.id,
-        { progress: next, revision: stored.current.revision },
-        "PUT",
-      );
-      stored.current = { ...saved, progress: next };
-      setSession(saved);
+      if (pending.current || !sameProgress(next, stored.current.progress)) {
+        pending.current = next;
+        saveLocal();
+        const saved = await send<BuilderSession>(
+          root + "/" + initial.id,
+          { progress: next, revision: stored.current.revision },
+          "PUT",
+        );
+        pending.current = undefined;
+        setSession(saved);
+        stored.current = { ...saved, progress: next };
+      } else stored.current = { ...stored.current, progress: next };
+      const local = saveLocal();
       if (next === latest.current) {
         setDirty(false);
         setStatus("Saved");
-      }
+      } else if (local) setStatus("Saved on this device");
     });
-    queue.current = save.catch((error) =>
-      setStatus(error?.error ?? "Not saved. Check your connection and retry."),
-    );
+    queue.current = save.catch((error) => {
+      const local = saveLocal();
+      setStatus(
+        (error?.error ?? "Not synced. Check your connection and retry.") +
+          (local
+            ? " Your writing is kept on this device."
+            : " Changes are unsaved. Stay on this page."),
+      );
+    });
     return save;
-  }, [initial.id]);
-  const blocker = useBlocker(dirty);
+  }, [initial.id, saveLocal]);
+
+  function edit(p: BuilderProgress) {
+    const prev = latest.current;
+    edited.current = true;
+    latest.current = p;
+    setProgress(p);
+    setDirty(true);
+    setStatus("Saving…");
+    if (p.stage !== prev.stage || p.index !== prev.index) {
+      void flush().catch(() => {});
+    }
+  }
+
+  useEffect(() => {
+    if (!dirty || !edited.current) return;
+    const timer = setTimeout(() => {
+      if (saveLocal()) {
+        setStatus((previous) =>
+          previous === "Saving…" ? "Saved on this device" : previous,
+        );
+      } else {
+        setStatus("Device storage unavailable. Saving to server…");
+        void flush().catch(() => {});
+      }
+    }, LOCAL_SAVE_MS);
+    return () => clearTimeout(timer);
+  }, [dirty, progress, saveLocal, flush]);
+
+  const blocker = useBlocker(
+    useCallback(() => {
+      if (!dirty) return false;
+      // Also sync a recovered draft when leaving without further edits.
+      edited.current = true;
+      return !saveLocal();
+    }, [dirty, saveLocal]),
+  );
   useEffect(() => {
     if (blocker.state === "blocked" && !dirty) blocker.proceed();
   }, [blocker, dirty]);
   useEffect(() => {
-    if (!dirty) return;
-    const timer = setTimeout(() => {
-      void flush().catch(() => {});
-    }, 450);
     function warn(e: BeforeUnloadEvent) {
-      e.preventDefault();
+      if (dirty && edited.current && !saveLocal()) e.preventDefault();
     }
     window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, saveLocal]);
+
+  useEffect(() => {
+    function persist() {
+      if (edited.current) saveLocal();
+    }
+    window.addEventListener("pagehide", persist);
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("pagehide", persist);
+      if (edited.current) {
+        saveLocal();
+        void flush().catch(() => {});
+      }
     };
-  }, [dirty, progress, flush]);
+  }, [saveLocal, flush]);
   return {
     session,
     progress,
     edit,
     status,
     dirty,
-    flush,
     blocker,
+    flush,
     stored,
     setSession,
   };
 }
 function Workspace({
+  restored,
   initial,
   home,
 }: {
+  restored: DraftCopy | null;
   initial: BuilderSession;
   home: BuilderHome;
 }) {
@@ -362,11 +512,11 @@ function Workspace({
     edit,
     status,
     dirty,
-    flush,
     blocker,
+    flush,
     stored,
     setSession,
-  } = useDraft(initial);
+  } = useDraft(initial, restored);
   const { busy, setBusy, run, notice } = useAction();
   const navigate = useNavigate();
   const { topic } = b;
@@ -472,11 +622,11 @@ function Workspace({
         </span>
       </div>
       {blocker.state === "blocked" && (
-        <div>
-          Waiting for save.{" "}
+        <div role="alert">
+          Your changes are unsaved. Waiting for the server.
           <button className={button} onClick={blocker.reset}>
             Stay
-          </button>{" "}
+          </button>
           <button className={button} onClick={blocker.proceed}>
             Leave without saving
           </button>
