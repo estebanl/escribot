@@ -58,11 +58,29 @@ class Builder:
         return page
 
 
+def wait_for_draft(page, text):
+    page.wait_for_function("""
+        text => Object.keys(localStorage).some(key => {
+            if (!key.startsWith("escribot:builder:example:")) return false;
+            const paragraph = JSON.parse(localStorage.getItem(key)).progress.paragraphs[0];
+            return paragraph.sentences[0] === text || paragraph.text === text;
+        })
+    """, arg=text)
+
+
 def check(browser):
     app = Builder(browser)
     page, idle = app.open(), app.open()
-    page.locator("#sentence0").fill("Local writing")
-    expect(page.get_by_role("status").filter(has_text="Saved on this device")).to_be_visible()
+    sentence = page.locator("#sentence0")
+    expect(page.get_by_text("Saved", exact=True)).to_have_count(0)
+    top = sentence.bounding_box()["y"]
+    sentence.fill("Local writing")
+    expect(page.get_by_text("Saving…", exact=True)).to_have_count(0)
+    wait_for_draft(page, "Local writing")
+    expect(page.get_by_text("Saved on this device", exact=False)).to_have_count(0)
+    expect(page.get_by_text("Save now")).to_have_count(0)
+    expect(page.get_by_text("Retry save")).to_have_count(0)
+    assert sentence.bounding_box()["y"] == top
     idle.close()
     assert page.evaluate("Object.keys(localStorage).some(k => k.startsWith('escribot:builder:'))")
     page.reload()
@@ -72,14 +90,14 @@ def check(browser):
     app.mode = "delay"
     page.get_by_text("Weave paragraph →").click()
     page.get_by_label("Woven paragraph").fill("Typed during the PUT")
-    expect(page.get_by_text("Saved on this device", exact=False)).to_be_visible()
+    wait_for_draft(page, "Typed during the PUT")
     assert len(app.puts) == 1
     page.reload()
     expect(page.get_by_label("Woven paragraph")).to_have_value("Typed during the PUT")
     app.delayed.abort()
     app.mode = "normal"
-    page.get_by_text("Save now").click()
-    expect(page.get_by_text("Save now")).to_have_count(0)
+    with page.expect_response(lambda res: res.request.method == "PUT"):
+        page.get_by_text("Edit sentences").click()
     assert app.session["progress"]["paragraphs"][0]["text"] == "Typed during the PUT"
     app.context.close()
 
@@ -87,12 +105,28 @@ def check(browser):
     first, second = app.open(), app.open()
     first.locator("#sentence0").fill("First tab")
     second.locator("#sentence0").fill("Second tab")
-    expect(first.get_by_text("Saved on this device", exact=False)).to_be_visible()
-    expect(second.get_by_text("Saved on this device", exact=False)).to_be_visible()
-    first.get_by_text("Save now").click()
-    expect(first.get_by_text("Save now")).to_have_count(0)
+    wait_for_draft(first, "First tab")
+    wait_for_draft(second, "Second tab")
+    with first.expect_response(lambda res: res.request.method == "PUT"):
+        first.get_by_text("Weave paragraph →").click()
     second.reload()
     expect(second.get_by_text("Second tab", exact=True)).to_be_visible()
+    app.context.close()
+
+    app = Builder(browser)
+    page = app.open()
+    app.mode = "offline"
+    page.locator("#sentence0").fill("Offline")
+    page.get_by_text("Weave paragraph →").click()
+    retry = page.get_by_role("button", name="Retry save")
+    expect(page.get_by_role("alert")).to_contain_text("Your writing is kept on this device.")
+    page.get_by_label("Woven paragraph").fill("Updated offline")
+    wait_for_draft(page, "Updated offline")
+    app.mode = "normal"
+    retry.click()
+    expect(page.get_by_role("alert")).to_have_count(0)
+    expect(retry).to_have_count(0)
+    assert app.session["progress"]["paragraphs"][0]["text"] == "Updated offline"
     app.context.close()
 
     app = Builder(browser)
@@ -105,15 +139,16 @@ def check(browser):
     expect(page.get_by_text("Leave without saving")).to_be_visible()
     page.get_by_text("Stay", exact=True).click()
     app.mode = "normal"
-    page.locator("#sentence0").fill("Back online")
-    expect(page.get_by_text("Save now")).to_have_count(0)
+    with page.expect_response(lambda res: res.request.method == "PUT"):
+        page.locator("#sentence0").fill("Back online")
+    expect(page.get_by_text("Retry save")).to_have_count(0)
     assert app.session["progress"]["paragraphs"][0]["sentences"] == ["Back online"]
     app.context.close()
 
     app = Builder(browser)
     page = app.open()
     page.locator("#sentence0").fill("Local copy")
-    expect(page.get_by_text("Saved on this device", exact=False)).to_be_visible()
+    wait_for_draft(page, "Local copy")
     app.session["revision"] += 1
     app.session["progress"]["paragraphs"][0]["sentences"] = ["Remote copy"]
     page.reload()

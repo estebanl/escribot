@@ -367,9 +367,7 @@ function useDraft(initial: BuilderSession, restored: DraftCopy | null) {
   const source = useRef(restored);
   const edited = useRef(false);
   const queue = useRef(Promise.resolve());
-  const [status, setStatus] = useState(
-    restored ? "Saved on this device" : "Saved",
-  );
+  const [saveError, setSaveError] = useState("");
   const [dirty, setDirty] = useState(!!restored);
 
   const saveLocal = useCallback(() => {
@@ -408,15 +406,13 @@ function useDraft(initial: BuilderSession, restored: DraftCopy | null) {
         setSession(saved);
         stored.current = { ...saved, progress: next };
       } else stored.current = { ...stored.current, progress: next };
-      const local = saveLocal();
-      if (next === latest.current) {
-        setDirty(false);
-        setStatus("Saved");
-      } else if (local) setStatus("Saved on this device");
+      saveLocal();
+      setSaveError("");
+      if (next === latest.current) setDirty(false);
     });
     queue.current = save.catch((error) => {
       const local = saveLocal();
-      setStatus(
+      setSaveError(
         (error?.error ?? "Not synced. Check your connection and retry.") +
           (local
             ? " Your writing is kept on this device."
@@ -432,7 +428,6 @@ function useDraft(initial: BuilderSession, restored: DraftCopy | null) {
     latest.current = p;
     setProgress(p);
     setDirty(true);
-    setStatus("Saving…");
     if (p.stage !== prev.stage || p.index !== prev.index) {
       void flush().catch(() => {});
     }
@@ -441,14 +436,7 @@ function useDraft(initial: BuilderSession, restored: DraftCopy | null) {
   useEffect(() => {
     if (!dirty || !edited.current) return;
     const timer = setTimeout(() => {
-      if (saveLocal()) {
-        setStatus((previous) =>
-          previous === "Saving…" ? "Saved on this device" : previous,
-        );
-      } else {
-        setStatus("Device storage unavailable. Saving to server…");
-        void flush().catch(() => {});
-      }
+      if (!saveLocal()) void flush().catch(() => {});
     }, LOCAL_SAVE_MS);
     return () => clearTimeout(timer);
   }, [dirty, progress, saveLocal, flush]);
@@ -489,7 +477,7 @@ function useDraft(initial: BuilderSession, restored: DraftCopy | null) {
     session,
     progress,
     edit,
-    status,
+    saveError,
     dirty,
     blocker,
     flush,
@@ -510,7 +498,7 @@ function Workspace({
     session: b,
     progress: p,
     edit,
-    status,
+    saveError,
     dirty,
     blocker,
     flush,
@@ -609,17 +597,17 @@ function Workspace({
         <Link className="text-accent" to="/builder">
           ← All topics
         </Link>
-        <span role="status" className="text-body">
-          {status}{" "}
-          {dirty && (
+        {saveError && (
+          <div role="alert" className="text-body">
+            {saveError}{" "}
             <button
               className="underline"
               onClick={() => void flush().catch(() => {})}
             >
-              Save now
+              Retry save
             </button>
-          )}
-        </span>
+          </div>
+        )}
       </div>
       {blocker.state === "blocked" && (
         <div role="alert">
