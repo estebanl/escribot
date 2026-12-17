@@ -120,7 +120,11 @@ public class AdminEndpointTests
     public async Task The_overview_has_users_sign_ups_subscribers_ai_cost_and_errors()
     {
         await using var factory = CreateFactory();
-        factory.Clock.Now = new DateTimeOffset(2026, 11, 17, 12, 0, 0, TimeSpan.Zero);
+        // Mid-month in the real current month: the sign-in cookie lasts 30 days on the real
+        // clock, so a fixed date here would start failing once that date is a month old.
+        var today = DateTimeOffset.UtcNow;
+        var monthStart = new DateTimeOffset(today.Year, today.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        factory.Clock.Now = monthStart.AddDays(16).AddHours(12);
         var (admin, adminId) = await SignUpVerifiedAsync(factory, AdminEmail);
         var (_, paidId) = await SignUpVerifiedAsync(factory, $"paid-{Guid.NewGuid():N}@example.test");
         var (_, compId) = await SignUpVerifiedAsync(factory, $"comp-{Guid.NewGuid():N}@example.test");
@@ -134,7 +138,7 @@ public class AdminEndpointTests
             TestData.Usage("u2", "outline_check", plan: "pro", cost: 0.25) with { CreatedAt = factory.Clock.Now.AddDays(-1) },
             TestData.Usage("u3", "rubric_score", keySource: "user", plan: "pro", cost: 9) with { CreatedAt = factory.Clock.Now.AddDays(-1) },
             // Last month: not counted.
-            TestData.Usage("u4", "rubric_score", plan: "pro", cost: 100) with { CreatedAt = new DateTimeOffset(2026, 10, 31, 0, 0, 0, TimeSpan.Zero) },
+            TestData.Usage("u4", "rubric_score", plan: "pro", cost: 100) with { CreatedAt = monthStart.AddDays(-1) },
         ];
         factory.Data.AiUsage[compId] = [TestData.Usage("u5", "rubric_score_fallback", plan: "free", cost: 0.125) with { CreatedAt = factory.Clock.Now }];
         factory.Data.Errors.Add(new ErrorEvent { Id = "e1", Source = "server", Message = "boom", Path = "POST /api/x", CreatedAt = factory.Clock.Now.AddHours(-2) });
@@ -144,7 +148,7 @@ public class AdminEndpointTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var json = await AuthEndpointTests.Json(response);
 
-        Assert.Equal("2026-11-01T00:00:00.000Z", json.GetProperty("since").GetString());
+        Assert.Equal(monthStart.ToString("yyyy-MM-dd'T'00:00:00.000'Z'"), json.GetProperty("since").GetString());
         Assert.Equal(4, json.GetProperty("users").GetProperty("total").GetInt32());
         Assert.Equal(4, json.GetProperty("users").GetProperty("verified").GetInt32());
         Assert.Equal(4, json.GetProperty("users").GetProperty("createdLast7Days").GetInt32());

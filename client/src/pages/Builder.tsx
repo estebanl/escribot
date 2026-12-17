@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLoaderData, useNavigate, useBlocker } from "react-router";
+import { Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { TaskVisualRenderer } from "@/components/TaskVisualRenderer";
 import { AiLimitNotice } from "@/components/AiLimitNotice";
@@ -161,24 +162,24 @@ function Catalog({ home }: { home: BuilderHome }) {
               </button>
             ))}
           </div>
-          <div className="p-4 bg-accent-soft rounded-xl space-y-2">
-            <button
-              className={button}
-              disabled={!!busy || home.keySource === "none"}
-              onClick={() => start()}
-            >
-              Generate fresh topic with AI
-            </button>
-            <p className="text-sm">
+          <div className="space-y-2">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
+              <button
+                className="inline-flex items-center gap-1.5 font-semibold text-accent hover:underline underline-offset-4 cursor-pointer disabled:opacity-50 disabled:cursor-default disabled:no-underline"
+                disabled={!!busy || home.keySource === "none"}
+                onClick={() => start()}
+              >
+                <Sparkles className="size-4" aria-hidden />
+                Generate a fresh topic with AI
+              </button>
               {home.keySource === "none"
                 ? unavailable
-                : home.keySource === "user"
-                  ? "Using your own API key."
-                  : "Uses one guided essay. " +
+                : home.keySource === "platform" &&
+                  "Uses one guided essay (" +
                     home.builderEssays.used +
                     " of " +
                     (home.builderEssays.limit ?? "unlimited") +
-                    " used this month."}
+                    " used this month)."}
             </p>
             {notice}
           </div>
@@ -707,7 +708,10 @@ function Workspace({
                     {b.completedAt ? "Completed" : "Finish without grading"}
                   </button>
                   {initial.graded && initial.linkedSessionId ? (
-                    <Link className={primary} to={"/session/" + initial.linkedSessionId}>
+                    <Link
+                      className={primary}
+                      to={"/session/" + initial.linkedSessionId}
+                    >
                       View grade and redraft →
                     </Link>
                   ) : (
