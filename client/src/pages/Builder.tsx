@@ -37,6 +37,7 @@ const row = "flex items-center gap-2 flex-wrap";
 const input =
   "w-full rounded-xl border border-line p-4 bg-canvas text-reading focus:outline-accent";
 const label = "text-label font-bold tracking-widest uppercase text-accent";
+const uploadsShown = 3;
 const unavailable =
   "AI is unavailable. You can still write, save and finish a curated essay.";
 
@@ -127,6 +128,7 @@ function Catalog({ home }: { home: BuilderHome }) {
   const [level, setLevel] = useState(levelFromBand(home.currentBand));
   const [task, setTask] = useState<TaskType>("task2");
   const [sessions, setSessions] = useState(home.sessions);
+  const [allUploads, setAllUploads] = useState(false);
   const navigate = useNavigate();
   const { busy, run, notice } = useAction();
   const start = (templateId?: string) =>
@@ -195,6 +197,9 @@ function Catalog({ home }: { home: BuilderHome }) {
             const topics = home.templates.filter(
               (t) => t.taskType === task && t.mine === mine,
             );
+            // Uploads come newest first; a long library shows the newest few.
+            const shown =
+              mine && !allUploads ? topics.slice(0, uploadsShown) : topics;
             return (
               <div key={String(mine)} className="space-y-4">
                 <h2 className="font-semibold text-heading">
@@ -209,11 +214,13 @@ function Catalog({ home }: { home: BuilderHome }) {
                     show up here.
                   </p>
                 )}
-                {topics.map((t) => (
+                {shown.map((t) => (
                   <article key={t.id} className={card}>
                     <p className={label}>{t.category.replaceAll("_", " ")}</p>
                     <h3 className="text-heading font-semibold">{t.title}</h3>
-                    <p>{t.promptText.split("\n")[0]}</p>
+                    <p className="line-clamp-3">
+                      {t.promptText.split("\n")[0]}
+                    </p>
                     <button
                       disabled={!!busy}
                       className={button}
@@ -223,6 +230,17 @@ function Catalog({ home }: { home: BuilderHome }) {
                     </button>
                   </article>
                 ))}
+                {mine && topics.length > uploadsShown && (
+                  <button
+                    className={button}
+                    aria-expanded={allUploads}
+                    onClick={() => setAllUploads(!allUploads)}
+                  >
+                    {allUploads
+                      ? "Show fewer"
+                      : "Show all " + topics.length + " uploaded tasks"}
+                  </button>
+                )}
               </div>
             );
           })}
