@@ -133,7 +133,7 @@ export function AccountPanel({
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-ink focus:outline-none focus:border-accent"
+                    className="field w-full"
                   />
                 </div>
               )}
@@ -147,7 +147,7 @@ export function AccountPanel({
                   autoComplete="off"
                   value={confirmText}
                   onChange={(e) => setConfirmText(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-ink focus:outline-none focus:border-accent"
+                  className="field w-full"
                 />
               </div>
               {error && (

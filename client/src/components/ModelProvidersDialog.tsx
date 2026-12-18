@@ -355,7 +355,7 @@ function SetupCard({
           onChange={(e) => setApiKey(e.target.value)}
           onBlur={() => void loadLatest()}
           placeholder={`Paste your ${provider.name} API key`}
-          className="w-full px-3 py-2 rounded-lg bg-surface border border-line-strong text-body font-mono text-ink"
+          className="field w-full"
         />
         {!isOpenRouter && (
           <p className="text-label mt-1.5 text-ink-muted" aria-live="polite">
@@ -517,7 +517,7 @@ function ProviderCard({
                 value={newKey}
                 onChange={(e) => setNewKey(e.target.value)}
                 placeholder={`Paste a new ${provider.name} API key`}
-                className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-surface border border-line-strong text-label font-mono text-ink"
+                className="field field-sm flex-1 min-w-0"
               />
               <div className="flex gap-2 justify-end">
                 <button

@@ -231,7 +231,7 @@ export function StudioHomeClient({
                 id="mock-t1"
                 value={selectedMockT1}
                 onChange={(e) => setSelectedMockT1(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                className="field w-full"
               >
                 {task1Prompts.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -248,7 +248,7 @@ export function StudioHomeClient({
                 id="mock-t2"
                 value={selectedMockT2}
                 onChange={(e) => setSelectedMockT2(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                className="field w-full"
               >
                 {task2Prompts.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -336,7 +336,7 @@ export function StudioHomeClient({
               aria-label="Filter by question type"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-9 px-3 rounded-lg bg-surface border border-line text-body text-ink-secondary"
+              className="field field-sm"
             >
               <option value="all">All question types</option>
               {Object.entries(CATEGORY_LABELS)
