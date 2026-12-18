@@ -14,6 +14,9 @@ internal static class WritingEndpoints
     private const int MaxShortText = 300;
     private const int MaxLongText = 20_000;
 
+    /// <summary>The most uploaded tasks one user can keep in their library at once.</summary>
+    public const int MaxUploadedPrompts = 500;
+
     private static readonly string[] SessionModes = ["coach", "simulator_t1", "simulator_t2", "simulator_full_60m"];
 
     public static IEndpointRouteBuilder MapWritingEndpoints(this IEndpointRouteBuilder api)
@@ -249,6 +252,17 @@ internal static class WritingEndpoints
         if (IsTooLong(promptText, extractedVisualSpec, category, topic, title))
         {
             return ApiResults.Error(StatusCodes.Status400BadRequest, "The prompt is too long.");
+        }
+
+        // Deleted tasks free their place; archived ones are out of the library, so they do not count.
+        var uploaded = (await prompts.ListVisibleAsync(account.Id, cancellationToken))
+            .Count(p => IsEditable(p, account.Id));
+        if (uploaded >= MaxUploadedPrompts)
+        {
+            return ApiResults.Error(
+                StatusCodes.Status409Conflict,
+                $"You can keep up to {MaxUploadedPrompts} uploaded tasks. Delete some to add more.",
+                "prompt_limit_reached");
         }
 
         // Chart screenshots go to file storage; the prompt keeps only a link.

@@ -258,6 +258,36 @@ public class PromptEditingTests
     }
 
     [Fact]
+    public async Task Uploads_stop_at_the_per_user_limit_and_a_delete_frees_a_place()
+    {
+        await using var factory = CreateFactory();
+        var (browser, userId) = await SignUpAsync(factory);
+        var repository = Service<IPromptRepository>(factory);
+        for (var i = 1; i < WritingEndpoints.MaxUploadedPrompts; i++)
+        {
+            await repository.SaveAsync(userId, new Prompt
+            {
+                Id = $"custom-seed-{i}", UserId = userId, TaskType = "task2", Category = "opinion", Topic = "Custom Practice",
+                Title = $"Seed {i}", PromptText = "Discuss.", Source = "custom", CreatedAt = DateTimeOffset.UtcNow,
+            });
+        }
+
+        // AI-generated tasks are not uploads and do not count.
+        await repository.SaveAsync(userId, new Prompt
+        {
+            Id = "ai-seed", UserId = userId, TaskType = "task2", Category = "opinion", Topic = "AI",
+            Title = "AI", PromptText = "Discuss.", Source = "ai_generated", CreatedAt = DateTimeOffset.UtcNow,
+        });
+
+        var last = await CreateAsync(browser, new { taskType = "task2", promptText = "The last one that fits." });
+        var refused = await SendAsync(browser, HttpMethod.Post, "/api/prompts", new { taskType = "task2", promptText = "One too many." }, HttpStatusCode.Conflict);
+        Assert.Equal("prompt_limit_reached", refused.GetProperty("code").GetString());
+
+        await SendAsync(browser, HttpMethod.Delete, $"/api/prompts/{Id(last)}");
+        await CreateAsync(browser, new { taskType = "task2", promptText = "Fits again after a delete." });
+    }
+
+    [Fact]
     public async Task Deleting_an_unused_prompt_removes_it_and_its_image()
     {
         await using var factory = CreateFactory();
