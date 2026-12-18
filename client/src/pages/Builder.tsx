@@ -191,22 +191,41 @@ function Catalog({ home }: { home: BuilderHome }) {
             </p>
             {notice}
           </div>
-          {home.templates
-            .filter((t) => t.taskType === task)
-            .map((t) => (
-              <article key={t.id} className={card}>
-                <p className={label}>{t.category.replaceAll("_", " ")}</p>
-                <h2 className="text-heading font-semibold">{t.title}</h2>
-                <p>{t.promptText.split("\n")[0]}</p>
-                <button
-                  disabled={!!busy}
-                  className={button}
-                  onClick={() => start(t.id)}
-                >
-                  Start writing →
-                </button>
-              </article>
-            ))}
+          {[true, false].map((mine) => {
+            const topics = home.templates.filter(
+              (t) => t.taskType === task && t.mine === mine,
+            );
+            return (
+              <div key={String(mine)} className="space-y-4">
+                <h2 className="font-semibold text-heading">
+                  {mine ? "Your uploaded tasks" : "Practice topics"}
+                </h2>
+                {mine && topics.length === 0 && (
+                  <p className="text-ink-muted text-body">
+                    Tasks you upload in the{" "}
+                    <Link className="underline" to="/">
+                      Studio
+                    </Link>{" "}
+                    show up here.
+                  </p>
+                )}
+                {topics.map((t) => (
+                  <article key={t.id} className={card}>
+                    <p className={label}>{t.category.replaceAll("_", " ")}</p>
+                    <h3 className="text-heading font-semibold">{t.title}</h3>
+                    <p>{t.promptText.split("\n")[0]}</p>
+                    <button
+                      disabled={!!busy}
+                      className={button}
+                      onClick={() => start(t.id)}
+                    >
+                      Start writing →
+                    </button>
+                  </article>
+                ))}
+              </div>
+            );
+          })}
         </section>
         <aside className="space-y-5 min-w-0">
           {[false, true].map((done) => (
@@ -673,8 +692,11 @@ function Workspace({
               Writing prompt
             </summary>
             <p className="whitespace-pre-line">{topic.promptText}</p>
-            {topic.chartSpec && (
-              <TaskVisualRenderer chartSpecDirect={topic.chartSpec} />
+            {(topic.chartSpec || topic.imageUrl) && (
+              <TaskVisualRenderer
+                chartSpecDirect={topic.chartSpec}
+                imageDataUrl={topic.imageUrl}
+              />
             )}
           </details>
           <section className={card}>

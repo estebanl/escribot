@@ -207,6 +207,37 @@ public class PromptEditingTests
     }
 
     [Fact]
+    public async Task The_builder_offers_and_starts_from_the_users_own_uploads_only()
+    {
+        await using var factory = CreateFactory();
+        var (owner, _) = await SignUpAsync(factory);
+        var (other, _) = await SignUpAsync(factory);
+        var upload = await CreateAsync(owner, new { taskType = "task1", category = "bar", title = "Cambridge 18 Test 1", promptText = "The chart shows energy use.", imageDataUrl = Png, extractedVisualSpec = "Coal 40%, gas 30%." });
+
+        var home = await SendAsync(owner, HttpMethod.Get, "/api/pages/builder");
+        var listed = home.GetProperty("templates").EnumerateArray().Single(t => t.GetProperty("mine").GetBoolean());
+        Assert.Equal(Id(upload), Id(listed));
+        var otherHome = await SendAsync(other, HttpMethod.Get, "/api/pages/builder");
+        Assert.DoesNotContain(otherHome.GetProperty("templates").EnumerateArray(), t => t.GetProperty("mine").GetBoolean());
+
+        await SendAsync(other, HttpMethod.Post, "/api/builder/sessions", new { templateId = Id(upload), level = "beginner" }, HttpStatusCode.BadRequest);
+        var started = await SendAsync(owner, HttpMethod.Post, "/api/builder/sessions", new { templateId = Id(upload), level = "beginner" });
+        Assert.Equal("custom", started.GetProperty("source").GetString());
+        Assert.Equal("Coal 40%, gas 30%.", started.GetProperty("topic").GetProperty("visualContext").GetString());
+        var session = await SendAsync(owner, HttpMethod.Get, "/api/builder/sessions/" + Id(started));
+        Assert.Equal("The chart shows energy use.", session.GetProperty("topic").GetProperty("promptText").GetString());
+        Assert.Equal(ImageUrl(upload), session.GetProperty("topic").GetProperty("imageUrl").GetString());
+
+        // Deleting the upload keeps it (archived) for the Builder essay, and its image with it.
+        var deleted = await SendAsync(owner, HttpMethod.Delete, $"/api/prompts/{Id(upload)}");
+        Assert.True(deleted.GetProperty("archived").GetBoolean());
+        session = await SendAsync(owner, HttpMethod.Get, "/api/builder/sessions/" + Id(started));
+        Assert.Equal(ImageUrl(upload), session.GetProperty("topic").GetProperty("imageUrl").GetString());
+        home = await SendAsync(owner, HttpMethod.Get, "/api/pages/builder");
+        Assert.DoesNotContain(home.GetProperty("templates").EnumerateArray(), t => t.GetProperty("mine").GetBoolean());
+    }
+
+    [Fact]
     public async Task Only_the_owners_uploaded_prompts_can_be_edited_or_deleted()
     {
         await using var factory = CreateFactory();

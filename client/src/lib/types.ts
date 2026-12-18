@@ -384,6 +384,8 @@ export interface BuilderSession {
     title: string;
     promptText: string;
     chartSpec?: ChartSpec;
+    /** The image of an uploaded Task 1. */
+    imageUrl?: string;
     blueprint: {
       title: string;
       slots: {
@@ -405,6 +407,8 @@ export interface BuilderHome {
     promptText: string;
     category: string;
     taskType: TaskType;
+    /** One of the user's own uploaded tasks, not a sample topic. */
+    mine: boolean;
   }[];
   sessions: {
     id: string;
