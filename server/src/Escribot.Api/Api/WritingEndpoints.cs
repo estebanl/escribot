@@ -14,6 +14,9 @@ internal static class WritingEndpoints
     private const int MaxShortText = 300;
     private const int MaxLongText = 20_000;
 
+    /// <summary>The most uploaded tasks one user can keep in their library at once.</summary>
+    public const int MaxUploadedPrompts = 500;
+
     private static readonly string[] SessionModes = ["coach", "simulator_t1", "simulator_t2", "simulator_full_60m"];
 
     public static IEndpointRouteBuilder MapWritingEndpoints(this IEndpointRouteBuilder api)
@@ -251,6 +254,15 @@ internal static class WritingEndpoints
             return ApiResults.Error(StatusCodes.Status400BadRequest, "The prompt is too long.");
         }
 
+        // Deleted tasks free their place; archived ones are out of the library, so they do not count.
+        if (await CountUploadsAsync(prompts, account.Id, cancellationToken) >= MaxUploadedPrompts)
+        {
+            return ApiResults.Error(
+                StatusCodes.Status409Conflict,
+                $"You can keep up to {MaxUploadedPrompts} uploaded tasks. Delete some to add more.",
+                "prompt_limit_reached");
+        }
+
         // Chart screenshots go to file storage; the prompt keeps only a link.
         string? imageUrl = null;
         if (taskType == Ielts.Task1 && body.String("imageDataUrl") is { Length: > 0 } imageDataUrl)
@@ -303,6 +315,10 @@ internal static class WritingEndpoints
         promptText.Length > MaxLongText
         || extractedVisualSpec?.Length > MaxLongText
         || new[] { category, topic, title }.Any(t => t?.Length > MaxShortText);
+
+    /// <summary>How many of the user's uploads are in their library, counted against <see cref="MaxUploadedPrompts"/>.</summary>
+    internal static async Task<int> CountUploadsAsync(IPromptRepository prompts, string userId, CancellationToken cancellationToken) =>
+        (await prompts.ListVisibleAsync(userId, cancellationToken)).Count(p => IsEditable(p, userId));
 
     /// <summary>Whether a prompt is one of the user's uploads that they can still edit or delete.</summary>
     private static bool IsEditable(Prompt prompt, string userId) =>
