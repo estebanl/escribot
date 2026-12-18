@@ -78,6 +78,7 @@ internal static class BackupEndpoints
         JsonElement json,
         HttpContext context,
         IUserDataRepository userData,
+        IPromptRepository existingPrompts,
         IRateLimiter limiter,
         ImageStore images,
         PlanResolver plans,
@@ -94,6 +95,17 @@ internal static class BackupEndpoints
         if (BackupFile.Parse(json, MaxRows) is not { } file)
         {
             return ApiResults.Error(StatusCodes.Status400BadRequest, "Invalid backup JSON format.");
+        }
+
+        // Imported rows are added to what the user has, so the library limit counts both.
+        var importedUploads = file.Prompts.Count(p => p is { Source: "custom", ArchivedAt: null });
+        if (importedUploads > 0
+            && await WritingEndpoints.CountUploadsAsync(existingPrompts, account.Id, cancellationToken) + importedUploads > WritingEndpoints.MaxUploadedPrompts)
+        {
+            return ApiResults.Error(
+                StatusCodes.Status409Conflict,
+                $"This backup would take you past {WritingEndpoints.MaxUploadedPrompts} uploaded tasks. Delete some tasks first, then import it again.",
+                "prompt_limit_reached");
         }
 
         // Every imported row gets a fresh id owned by the importing user, so a backup can

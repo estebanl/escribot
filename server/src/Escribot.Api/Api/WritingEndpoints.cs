@@ -255,9 +255,7 @@ internal static class WritingEndpoints
         }
 
         // Deleted tasks free their place; archived ones are out of the library, so they do not count.
-        var uploaded = (await prompts.ListVisibleAsync(account.Id, cancellationToken))
-            .Count(p => IsEditable(p, account.Id));
-        if (uploaded >= MaxUploadedPrompts)
+        if (await CountUploadsAsync(prompts, account.Id, cancellationToken) >= MaxUploadedPrompts)
         {
             return ApiResults.Error(
                 StatusCodes.Status409Conflict,
@@ -317,6 +315,10 @@ internal static class WritingEndpoints
         promptText.Length > MaxLongText
         || extractedVisualSpec?.Length > MaxLongText
         || new[] { category, topic, title }.Any(t => t?.Length > MaxShortText);
+
+    /// <summary>How many of the user's uploads are in their library, counted against <see cref="MaxUploadedPrompts"/>.</summary>
+    internal static async Task<int> CountUploadsAsync(IPromptRepository prompts, string userId, CancellationToken cancellationToken) =>
+        (await prompts.ListVisibleAsync(userId, cancellationToken)).Count(p => IsEditable(p, userId));
 
     /// <summary>Whether a prompt is one of the user's uploads that they can still edit or delete.</summary>
     private static bool IsEditable(Prompt prompt, string userId) =>
