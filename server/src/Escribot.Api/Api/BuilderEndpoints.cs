@@ -23,26 +23,34 @@ internal static class BuilderEndpoints
 
     internal static void MapBuilder(this RouteGroupBuilder api)
     {
-        api.MapGet("/pages/builder", async (HttpContext ctx, IBuilderRepository repo, ISettingsRepository settings, UsageService usage, CancellationToken ct) =>
+        api.MapGet("/pages/builder", async (HttpContext ctx, IBuilderRepository repo, IPromptRepository prompts, ISettingsRepository settings,
+            UsageService usage, CancellationToken ct) =>
         {
             var account = ctx.GetSession()!.Account;
             var profile = await settings.GetOrCreateAsync(account.Id, ct);
             var summary = await usage.GetSummaryAsync(account, profile, ct);
+            var uploads = (await prompts.ListVisibleAsync(account.Id, ct)).Where(p => IsUpload(p, account.Id)).OrderByDescending(p => p.CreatedAt);
             return Results.Json(new
             {
                 profile.CurrentBand, summary.KeySource, summary.BuilderEssays,
-                templates = Catalog.Select(p => new { p.Id, p.Title, p.Category, p.TaskType, p.PromptText }),
+                templates = Catalog.Select(p => new { p.Id, p.Title, p.Category, p.TaskType, p.PromptText, mine = false })
+                    .Concat(uploads.Select(p => new { p.Id, p.Title, p.Category, p.TaskType, p.PromptText, mine = true })),
                 sessions = (await repo.ListAsync(account.Id, ct)).Select(Wire.BuilderSummary)
             });
         });
         var group = api.MapGroup("/builder/sessions");
         group.MapPost("", Start);
         api.MapPost("/builder/generate", Start).OnFailure("Topic generation failed.");
-        group.MapGet("/{id}", async (string id, HttpContext ctx, IBuilderRepository repo, IWritingRepository writing, CancellationToken ct) =>
+        group.MapGet("/{id}", async (string id, HttpContext ctx, IBuilderRepository repo, IWritingRepository writing, IPromptRepository prompts,
+            CancellationToken ct) =>
         {
             var user = ctx.GetSession()!.Account.Id;
             if (await repo.GetAsync(user, id, ct) is not { } b) return Missing;
             var result = Wire.Builder(b);
+            // An uploaded Task 1 shows its image, read from the prompt so an edited image shows too.
+            if (b is { Topic.TaskType: "task1", TemplateId: { } templateId } && !BuilderTemplates.Ids.Contains(templateId)
+                && await prompts.GetVisibleAsync(user, templateId, ct) is { ImageUrl: { } image })
+                result["topic"]!["imageUrl"] = image;
             result["graded"] = b.LinkedSessionId is { } link && (await writing.GetOwnedSessionAsync(user, link, ct))?.Status == "completed";
             return Results.Json(result);
         });
@@ -55,12 +63,19 @@ internal static class BuilderEndpoints
     internal record StartInput(string Level, string? TemplateId, string? TaskType);
     internal record Change(int Revision, BuilderProgress? Progress);
 
-    private static async Task<IResult> Start(StartInput input, HttpContext ctx, IBuilderRepository repo, AiAccessGuard guard,
-        AiCompletionService ai, TimeProvider time, CancellationToken ct)
+    /// <summary>Whether a prompt is one the user uploaded and still has in their library.</summary>
+    private static bool IsUpload(Prompt p, string userId) => p is { Source: "custom", ArchivedAt: null } && p.UserId == userId
+        && p.TaskType is "task1" or "task2";
+
+    private static async Task<IResult> Start(StartInput input, HttpContext ctx, IBuilderRepository repo, IPromptRepository prompts,
+        AiAccessGuard guard, AiCompletionService ai, TimeProvider time, CancellationToken ct)
     {
         var account = ctx.GetSession()!.Account;
         var generate = ctx.Request.Path.Value!.TrimEnd('/').EndsWith("/generate", StringComparison.OrdinalIgnoreCase);
         var options = Catalog.Where(p => generate ? p.TaskType == input.TaskType : p.Id == input.TemplateId).ToArray();
+        if (!generate && options.Length == 0 && input.TemplateId is { Length: > 0 } uploadId
+            && await prompts.GetVisibleAsync(account.Id, uploadId, ct) is { } upload && IsUpload(upload, account.Id))
+            options = [upload];
         if (options.Length == 0 || input.Level is not ("beginner" or "intermediate" or "advanced"))
             return ApiResults.Error(400, "Choose a valid topic and level.");
         if ((await repo.ListAsync(account.Id, ct)).Count >= ContentLimits.MaxBuilderEssays) return ContentLimits.BuilderLimit();

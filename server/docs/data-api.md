@@ -175,9 +175,9 @@ is a JSON 404, never the page.
 
 ## Essay Builder
 
-All endpoints require sign-in. A missing or foreign essay returns 404. The catalog at `GET /api/pages/builder` includes current band, monthly allowance, key source, templates and recent sessions. Analytics includes `builderSummary` with completion, in-progress and paragraph counts and five recent essays.
+All endpoints require sign-in. A missing or foreign essay returns 404. The catalog at `GET /api/pages/builder` includes current band, monthly allowance, key source, templates and recent sessions. Templates are the curated practice topics plus the student's own uploaded tasks (`mine: true`); archived uploads are left out. Analytics includes `builderSummary` with completion, in-progress and paragraph counts and five recent essays.
 
-* `POST /api/builder/sessions` accepts templateId and level. `POST /api/builder/generate` accepts taskType and level. Both return the created essay. A user keeps up to 200 Builder essays; one more is a 409 `limit_reached` until they delete one.
-* `GET`, `PUT` and `DELETE /api/builder/sessions/{id}` load, save and remove one essay. PUT takes revision and progress. A stale revision returns 409. Each sentence allows 950 characters, a paragraph 4,998 and the essay 20,000.
+* `POST /api/builder/sessions` accepts templateId (a curated topic or one of the student's uploads) and level. `POST /api/builder/generate` accepts taskType and level. Both return the created essay. A user keeps up to 200 Builder essays; one more is a 409 `limit_reached` until they delete one.
+* `GET`, `PUT` and `DELETE /api/builder/sessions/{id}` load, save and remove one essay. For an uploaded Task 1, GET adds `topic.imageUrl`, read from the prompt. PUT takes revision and progress. A stale revision returns 409. Each sentence allows 950 characters, a paragraph 4,998 and the essay 20,000.
 * POST to the session URL with suffix `/check-sentences`, `/check-paragraph`, `/check-essay`, `/complete` or `/promote-to-exam` and the saved revision. Checks use stored text and structure. Completion requires all paragraphs and an assembled essay. The final check and successful grading also mark completion.
 * Promotion returns sessionId, promptId and graded. Reuse the session on retry. Only the examiner stream creates the first draft.
