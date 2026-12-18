@@ -63,6 +63,7 @@ internal static class BuilderEndpoints
         var options = Catalog.Where(p => generate ? p.TaskType == input.TaskType : p.Id == input.TemplateId).ToArray();
         if (options.Length == 0 || input.Level is not ("beginner" or "intermediate" or "advanced"))
             return ApiResults.Error(400, "Choose a valid topic and level.");
+        if ((await repo.ListAsync(account.Id, ct)).Count >= ContentLimits.MaxBuilderEssays) return ContentLimits.BuilderLimit();
         var prompt = options[Random.Shared.Next(options.Length)];
         var topic = BuilderTemplates.Build(prompt, input.Level);
         var now = time.GetUtcNow();

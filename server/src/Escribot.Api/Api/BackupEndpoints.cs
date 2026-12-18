@@ -79,6 +79,9 @@ internal static class BackupEndpoints
         HttpContext context,
         IUserDataRepository userData,
         IPromptRepository existingPrompts,
+        IWritingRepository existingWriting,
+        IVaultRepository existingVault,
+        IBuilderRepository existingBuilders,
         IRateLimiter limiter,
         ImageStore images,
         PlanResolver plans,
@@ -106,6 +109,25 @@ internal static class BackupEndpoints
                 StatusCodes.Status409Conflict,
                 $"This backup would take you past {WritingEndpoints.MaxUploadedPrompts} uploaded tasks. Delete some tasks first, then import it again.",
                 "prompt_limit_reached");
+        }
+
+        if (file.Sessions.Count > 0
+            && (await existingWriting.ListSessionsAsync(account.Id, cancellationToken)).Count + file.Sessions.Count > ContentLimits.MaxSessions)
+        {
+            return TooMuch($"{ContentLimits.MaxSessions} writing sessions");
+        }
+
+        if (file.BuilderSessions.Count > 0
+            && (await existingBuilders.ListAsync(account.Id, cancellationToken)).Count + file.BuilderSessions.Count > ContentLimits.MaxBuilderEssays)
+        {
+            return TooMuch($"{ContentLimits.MaxBuilderEssays} Builder essays");
+        }
+
+        var importedManualVault = file.VaultItems.Count(ContentLimits.IsManual);
+        if (importedManualVault > 0
+            && (await existingVault.ListAsync(account.Id, cancellationToken)).Count(ContentLimits.IsManual) + importedManualVault > ContentLimits.MaxManualVaultItems)
+        {
+            return TooMuch($"{ContentLimits.MaxManualVaultItems} Vault items you added yourself");
         }
 
         // Every imported row gets a fresh id owned by the importing user, so a backup can
@@ -176,6 +198,9 @@ internal static class BackupEndpoints
         var importedCount = import.Prompts.Count + import.Sessions.Count + import.Drafts.Count + import.Evaluations.Count + import.VaultItems.Count + import.MicroDrills.Count + import.BuilderSessions.Count;
         return Results.Json(new JsonObject { ["ok"] = true, ["importedCount"] = importedCount });
     }
+
+    private static IResult TooMuch(string what) => ApiResults.Error(StatusCodes.Status409Conflict,
+        $"This backup would take you past {what}. Delete some first, then import it again.", ContentLimits.LimitReachedCode);
 
     private static string NewId(string prefix) => $"{prefix}-{Guid.NewGuid()}";
 }
