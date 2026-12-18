@@ -331,8 +331,9 @@ internal static class WritingEndpoints
     private static async Task<Prompt?> GetEditablePromptAsync(IPromptRepository prompts, string userId, string promptId, CancellationToken cancellationToken) =>
         await prompts.GetVisibleAsync(userId, promptId, cancellationToken) is { } prompt && IsEditable(prompt, userId) ? prompt : null;
 
-    private static async Task<bool> IsUsedBySessionAsync(IWritingRepository writing, string userId, string promptId, CancellationToken cancellationToken) =>
-        (await writing.ListSessionsAsync(userId, cancellationToken)).Any(s => s.Task1PromptId == promptId || s.Task2PromptId == promptId);
+    private static async Task<bool> IsUsedBySessionAsync(IWritingRepository writing, IBuilderRepository builder, string userId, string promptId, CancellationToken cancellationToken) =>
+        (await writing.ListSessionsAsync(userId, cancellationToken)).Any(s => s.Task1PromptId == promptId || s.Task2PromptId == promptId)
+        || (await builder.ListAsync(userId, cancellationToken)).Any(b => b.TemplateId == promptId);
 
     /// <summary>
     /// Changes one of the user's uploaded prompts. A field left out keeps its value. For the
@@ -349,6 +350,7 @@ internal static class WritingEndpoints
         HttpContext context,
         IPromptRepository prompts,
         IWritingRepository writing,
+        IBuilderRepository builder,
         ImageStore images,
         PlanResolver plans,
         TimeProvider time,
@@ -399,7 +401,7 @@ internal static class WritingEndpoints
             return ApiResults.Error(StatusCodes.Status400BadRequest, "The prompt is too long.");
         }
 
-        if (taskType != existing.TaskType && await IsUsedBySessionAsync(writing, account.Id, id, cancellationToken))
+        if (taskType != existing.TaskType && await IsUsedBySessionAsync(writing, builder, account.Id, id, cancellationToken))
         {
             return ApiResults.Error(
                 StatusCodes.Status409Conflict,
@@ -482,7 +484,7 @@ internal static class WritingEndpoints
     /// archived instead: it leaves the library, but those sessions can still be resumed and
     /// reviewed with it, so it keeps its image too.
     /// </summary>
-    private static async Task<IResult> DeletePromptAsync(string id, HttpContext context, IPromptRepository prompts, IWritingRepository writing, ImageStore images, TimeProvider time, CancellationToken cancellationToken)
+    private static async Task<IResult> DeletePromptAsync(string id, HttpContext context, IPromptRepository prompts, IWritingRepository writing, IBuilderRepository builder, ImageStore images, TimeProvider time, CancellationToken cancellationToken)
     {
         var userId = context.GetSession()!.Account.Id;
         if (await GetEditablePromptAsync(prompts, userId, id, cancellationToken) is null)
@@ -490,7 +492,7 @@ internal static class WritingEndpoints
             return ApiResults.Error(StatusCodes.Status404NotFound, "Prompt not found.");
         }
 
-        if (await IsUsedBySessionAsync(writing, userId, id, cancellationToken))
+        if (await IsUsedBySessionAsync(writing, builder, userId, id, cancellationToken))
         {
             var now = time.GetUtcNow();
             var archived = await prompts.UpdateAsync(userId, id, current => IsEditable(current, userId) ? current with { ArchivedAt = now } : null, cancellationToken);

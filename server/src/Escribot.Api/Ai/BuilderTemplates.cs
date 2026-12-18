@@ -51,6 +51,6 @@ internal static class BuilderTemplates
             Detail(true), Detail(false)] : [
             intro with { Slots = [.. intro.Slots, Slot("Thesis", "I believe that", "State your answer and why.", "State a clear position with a reason.", "Calibrate the scope of your thesis with a concession.", "because", "although")] },
             Body(first), Body(second), new("Conclusion", [Slot("Synthesis", "Taken together,", "Bring your reasons together.", "Restate your answer in fresh language.", "Synthesise both strands without a formulaic opener.", "these reasons", "suggest")])];
-        return new(p.TaskType, p.Category, p.Title, p.PromptText, p.ChartSpec, plans);
+        return new(p.TaskType, p.Category, p.Title, p.PromptText, p.ChartSpec, plans, p.ExtractedVisualSpec);
     }
 }

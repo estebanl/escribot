@@ -414,7 +414,7 @@ dotnet test --filter "Category!=Integration"
 
 ## Guided essays
 
-Each `builderSession:<id>` belongs to the student's user partition. It snapshots the topic, chart, four paragraph plans, level and optional curated template ID. Progress holds the active step, sentences, woven text and essay, including the source text used at assembly. Earlier edits leave later writing intact until the student chooses to keep or rebuild it.
+Each `builderSession:<id>` belongs to the student's user partition. It snapshots the topic, chart, four paragraph plans, level and optional template ID: a curated topic or one of the student's uploaded prompts. A topic from an upload keeps the image description as `visualContext`; an upload that a Builder essay uses is archived, not deleted. Progress holds the active step, sentences, woven text and essay, including the source text used at assembly. Earlier edits leave later writing intact until the student chooses to keep or rebuild it.
 
 The revision changes on student edits. Conditional updates merge feedback, per-step counters, first platform charge time, completion time and the optional examiner session ID. A promoted writing session carries a reverse Builder ID. Deleting a Builder essay preserves graded writing and usage history. Account deletion clears the entire partition.
 
