@@ -4,6 +4,8 @@
     <PackageReference Include="Aspire.Azure.Storage.Blobs" />
     <PackageReference Include="Aspire.Microsoft.Azure.Cosmos" />
     <PackageReference Include="Azure.Communication.Email" />
+    <PackageReference Include="Google.Cloud.Firestore" />
+    <PackageReference Include="Google.Cloud.Storage.V1" />
     <PackageReference Include="Google.GenAI" />
     <PackageReference Include="Microsoft.Agents.AI" />
     <PackageReference Include="Microsoft.Agents.AI.Anthropic" />

@@ -177,6 +177,12 @@ answered with a fixed JSON 500. Nothing about the exception reaches the caller.
 
 Detail: [data-model.md](../server/docs/data-model.md).
 
+The shared [development environment](development.md) runs the same image build on Google Cloud Run
+with `Storage__Provider=google`, Firestore and a private Cloud Storage bucket. Cloudflare provides DNS
+only. Cloud Run terminates HTTPS and serves the React app and API together. The development build
+shows a badge and the security headers middleware adds a noindex directive with `App__PreventIndexing=true`.
+The runtime still uses ASP.NET Core Production settings. See the data model doc for provider differences.
+
 ## Cross-cutting concerns
 
 | Concern | How |
