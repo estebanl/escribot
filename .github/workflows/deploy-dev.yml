@@ -46,6 +46,7 @@ jobs:
             test -n "${!key}" || { echo "Missing $key"; exit 1; }
           done
           test "$PUBLIC_URL" = "https://dev.escribot.lorolabs.com"
+          node --test infra/dev-budget/handler.test.mjs
           docker build --build-arg VITE_DEV_DEPLOYMENT=true -f server/Dockerfile -t "$IMAGE:sha-$GITHUB_SHA" .
 
       # Also mask the numeric project and registry path when tools print fragments.
@@ -89,6 +90,14 @@ jobs:
           fi
           if [[ -n "$GEMINI_SECRET_NAME" ]]; then
             secrets="${secrets},GEMINI_API_KEY=${GEMINI_SECRET_NAME}:latest"
+          fi
+
+          # A budget stop uses service-level manual scaling. Ordinary scale-to-zero
+          # is automatic and must continue to allow deployments.
+          if ! gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format=json |
+            jq -e '.metadata.annotations["run.googleapis.com/scalingMode"] // "automatic" | ascii_downcase == "automatic"' >/dev/null; then
+            echo "::error::Cannot confirm automatic scaling. Check the dev budget before resuming."
+            exit 1
           fi
 
           # Cloud Run prints a generated service URL containing infrastructure IDs.
