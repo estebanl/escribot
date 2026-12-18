@@ -10,5 +10,5 @@ export const TEXT_LIMITS = {
   promptText: 20_000,
   shortText: 300,
   drillResponse: 20_000,
-  vaultText: 20_000,
+  vaultText: 2_000,
 } as const;

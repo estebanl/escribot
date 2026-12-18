@@ -166,6 +166,11 @@ internal static class WritingEndpoints
             task2PromptId ??= visible.FirstOrDefault(p => p.TaskType == Ielts.Task2)?.Id;
         }
 
+        if (!await MakeRoomForSessionAsync(writing, userId, cancellationToken))
+        {
+            return ContentLimits.SessionLimit();
+        }
+
         var session = new WritingSession
         {
             Id = NewId("sess"),
@@ -512,6 +517,37 @@ internal static class WritingEndpoints
         return Results.Json(new JsonObject { ["ok"] = true, ["archived"] = false });
     }
 
+    /// <summary>
+    /// At the session limit, deletes the oldest session that was started but never written
+    /// in (no drafts, not a Builder essay's) to make room. False if there is none to delete.
+    /// </summary>
+    private static async Task<bool> MakeRoomForSessionAsync(IWritingRepository writing, string userId, CancellationToken cancellationToken)
+    {
+        var sessions = await writing.ListSessionsAsync(userId, cancellationToken);
+        if (sessions.Count < ContentLimits.MaxSessions)
+        {
+            return true;
+        }
+
+        var written = (await writing.ListDraftsAsync(userId, cancellationToken)).Select(d => d.SessionId).ToHashSet();
+        var empty = sessions
+            .Where(s => s.Status != "completed" && s.BuilderId is null && !written.Contains(s.Id))
+            .OrderBy(s => s.StartedAt)
+            .Take(sessions.Count - ContentLimits.MaxSessions + 1)
+            .ToList();
+        if (sessions.Count - empty.Count >= ContentLimits.MaxSessions)
+        {
+            return false;
+        }
+
+        foreach (var session in empty)
+        {
+            await writing.DeleteSessionAsync(userId, session.Id, cancellationToken);
+        }
+
+        return true;
+    }
+
     // ---- Vault ----
 
     private static async Task<IResult> ListVaultAsync(HttpContext context, IVaultRepository vault, CancellationToken cancellationToken)
@@ -535,9 +571,14 @@ internal static class WritingEndpoints
         var explanation = body.Trimmed("explanation") ?? "Saved manually to personal Vault.";
         var exampleSentence = body.Trimmed("exampleSentence") ?? upgradedText;
         var criterion = body.Trimmed("criterion") ?? "LR";
-        if (new[] { originalText, upgradedText, explanation, exampleSentence }.Any(t => t.Length > MaxLongText) || criterion.Length > MaxShortText)
+        if (new[] { originalText, upgradedText, explanation, exampleSentence }.Any(t => t.Length > ContentLimits.MaxVaultText) || criterion.Length > MaxShortText)
         {
             return ApiResults.Error(StatusCodes.Status400BadRequest, "The Vault item is too long.");
+        }
+
+        if ((await vault.ListAsync(userId, cancellationToken)).Count(ContentLimits.IsManual) >= ContentLimits.MaxManualVaultItems)
+        {
+            return ContentLimits.VaultLimit();
         }
 
         var now = time.GetUtcNow();

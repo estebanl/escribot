@@ -9,7 +9,7 @@ stored documents in [data-model.md](data-model.md).
 | Route | Notes |
 |---|---|
 | `GET /api/sessions` | All sessions with their prompts, drafts and evaluations, plus the analytics block |
-| `POST /api/sessions` | `mode`, `task1PromptId?`, `task2PromptId?`. 404 for a prompt the user cannot see or has deleted, 400 for a prompt of the other task in a slot |
+| `POST /api/sessions` | `mode`, `task1PromptId?`, `task2PromptId?`. 404 for a prompt the user cannot see or has deleted, 400 for a prompt of the other task in a slot. A user keeps up to 2,000 sessions: at the limit the oldest unfinished session with no drafts and no Builder essay is deleted to make room, and with none to delete it is a 409 `limit_reached` |
 | `GET /api/sessions/{id}` | 404 for a session that is not the user's |
 | `GET /api/prompts` | The curated bank plus the user's own; `?taskType=` filters |
 | `POST /api/prompts` | A custom prompt; a Task 1 prompt may carry `imageDataUrl` and optional `extractedVisualSpec`. An SVG image on Free is a 403 `upgrade_required`. A user can keep up to 500 uploaded (`custom`, not archived) prompts; one more is a 409 `prompt_limit_reached` until they delete one, and so is a `POST /api/backup` that would take them past it (nothing is imported). `promptText` and `extractedVisualSpec` are capped at 20,000 characters, `title`, `topic` and `category` at 300 (400 when longer) |
@@ -52,8 +52,12 @@ the route then answers with its own message. On top of that:
 - A model name is at most 200 characters, and an OpenRouter model has a slash
   (`vendor/model`) while no other provider's does. A role's `{provider, model}` must pass
   that check, and a provider lists 1 to 20 models (duplicates are dropped).
-- Bands are 0 to 9. Prompt and Vault texts are limited to 20,000 characters, titles and
-  the like to 300.
+- Bands are 0 to 9. Prompt texts are limited to 20,000 characters, texts of a Vault item
+  added by hand to 2,000 (older ones may be up to 20,000), titles and the like to 300.
+- A user keeps up to 2,000 Vault items added by hand (items saved from a graded essay do
+  not count); one more is a 409 `limit_reached`. A backup import that would take the user
+  past this, the session or the Builder essay limit is refused the same way, with nothing
+  imported.
 - A backup file is checked row by row. It must hold JSON in its `…Json` fields and dates
   in its date fields, and at most 20,000 rows. Ids, titles, dates and the like are at most
   300 characters, texts (prompts, essays, feedback, Vault items) 50,000, `…Json` fields
@@ -173,7 +177,7 @@ is a JSON 404, never the page.
 
 All endpoints require sign-in. A missing or foreign essay returns 404. The catalog at `GET /api/pages/builder` includes current band, monthly allowance, key source, templates and recent sessions. Templates are the curated practice topics plus the student's own uploaded tasks (`mine: true`); archived uploads are left out. Analytics includes `builderSummary` with completion, in-progress and paragraph counts and five recent essays.
 
-* `POST /api/builder/sessions` accepts templateId (a curated topic or one of the student's uploads) and level. `POST /api/builder/generate` accepts taskType and level. Both return the created essay.
+* `POST /api/builder/sessions` accepts templateId (a curated topic or one of the student's uploads) and level. `POST /api/builder/generate` accepts taskType and level. Both return the created essay. A user keeps up to 200 Builder essays; one more is a 409 `limit_reached` until they delete one.
 * `GET`, `PUT` and `DELETE /api/builder/sessions/{id}` load, save and remove one essay. For an uploaded Task 1, GET adds `topic.imageUrl`, read from the prompt. PUT takes revision and progress. A stale revision returns 409. Each sentence allows 950 characters, a paragraph 4,998 and the essay 20,000.
 * POST to the session URL with suffix `/check-sentences`, `/check-paragraph`, `/check-essay`, `/complete` or `/promote-to-exam` and the saved revision. Checks use stored text and structure. Completion requires all paragraphs and an assembled essay. The final check and successful grading also mark completion.
 * Promotion returns sessionId, promptId and graded. Reuse the session on retry. Only the examiner stream creates the first draft.
