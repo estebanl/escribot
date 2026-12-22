@@ -187,6 +187,12 @@ docker build -f server/Dockerfile -t escribot-api .
 
 The image contains the API and the built browser app, which the API serves with `index.html` for every page address: no secrets and no development settings. It listens on port 8080 and answers `/alive` (the process is up) and `/health` (Cosmos DB and Blob Storage are reachable).
 
+## Shared development environment
+
+Open [development](https://dev.escribot.lorolabs.com) to test changes with disposable accounts and sample data. Anyone can register. Email delivery, password recovery and live billing are disabled. The amber Development label distinguishes this site from production.
+
+Open feature PRs against `dev`. After a merge, [Deploy development](.github/workflows/deploy-dev.yml) runs CI and deploys the current branch head to Cloud Run. Promote tested changes with a PR from `dev` to `main`. Azure deploys only from `main`. See [development operations](docs/development.md) for setup, redeployment and rollback.
+
 ## Deploying to Azure
 
 The `.NET 11` app deploys to Azure Container Apps from the infrastructure definitions in [`infra/`](infra/main.bicep) (derived from the Aspire AppHost) via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). It is designed to cost **$0 when idle** and to keep every credential and Azure identifier out of this public repository:

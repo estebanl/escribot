@@ -1,0 +1,122 @@
+name: Deploy development
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/dev'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-development
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    environment:
+      name: development
+      url: ${{ vars.PUBLIC_URL }}
+    env:
+      PROJECT_ID: ${{ secrets.DEV_PROJECT_ID }}
+      REGION: ${{ secrets.DEV_REGION }}
+      SERVICE: ${{ secrets.DEV_SERVICE }}
+      IMAGE: ${{ secrets.DEV_IMAGE }}
+      PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+      FIRESTORE_DATABASE: ${{ secrets.DEV_FIRESTORE_DATABASE }}
+      FILES_BUCKET: ${{ secrets.DEV_FILES_BUCKET }}
+      RUNTIME_SERVICE_ACCOUNT: ${{ secrets.DEV_RUNTIME_SERVICE_ACCOUNT }}
+      ENCRYPTION_SECRET: ${{ secrets.DEV_ENCRYPTION_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate development settings
+        run: |
+          for key in PROJECT_ID REGION SERVICE IMAGE PUBLIC_URL FIRESTORE_DATABASE FILES_BUCKET RUNTIME_SERVICE_ACCOUNT ENCRYPTION_SECRET; do
+            test -n "${!key}" || { echo "Missing $key"; exit 1; }
+          done
+          test "$PUBLIC_URL" = "https://dev.escribot.lorolabs.com"
+          node --test infra/dev-budget/handler.test.mjs
+          docker build --build-arg VITE_DEV_DEPLOYMENT=true -f server/Dockerfile -t "$IMAGE:sha-$GITHUB_SHA" .
+
+      # Also mask the numeric project and registry path when tools print fragments.
+      - name: Mask derived identifiers
+        env:
+          PROVIDER: ${{ secrets.DEV_WORKLOAD_IDENTITY_PROVIDER }}
+        run: |
+          [[ "$PROVIDER" =~ ^projects/([0-9]+)/ ]] || exit 1
+          echo "::add-mask::${BASH_REMATCH[1]}"
+          echo "::add-mask::${IMAGE%/*}"
+
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.DEV_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.DEV_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Push image
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+
+      - name: Deploy current dev head
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.DEV_GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET_NAME: ${{ secrets.DEV_GOOGLE_CLIENT_SECRET_NAME }}
+          GEMINI_SECRET_NAME: ${{ secrets.DEV_GEMINI_SECRET_NAME }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/dev" --jq .sha)" = "$GITHUB_SHA"
+          secrets="App__EncryptionSecret=${ENCRYPTION_SECRET}:latest"
+          vars="HTTP_PORTS=8080,App__PublicUrl=${PUBLIC_URL},App__TrustForwardedHeaders=true,App__PreventIndexing=true"
+          vars="${vars},Storage__Provider=google,Storage__GoogleProjectId=${PROJECT_ID}"
+          vars="${vars},Storage__FirestoreDatabaseId=${FIRESTORE_DATABASE},Storage__FilesBucket=${FILES_BUCKET}"
+          if [[ -n "$GOOGLE_CLIENT_ID" || -n "$GOOGLE_CLIENT_SECRET_NAME" ]]; then
+            test -n "$GOOGLE_CLIENT_ID" && test -n "$GOOGLE_CLIENT_SECRET_NAME" || exit 1
+            vars="${vars},GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}"
+            secrets="${secrets},GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET_NAME}:latest"
+          fi
+          if [[ -n "$GEMINI_SECRET_NAME" ]]; then
+            secrets="${secrets},GEMINI_API_KEY=${GEMINI_SECRET_NAME}:latest"
+          fi
+
+          # A budget stop uses service-level manual scaling. Ordinary scale-to-zero
+          # is automatic and must continue to allow deployments.
+          if ! gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format=json |
+            jq -e '.metadata.annotations["run.googleapis.com/scalingMode"] // "automatic" | ascii_downcase == "automatic"' >/dev/null; then
+            echo "::error::Cannot confirm automatic scaling. Check the dev budget before resuming."
+            exit 1
+          fi
+
+          # Cloud Run prints a generated service URL containing infrastructure IDs.
+          if ! gcloud run deploy "$SERVICE" \
+            --project "$PROJECT_ID" --region "$REGION" --image "$IMAGE:sha-$GITHUB_SHA" \
+            --service-account "$RUNTIME_SERVICE_ACCOUNT" \
+            --cpu 1 --memory 1Gi --min-instances 0 --max-instances 2 --port 8080 \
+            --set-env-vars "$vars" --set-secrets "$SECRETS" \
+            --quiet --format=none >/dev/null 2>&1; then
+            echo "::error::Deployment failed. Check Cloud Run and the project audit logs."
+            exit 1
+          fi
+          echo "Deployed commit $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check health
+        run: |
+          for attempt in $(seq 1 12); do
+            if curl --max-time 30 -fsS "${PUBLIC_URL}/health"; then echo; exit 0; fi
+            sleep 5
+          done
+          echo "The service did not report healthy." >&2
+          exit 1

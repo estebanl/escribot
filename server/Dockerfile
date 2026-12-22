@@ -15,6 +15,7 @@ COPY client/package.json client/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY client/ ./
+ARG VITE_DEV_DEPLOYMENT=false
 RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build

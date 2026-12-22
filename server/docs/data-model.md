@@ -402,6 +402,41 @@ Image bytes are never stored in the database: they are always in Blob Storage.
 3. **Admin queries are cross-partition.** Fine at the expected scale. If the user count grows
    large, keep running totals in `shared` instead.
 
+## Google Cloud provider (shared development)
+
+`Storage__Provider=google` swaps Cosmos DB and Blob Storage for Firestore (native mode) and
+Cloud Storage, for the persistent development environment on Cloud Run. The repositories in
+`Data/Firestore` implement the same interfaces and follow the Cosmos DB ones step for step;
+the startup switch is in `Storage/StorageExtensions.cs`. Settings: `Storage__GoogleProjectId`,
+`Storage__FirestoreDatabaseId` (default `(default)`), `Storage__FilesBucket`. Credentials are
+Application Default Credentials (the Cloud Run service account).
+
+How the model maps:
+
+- Each container is a top-level collection with the same name. A partitioned document's
+  Firestore id is `partitionKey:id` (`alice:session:s1`), and its partition key is also a field,
+  so a user's documents are still reached only through their user id.
+- Every document stores the exact JSON the Cosmos DB layer would store in a `_json` field, so
+  records round-trip through `DocumentJson`. `type`, `userId`, `pk`, `kind`, `day` and
+  `createdAt` are copied beside it as fields, only for queries.
+- Queries are equality filters or a single range, which Firestore's automatic single-field
+  indexes serve, so no composite index has to be deployed. Ordering, `ARRAY_CONTAINS`,
+  `GROUP BY` and the admin email search run in memory over the user's (or, on the admin
+  page, every user's) documents of one type.
+- Conditional writes (ETag in Cosmos DB) are writes with an update-time precondition, retried
+  on conflict. Firestore transactions are not used: server-side clients lock pessimistically,
+  and contending transactions wait on each other and time out.
+- Counters give each caller its own number by creating the next free slot document
+  (`id#n`, creation is atomic), then raise the counter document with Firestore's atomic
+  increment.
+- Time-to-live is an `expireAt` timestamp field; the `lookups`, `counters` and `errors`
+  collection groups need a TTL policy on it. Expiry is still checked on read, as with Cosmos DB.
+- A Firestore document is at most 1 MiB, against 2 MB in Cosmos DB.
+
+`FirestoreRepositoryTests` and `FirestoreCountersAndErrorsTests` are the Cosmos DB tests run
+against the Firestore emulator. They use `FIRESTORE_EMULATOR_HOST` when it is set and
+otherwise start Google's emulator image in a container.
+
 ## Tests
 
 `dotnet test` in `server/` starts the AppHost with the Cosmos DB emulator through Aspire's
