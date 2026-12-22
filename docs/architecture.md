@@ -59,7 +59,8 @@ flowchart LR
 | `server/src/Shared` | `DataModelSchema.cs`: the database, containers and blob container, compiled into both the AppHost and the API |
 | `server/tests/Escribot.Api.Tests` | xUnit tests |
 | `infra/` | Bicep for the Azure deployment |
-| `.github/workflows/` | `ci.yml` (checks) and `deploy.yml` (build and deploy) |
+| `.github/workflows/` | `ci.yml` (checks) and `deploy.yml` (release to dev, then production) |
+| `e2e/` | The browser smoke test the release runs against dev |
 | `scripts/` | `test-isolation.mjs` (tenant isolation, end to end) and `test-cloudflare-ip.sh` |
 
 ## Browser app
@@ -179,8 +180,8 @@ Detail: [data-model.md](../server/docs/data-model.md).
 
 The shared [development environment](development.md) runs the same image build on Google Cloud Run
 with `Storage__Provider=google`, Firestore and a private Cloud Storage bucket. Cloudflare provides DNS
-only. Cloud Run terminates HTTPS and serves the React app and API together. The development build
-shows a badge and the security headers middleware adds a noindex directive with `App__PreventIndexing=true`.
+only. Cloud Run terminates HTTPS and serves the React app and API together. The app shows a
+badge on `dev.` addresses, and the security headers middleware adds a noindex directive with `App__PreventIndexing=true`.
 The runtime still uses ASP.NET Core Production settings. See the data model doc for provider differences.
 
 ## Cross-cutting concerns
@@ -253,12 +254,15 @@ flowchart TB
 
 - `secret-scan`;
 - `client`: lint, typecheck and build;
+- `infra`: the Bicep files compile, and the dev budget handler's tests pass;
 - `dotnet`: build, test, then build the Docker image, check that it starts only with its
   secret, and run the tenant-isolation test against it.
 
-`deploy.yml` runs on `main` in the `production` environment, which needs a reviewer. It
-builds and pushes the image to GHCR. It then refuses to run while the kill switch has the
-app stopped, deploys the Bicep, rolls out the image and checks health.
+`deploy.yml` releases every merge to `main`. It runs CI on the merged code, pushes one image
+to GHCR, deploys that image to dev and checks it there ([development.md](development.md)).
+Once CI and the dev checks pass, its `deploy` job runs in the `production` environment: it
+refuses to run while the kill switch has the app stopped, deploys the Bicep, rolls out the
+image and checks health.
 Behind Cloudflare, with the Cloudflare secrets set, its `web` job then deploys the browser
 app to Cloudflare as a Worker with only static assets (`client/wrangler.jsonc`) on
 `<domain>/*`. `<domain>/api/*`, `/alive` and `/health` are routes with no Worker, so they

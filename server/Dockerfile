@@ -15,7 +15,6 @@ COPY client/package.json client/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY client/ ./
-ARG VITE_DEV_DEPLOYMENT=false
 RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
@@ -48,6 +47,10 @@ COPY --from=build /app ./
 COPY --from=client /client/dist ./wwwroot/
 
 ENV ASPNETCORE_HTTP_PORTS=8080
+# The commit this image was built from. GET /api/config reports it, so the release pipeline
+# can tell that the version it just deployed is the one answering.
+ARG RELEASE=
+ENV App__Release=$RELEASE
 EXPOSE 8080
 
 # The non-root user defined by the base image.
