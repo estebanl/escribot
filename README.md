@@ -269,6 +269,7 @@ If a new range is missing, visitors routed through it get `403` from the ingress
 |---|---|---|---|
 | `App__EncryptionSecret` | Yes | Yes | 32+ char secret used to encrypt user-saved AI API keys. |
 | `App__WriteV2ApiKeys` | No | No | `true` to write saved API keys in the v2 form (bound to user and provider) and migrate the rest. Set the GitHub variable `WRITE_V2_API_KEYS` only once a release that reads v2 is deployed and is your rollback target; see `server/docs/data-api.md`. |
+| `App__RequiredFeatures` | No | No | Comma-separated optional features this deployment must have: `ai`, `apple`, `billing`, `email`, `google`. The app refuses to start when one lacks a setting, and names it. Unset, an incomplete feature is just off. Production's list is in `deploy.yml`. |
 | `App__PreviousEncryptionSecret` | Yes | No | Only while rotating `App__EncryptionSecret`: the old secret, so saved keys can still be read (they are re-encrypted with the new one). |
 | `App__PublicUrl` | No | In prod | Public HTTPS origin used for email links, OAuth, and Stripe redirects. |
 | `App__TrustForwardedHeaders` | No | Behind proxy | Set to `true` behind Container Apps ingress for `X-Forwarded-For` / `X-Forwarded-Proto`. |

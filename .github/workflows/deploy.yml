@@ -338,6 +338,8 @@ jobs:
           SITE_OPERATOR: ${{ vars.SITE_OPERATOR }}
           SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
           SITE_JURISDICTION: ${{ vars.SITE_JURISDICTION }}
+          # The app refuses to start, and this deploy fails, when one of these lacks a setting.
+          REQUIRED_FEATURES: ai,apple,billing,email,google
           MIN_REPLICAS: ${{ vars.MIN_REPLICAS }}
         run: |
           set -euo pipefail
@@ -417,6 +419,7 @@ jobs:
             --arg op "$SITE_OPERATOR" \
             --arg sup "$SUPPORT_EMAIL" \
             --arg jur "$SITE_JURISDICTION" \
+            --arg features "$REQUIRED_FEATURES" \
             --argjson minReplicas "$MIN_REPLICAS" \
             '{
               "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
@@ -467,6 +470,7 @@ jobs:
                 "siteOperator": { "value": $op },
                 "supportEmail": { "value": $sup },
                 "siteJurisdiction": { "value": $jur },
+                "requiredFeatures": { "value": $features },
                 "minReplicas": { "value": $minReplicas }
               }
             }' > "$params_file"

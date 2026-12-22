@@ -20,6 +20,7 @@ var app = builder.Build();
 app.EnsureStorageConfigured();
 app.EnsurePlansConfigured();
 app.EnsureEmailConfigured();
+app.EnsureRequiredFeatures();
 app.UseProxyHeaders();
 if (!app.Environment.IsDevelopment())
 {

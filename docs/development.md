@@ -13,7 +13,7 @@ If the monthly budget has stopped dev, the release skips dev with a warning and 
 
 **Putting an earlier version back.** Choose **Release → Run workflow** on `main` and give the full SHA of the commit that was released. The image and browser app of that commit go straight to production, with the Azure setup and settings that are on `main` now. The next merge releases `main` again, so revert the faulty change there too.
 
-**Dev and production run the same image.** They differ only in settings, which live in GitHub's `development` and `production` environments. Dev has no email, billing, Google or Apple sign-in, or platform AI key, so those are not tried before production. Neither are changes to `infra/`, which CI only checks for errors.
+**Dev and production run the same image.** They differ only in settings, which live in GitHub's `development` and `production` environments. Dev has no email, billing, Google or Apple sign-in, or platform AI key, so those are not tried before production. `REQUIRED_FEATURES` in `deploy.yml` lists the ones production must have: if one lacks a setting, the new version refuses to start and names it, and the old version stays. Neither are changes to `infra/`, which CI only checks for errors.
 
 # Operating shared development
 
