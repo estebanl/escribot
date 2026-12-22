@@ -191,7 +191,7 @@ The image contains the API and the built browser app, which the API serves with 
 
 Open [development](https://dev.escribot.lorolabs.com) to test changes with disposable accounts and sample data. Anyone can register. Email delivery, password recovery and live billing are disabled. The amber Development label distinguishes this site from production.
 
-Open feature PRs against `dev`. After a merge, [Deploy development](.github/workflows/deploy-dev.yml) runs CI and deploys the current branch head to Cloud Run. Promote tested changes with a PR from `dev` to `main`. Azure deploys only from `main`. See [development operations](docs/development.md) for setup, redeployment and rollback.
+Open pull requests against `main`. After a merge, the [Release](.github/workflows/deploy.yml) workflow deploys to development, checks it there, and then deploys the same image to production. See [releases and development](docs/development.md) for the checks, putting an earlier version back, and running dev.
 
 ## Deploying to Azure
 
@@ -208,7 +208,7 @@ The `.NET 11` app deploys to Azure Container Apps from the infrastructure defini
 ### One-time setup (owner)
 
 1. **Azure OIDC app registration**: create a Microsoft Entra ID app registration with a federated credential scoped to this repository's `main` branch (or the `production` GitHub environment), and grant its service principal `Owner` (or `Contributor` + `User Access Administrator`) on the subscription so it can create the resource group, RBAC role assignments, and subscription budget.
-2. **GitHub `production` environment**: in **Settings → Environments**, create an environment named `production` with **Required reviewers** enabled. Deployment only runs on `main` and never on pull requests or forks.
+2. **GitHub `production` environment**: in **Settings → Environments**, create an environment named `production`, limited to the `main` branch. Deployment never runs on pull requests or forks. Releases are automatic once CI and the dev checks pass; add **Required reviewers** to approve each one by hand instead.
 3. **GitHub environment secrets** (`production` environment):
    - `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` — OIDC credentials for `azure/login`.
    - `APP_ENCRYPTION_SECRET` — required; at least 32 random characters (`openssl rand -hex 32`).

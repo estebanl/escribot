@@ -6,7 +6,8 @@ Escribot is one ASP.NET Core 11 app with a React browser app, deployed to Azure 
 - `server/`: the API (`src/Escribot.Api`), the Aspire AppHost that runs it locally with the Cosmos DB emulator and Azurite (`src/Escribot.AppHost`), and the xUnit tests. Check with `dotnet build` and `dotnet test` in `server/`; tests in the `Integration` category need a container runtime.
 - `docs/architecture.md`: how the parts fit together. Update it with any change to the components, the request pipeline in `Program.cs` or the Azure topology.
 - `server/docs/`: how sign-in, the data API, the AI layer, billing and the Cosmos DB data model work. Update them with any change to endpoints, sign-in, AI routing or quotas, or stored documents.
-- `infra/` and `.github/workflows/deploy.yml`: the Azure deployment.
+- `infra/` and `.github/workflows/deploy.yml`: the release. Every merge to `main` goes to dev, is checked there, then goes to production (`docs/development.md`).
+- `e2e/`: the browser smoke test the release runs against dev.
 - `scripts/test-isolation.mjs`: the end-to-end tenant-isolation test.
 
 Rules that hold everywhere:

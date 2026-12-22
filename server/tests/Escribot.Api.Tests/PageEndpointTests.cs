@@ -84,6 +84,16 @@ public class PageEndpointTests
     }
 
     [Fact]
+    public async Task The_config_names_the_release_when_the_image_was_built_with_one()
+    {
+        await using var local = new ApiFactory();
+        Assert.Equal(JsonValueKind.Null, (await GetJsonAsync(local.CreateBrowser(), "/api/config")).GetProperty("release").ValueKind);
+
+        await using var released = new ApiFactory { Settings = new() { ["App:Release"] = "abc123" } };
+        Assert.Equal("abc123", (await GetJsonAsync(released.CreateBrowser(), "/api/config")).GetProperty("release").GetString());
+    }
+
+    [Fact]
     public async Task Page_data_needs_a_session()
     {
         await using var factory = new ApiFactory();
