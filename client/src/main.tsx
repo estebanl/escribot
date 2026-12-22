@@ -13,7 +13,7 @@ const isDevSite = window.location.hostname.startsWith("dev.");
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {isDevSite && (
-      <span className="pointer-events-none fixed bottom-1 left-1 z-50 rounded bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-950 print:hidden">
+      <span className="pointer-events-none fixed bottom-1 left-1 z-50 rounded bg-warm px-2 py-0.5 text-caption font-semibold text-canvas print:hidden">
         Development
       </span>
     )}
