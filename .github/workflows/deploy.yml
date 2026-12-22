@@ -324,7 +324,7 @@ jobs:
           STRIPE_PRICE_PRO_YEARLY: ${{ vars.STRIPE_PRICE_PRO_YEARLY }}
           STRIPE_PRICE_PRO_ADDITIONAL: ${{ vars.STRIPE_PRICE_PRO_ADDITIONAL }}
           WRITE_V2_API_KEYS: ${{ vars.WRITE_V2_API_KEYS }}
-          OWNER_EMAIL: ${{ vars.OWNER_EMAIL }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL || vars.OWNER_EMAIL }}
           ALLOWED_SIGNUP_EMAILS: ${{ vars.ALLOWED_SIGNUP_EMAILS }}
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
