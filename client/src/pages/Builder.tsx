@@ -14,6 +14,7 @@ import { TaskVisualRenderer } from "@/components/TaskVisualRenderer";
 import { AiLimitNotice } from "@/components/AiLimitNotice";
 import { useCardCollapse } from "@/components/CardCollapse";
 import { GrowingTextarea } from "@/components/GrowingTextarea";
+import { buttonVariants, cardClasses } from "@/components/ui";
 import { loadJson, requireUser } from "@/lib/api";
 import { aiLimitFrom, type AiLimit } from "@/lib/ai-limit";
 import { submitEvaluationStream } from "@/lib/client-evaluate";
@@ -31,10 +32,12 @@ import type {
 } from "@/lib/types";
 
 const root = "/api/builder/sessions";
-const card = "editorial-surface rounded-2xl p-5 sm:p-6 space-y-4 min-w-0";
-const button =
-  "inline-flex justify-center items-center px-4 py-2 rounded-xl border border-line font-semibold text-label hover:border-accent cursor-pointer disabled:opacity-50 disabled:cursor-default";
-const primary = button + " bg-accent text-accent-fg hover:bg-accent-hover";
+const card = cardClasses({
+  padding: "none",
+  className: "p-5 sm:p-6 space-y-4 min-w-0",
+});
+const button = buttonVariants({ variant: "secondary" });
+const primary = buttonVariants({ variant: "primary" });
 const row = "flex items-center gap-2 flex-wrap";
 const label = "text-label font-bold tracking-widest uppercase text-accent";
 const uploadsShown = 3;

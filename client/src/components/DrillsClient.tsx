@@ -24,6 +24,13 @@ import type {
   MicroDrillScore,
 } from "@/lib/types";
 import { TEXT_LIMITS } from "@/lib/limits";
+import {
+  Badge,
+  Button,
+  Card,
+  cardClasses,
+  Notice,
+} from "@/components/ui";
 
 const DRILL_CARDS: Array<{
   type: DrillType;
@@ -340,21 +347,22 @@ export function DrillsClient({
             }`}
           >
             <div className="flex items-center gap-2 sm:gap-4 p-2.5 sm:p-4">
-              <button
+              <Button
                 id="drill-back-btn"
-                type="button"
+                variant="secondary"
+                size="sm"
                 onClick={backToDrills}
-                className="shrink-0 inline-flex items-center gap-1.5 p-2 sm:px-3 rounded-xl border border-line hover:bg-subtle text-ink-secondary hover:text-ink text-label font-semibold cursor-pointer transition"
+                className="shrink-0 px-2 sm:px-3"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span className="hidden sm:inline">All drills</span>
-              </button>
+              </Button>
 
               <div className="min-w-0 flex-1">
                 <p
                   id="drill-status"
                   className={`flex items-center gap-1.5 text-caption font-mono uppercase tracking-wider font-semibold ${
-                    lowTime || timeUp ? "text-warm" : status === "failed" ? "text-red-600" : "text-accent"
+                    lowTime || timeUp ? "text-warm" : status === "failed" ? "text-danger" : "text-accent"
                   }`}
                 >
                   {status === "loading" && (
@@ -485,15 +493,15 @@ export function DrillsClient({
             <span className="font-semibold">Drill in progress:</span> {activeTitle}
             <span className="font-mono tabular-nums text-ink-secondary"> · {mm}:{ss} left</span>
           </p>
-          <button
+          <Button
             id="drill-resume-btn"
-            type="button"
+            variant="primary"
+            size="sm"
             onClick={resumeDrill}
-            className="inline-flex items-center gap-2 py-2 px-4 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer transition"
           >
             <Play className="w-3.5 h-3.5" />
             <span>Resume</span>
-          </button>
+          </Button>
         </div>
       )}
 
@@ -505,25 +513,32 @@ export function DrillsClient({
           return (
             <div
               key={card.type}
-              className={`group relative editorial-surface rounded-2xl p-5 flex flex-col justify-between gap-4 transition duration-150 hover:border-accent motion-safe:hover:-translate-y-0.5 has-[button:active]:scale-[0.98] has-[button:active]:bg-accent-soft has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-accent ${
-                isActive ? "outline-2 outline-accent" : ""
-              }`}
+              className={cardClasses({
+                padding: "md",
+                radius: "2xl",
+                className: `group relative flex flex-col justify-between gap-4 transition duration-150 hover:border-accent motion-safe:hover:-translate-y-0.5 has-[button:active]:scale-[0.98] has-[button:active]:bg-accent-soft has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-accent ${
+                  isActive ? "outline-2 outline-accent" : ""
+                }`,
+              })}
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="px-2 py-0.5 rounded bg-subtle text-ink-secondary text-caption font-mono font-semibold">
+                  <Badge tone="neutral" className="font-mono font-semibold">
                     {card.badge} · {isBeginner ? "5 min" : card.duration}
-                  </span>
+                  </Badge>
                   {isActive ? (
-                    <span className="text-caption font-mono uppercase px-2 py-0.5 rounded bg-accent text-accent-fg font-semibold">
+                    <Badge
+                      tone="accent"
+                      className="bg-accent text-accent-fg border-transparent font-mono uppercase font-semibold"
+                    >
                       In progress
-                    </span>
+                    </Badge>
                   ) : (
                     isRec &&
                     !isBeginner && (
-                      <span className="text-caption font-mono uppercase px-2 py-0.5 rounded bg-accent-soft text-accent font-semibold">
+                      <Badge tone="accent" className="font-mono uppercase font-semibold">
                         Recommended Focus
-                      </span>
+                      </Badge>
                     )
                   )}
                 </div>
@@ -535,17 +550,18 @@ export function DrillsClient({
                 </p>
               </div>
 
-              <button
+              <Button
                 id={`start-drill-${card.type}`}
-                type="button"
+                variant="primary"
+                fullWidth
                 onClick={() => (isActive ? resumeDrill() : launchDrill(card.type))}
-                className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-accent group-hover:bg-accent-hover text-accent-fg text-label font-semibold transition cursor-pointer focus-visible:outline-none after:absolute after:inset-0 after:rounded-2xl after:content-['']"
+                className="group-hover:bg-accent-hover focus-visible:outline-none after:absolute after:inset-0 after:rounded-2xl after:content-['']"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>
                   {isActive ? "Resume Sprint" : `Start ${isBeginner ? "5 min" : card.duration} Sprint`}
                 </span>
-              </button>
+              </Button>
             </div>
           );
         })}
@@ -573,25 +589,31 @@ export function DrillsClient({
       )}
 
       {error && (
-        <div className="p-3.5 rounded-xl border border-red-400 bg-red-500/10 text-label text-red-600 flex flex-wrap items-center justify-between gap-3">
-          <span>{error}</span>
-          {focused && !challenge && (
-            <button
-              type="button"
-              onClick={() => launchDrill(selectedType)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-400 hover:bg-red-500/10 font-semibold cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Try again
-            </button>
-          )}
-        </div>
+        <Notice
+          tone="danger"
+          actions={
+            focused && !challenge ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => launchDrill(selectedType)}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Try again</span>
+              </Button>
+            ) : undefined
+          }
+        >
+          {error}
+        </Notice>
       )}
 
       {focused && loadingChallenge && (
-        <section
+        <Card
+          as="section"
+          padding="lg"
           aria-busy="true"
-          className="drill-enter editorial-surface rounded-2xl p-6 space-y-5"
+          className="drill-enter space-y-5"
         >
           <div className="flex items-center gap-3">
             <Sparkles className="w-5 h-5 text-accent motion-safe:animate-pulse" />
@@ -606,12 +628,12 @@ export function DrillsClient({
             <div className="h-20 w-full rounded-xl bg-subtle" />
             <div className="h-28 w-full rounded-xl bg-subtle" />
           </div>
-        </section>
+        </Card>
       )}
 
       {/* Active Micro-Drill Workbench */}
       {focused && challenge && !loadingChallenge && (
-        <section className="drill-enter editorial-surface rounded-2xl p-6 space-y-5">
+        <Card as="section" padding="lg" className="drill-enter space-y-5">
           <div className="flex items-start justify-between gap-3 pb-4 border-b border-line">
             <div className="min-w-0">
               <span className="text-caption font-mono uppercase text-accent font-semibold">
@@ -622,24 +644,22 @@ export function DrillsClient({
               </h2>
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => launchDrill(challenge.drillType)}
               title="Load another variation"
               aria-label="Load another variation"
-              className="shrink-0 p-2 rounded-lg border border-line hover:bg-subtle text-ink-secondary cursor-pointer"
+              className="shrink-0 px-2"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-            </button>
+            </Button>
           </div>
 
           {timeUp && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-warm-soft text-label text-ink">
-              <TimerOff className="w-4 h-4 text-warm shrink-0 mt-0.5" />
-              <span>
-                Time&apos;s up. Finish your sentence, then check your answer.
-              </span>
-            </div>
+            <Notice tone="warm" icon={<TimerOff className="w-4 h-4 text-warm" />}>
+              Time&apos;s up. Finish your sentence, then check your answer.
+            </Notice>
           )}
           <p className="text-reading text-ink font-medium">
             {challenge.instructions}
@@ -766,12 +786,11 @@ export function DrillsClient({
           </div>
 
           <div className="flex justify-end">
-            <button
+            <Button
               id="submit-drill-btn"
-              type="button"
+              variant="primary"
               disabled={scoring || !response.trim()}
               onClick={submitDrill}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer disabled:opacity-50"
             >
               {scoring ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -781,7 +800,7 @@ export function DrillsClient({
               <span>
                 {scoring ? "Checking..." : isAdvanced ? "Check My Rewrite" : "Check My Answer"}
               </span>
-            </button>
+            </Button>
           </div>
 
           {scoreResult && (
@@ -793,19 +812,16 @@ export function DrillsClient({
                     {scoreResult.estimatedBandImpact}
                   </span>
                 </div>
-                <span className="px-3 py-1 rounded-lg bg-accent-soft text-accent font-mono text-label font-bold">
+                <Badge tone="accent" size="md" className="font-mono font-bold">
                   {scoreResult.scoreOutOf10} / 10
-                </span>
+                </Badge>
               </div>
 
               {scoreResult.oneThingToFix && (
-                <div className="flex items-start gap-2 p-3 rounded-xl bg-warm-soft text-label text-ink">
-                  <Target className="w-4 h-4 text-warm shrink-0 mt-0.5" />
-                  <span>
-                    <span className="font-semibold">One thing to fix: </span>
-                    {scoreResult.oneThingToFix}
-                  </span>
-                </div>
+                <Notice tone="warm" icon={<Target className="w-4 h-4 text-warm" />}>
+                  <span className="font-semibold">One thing to fix: </span>
+                  {scoreResult.oneThingToFix}
+                </Notice>
               )}
 
               <p className="text-body text-ink-secondary">
@@ -843,7 +859,7 @@ export function DrillsClient({
               </div>
             </div>
           )}
-        </section>
+        </Card>
       )}
     </div>
   );

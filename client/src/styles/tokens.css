@@ -1,0 +1,182 @@
+/* ==========================================================================
+   Calm Study Design Tokens
+   Single source of truth for Escribot's visual foundations (light & dark).
+   ========================================================================== */
+
+:root {
+  /* Calm Study typography, loaded from Google Fonts in index.html */
+  --font-inter: "Inter";
+  --font-display: "Plus Jakarta Sans";
+  --font-reading: "Source Serif 4";
+  --font-plex-mono: "IBM Plex Mono";
+
+  /* Surfaces & Ink: soft green-grey surfaces, one deep-green accent.
+     Red is reserved for mistakes (status-danger and GRA/L1 marks). */
+  --bg-canvas: #f6f7f5;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #eef2ef;
+  --bg-hover: #e4e9e5;
+
+  --ink-primary: #0f1a17;
+  --ink-secondary: #44524d;
+  --ink-muted: #6f7b76;
+
+  --border-subtle: #e2e7e3;
+  --border-strong: #c9d1cc;
+
+  --accent-primary: #0f6e5c;
+  --accent-primary-hover: #0b5a4b;
+  --accent-primary-fg: #ffffff;
+  --accent-soft: #e2f2ed;
+
+  --accent-warm: #b45309;
+  --accent-warm-soft: #fdf1e3;
+
+  --status-success: hsl(156, 64%, 29%);
+  --status-success-soft: hsl(156, 52%, 92%);
+  --status-danger: hsl(4, 76%, 42%);
+  --status-danger-soft: hsl(4, 76%, 94%);
+
+  /* 5 IELTS Diagnostic Rubric & L1 Span Highlight Palette */
+  --crit-tatr: hsl(206, 78%, 36%);
+  --crit-tatr-bg: hsla(206, 82%, 48%, 0.14);
+  --crit-cc: hsl(156, 64%, 30%);
+  --crit-cc-bg: hsla(156, 64%, 40%, 0.14);
+  --crit-lr: hsl(34, 86%, 36%);
+  --crit-lr-bg: hsla(38, 92%, 50%, 0.17);
+  --crit-gra: hsl(8, 72%, 44%);
+  --crit-gra-bg: hsla(8, 78%, 54%, 0.14);
+  --crit-l1: hsl(22, 80%, 39%);
+  --crit-l1-bg: hsla(22, 85%, 50%, 0.16);
+
+  /* Elevation shadows */
+  --shadow-card: 0 1px 2px rgba(15, 26, 23, 0.04), 0 2px 8px rgba(15, 26, 23, 0.05);
+  --shadow-float: 0 12px 32px rgba(15, 26, 23, 0.12), 0 0 0 1px rgba(15, 26, 23, 0.06);
+  --backdrop-scrim: rgba(15, 26, 23, 0.45);
+}
+
+html.dark {
+  /* Calm Study, night */
+  --bg-canvas: #0e1412;
+  --bg-surface: #151c1a;
+  --bg-elevated: #1b2421;
+  --bg-subtle: #1f2926;
+  --bg-hover: #273330;
+
+  --ink-primary: #e8eeeb;
+  --ink-secondary: #a9b6b1;
+  --ink-muted: #7f8d88;
+
+  --border-subtle: #24302c;
+  --border-strong: #3a4844;
+
+  --accent-primary: #3ccfa8;
+  --accent-primary-hover: #63dbbb;
+  --accent-primary-fg: #04140f;
+  --accent-soft: rgba(60, 207, 168, 0.14);
+
+  --accent-warm: #f0b45a;
+  --accent-warm-soft: rgba(240, 180, 90, 0.14);
+
+  --status-success: hsl(156, 56%, 50%);
+  --status-success-soft: hsla(156, 56%, 45%, 0.16);
+  --status-danger: hsl(6, 82%, 64%);
+  --status-danger-soft: hsla(6, 82%, 56%, 0.16);
+
+  --crit-tatr: hsl(204, 84%, 66%);
+  --crit-tatr-bg: hsla(204, 84%, 58%, 0.2);
+  --crit-cc: hsl(156, 60%, 58%);
+  --crit-cc-bg: hsla(156, 60%, 48%, 0.2);
+  --crit-lr: hsl(38, 90%, 64%);
+  --crit-lr-bg: hsla(38, 90%, 54%, 0.2);
+  --crit-gra: hsl(8, 82%, 68%);
+  --crit-gra-bg: hsla(8, 82%, 58%, 0.2);
+  --crit-l1: hsl(24, 88%, 65%);
+  --crit-l1-bg: hsla(24, 88%, 55%, 0.2);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --backdrop-scrim: rgba(0, 0, 0, 0.65);
+}
+
+@theme {
+  /* Shared type scale. Keep sizes relative to the browser default. */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-reading: 1.125rem;
+  --text-reading--line-height: 1.875rem;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 2rem;
+  --text-title: 2rem;
+  --text-title--line-height: 2.5rem;
+  --text-display: 3rem;
+  --text-display--line-height: 3.5rem;
+
+  /* Soft, friendly corners across every rounded-* utility */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+}
+
+@theme inline {
+  /* Surfaces */
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-subtle: var(--bg-subtle);
+  --color-hover: var(--bg-hover);
+
+  /* Ink */
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  /* Borders */
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+
+  /* Brand & semantic accents */
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-primary-hover);
+  --color-accent-fg: var(--accent-primary-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-warm: var(--accent-warm);
+  --color-warm-soft: var(--accent-warm-soft);
+
+  /* Status */
+  --color-success: var(--status-success);
+  --color-success-soft: var(--status-success-soft);
+  --color-danger: var(--status-danger);
+  --color-danger-soft: var(--status-danger-soft);
+
+  /* IELTS Rubric Criteria */
+  --color-crit-tatr: var(--crit-tatr);
+  --color-crit-tatr-bg: var(--crit-tatr-bg);
+  --color-crit-cc: var(--crit-cc);
+  --color-crit-cc-bg: var(--crit-cc-bg);
+  --color-crit-lr: var(--crit-lr);
+  --color-crit-lr-bg: var(--crit-lr-bg);
+  --color-crit-gra: var(--crit-gra);
+  --color-crit-gra-bg: var(--crit-gra-bg);
+  --color-crit-l1: var(--crit-l1);
+  --color-crit-l1-bg: var(--crit-l1-bg);
+
+  /* Shadows */
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
+
+  /* Typography */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-reading: var(--font-reading), Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}

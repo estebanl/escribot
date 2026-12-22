@@ -22,6 +22,7 @@ import {
 import { TaskVisualRenderer } from "./TaskVisualRenderer";
 import { AllowanceStrip, type Allowance } from "./AllowanceStrip";
 import { ModelAnswer } from "./ModelAnswer";
+import { Button, buttonVariants, Card, cardClasses, Tabs } from "@/components/ui";
 import type { SessionMode } from "@/lib/types";
 
 interface RecentSessionSummary {
@@ -177,34 +178,31 @@ export function StudioHomeClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button
             id="open-full-mock-btn"
-            type="button"
+            variant="primary"
             onClick={() => setMockOpen(!mockOpen)}
             aria-expanded={mockOpen}
-            className="btn btn-primary"
           >
             <Layers className="w-4 h-4" />
             <span>Full mock exam</span>
-          </button>
-          <button
+          </Button>
+          <Button
             id="open-ai-generator-btn"
-            type="button"
+            variant="secondary"
             onClick={() => setGenerateOpen(true)}
-            className="btn btn-secondary"
           >
             <Sparkles className="w-4 h-4 text-accent" />
             <span>New prompt</span>
-          </button>
-          <button
+          </Button>
+          <Button
             id="open-custom-upload-btn"
-            type="button"
+            variant="secondary"
             onClick={() => setUploadOpen(true)}
-            className="btn btn-secondary"
           >
             <Upload className="w-4 h-4 text-ink-secondary" />
             <span>Upload a task</span>
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -213,7 +211,7 @@ export function StudioHomeClient({
 
       {/* 60-minute full mock exam */}
       {mockOpen && (
-        <section className="editorial-surface rounded-2xl p-6 space-y-5">
+        <Card as="section" padding="lg" className="space-y-5">
           <div>
             <h2 className="font-serif text-heading font-semibold text-ink">Full mock exam</h2>
             <p className="text-body text-ink-secondary mt-1">
@@ -260,15 +258,14 @@ export function StudioHomeClient({
           </div>
 
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setMockOpen(false)} className="btn btn-ghost">
+            <Button variant="ghost" onClick={() => setMockOpen(false)}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               id="launch-60m-mock-btn"
-              type="button"
+              variant="primary"
               disabled={!selectedMockT1 || !selectedMockT2 || Boolean(launchingId)}
               onClick={() => startSession("simulator_full_60m", selectedMockT1, selectedMockT2)}
-              className="btn btn-primary"
             >
               {launchingId?.startsWith("simulator_full_60m") ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -276,9 +273,9 @@ export function StudioHomeClient({
                 <Clock className="w-4 h-4" />
               )}
               <span>Start 60-minute exam</span>
-            </button>
+            </Button>
           </div>
-        </section>
+        </Card>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
@@ -287,7 +284,10 @@ export function StudioHomeClient({
             <Link
               to={`/write/${resumeSession.id}`}
               id="resume-session-card"
-              className="group editorial-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-line-strong transition"
+              className={cardClasses({
+                interactive: true,
+                className: "group flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+              })}
             >
               <div className="min-w-0">
                 <p className="text-body text-ink-muted">Pick up where you left off</p>
@@ -296,7 +296,12 @@ export function StudioHomeClient({
                 </p>
                 <p className="text-body text-ink-secondary">{modeLabel(resumeSession.mode)}</p>
               </div>
-              <span className="btn btn-primary shrink-0 self-start sm:self-auto">
+              <span
+                className={buttonVariants({
+                  variant: "primary",
+                  className: "shrink-0 self-start sm:self-auto",
+                })}
+              >
                 <span>Continue</span>
                 <ArrowRight className="w-4 h-4" />
               </span>
@@ -304,33 +309,19 @@ export function StudioHomeClient({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex p-1 rounded-xl bg-subtle max-w-full overflow-x-auto">
-              {(
-                [
-                  { id: "all", label: "All", count: prompts.length },
-                  { id: "task1", label: "Task 1", count: task1Prompts.length },
-                  { id: "task2", label: "Task 2", count: task2Prompts.length },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  id={`filter-tab-${tab.id}`}
-                  type="button"
-                  aria-pressed={activeTab === tab.id}
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    setCategoryFilter("all");
-                  }}
-                  className={`px-3.5 py-1.5 rounded-lg text-label font-medium whitespace-nowrap transition cursor-pointer ${
-                    activeTab === tab.id
-                      ? "bg-surface text-ink shadow-xs"
-                      : "text-ink-secondary hover:text-ink"
-                  }`}
-                >
-                  {tab.label} <span className="text-ink-muted font-mono">{tab.count}</span>
-                </button>
-              ))}
-            </div>
+            <Tabs
+              ariaLabel="Filter prompts by task"
+              value={activeTab}
+              onChange={(next) => {
+                setActiveTab(next);
+                setCategoryFilter("all");
+              }}
+              items={[
+                { value: "all", id: "filter-tab-all", label: "All", count: prompts.length },
+                { value: "task1", id: "filter-tab-task1", label: "Task 1", count: task1Prompts.length },
+                { value: "task2", id: "filter-tab-task2", label: "Task 2", count: task2Prompts.length },
+              ]}
+            />
 
             <select
               aria-label="Filter by question type"
@@ -354,11 +345,11 @@ export function StudioHomeClient({
           </div>
 
           {visiblePrompts.length === 0 ? (
-            <p className="editorial-surface rounded-2xl p-6 text-body text-ink-secondary">
+            <p className={cardClasses({ padding: "lg", className: "text-body text-ink-secondary" })}>
               No prompts of this type yet. Generate one or upload a task from your prep book.
             </p>
           ) : (
-            <ul className="editorial-surface rounded-2xl divide-y divide-line">
+            <ul className={cardClasses({ padding: "none", className: "divide-y divide-line" })}>
               {visiblePrompts.map((prompt) => {
                 const isTask1 = prompt.taskType === "task1";
                 const isOpen = openPromptId === prompt.id;
@@ -404,52 +395,54 @@ export function StudioHomeClient({
                       <div className="flex items-center gap-2 shrink-0">
                         {prompt.source === "custom" && (
                           <>
-                            <button
+                            <Button
                               id={`edit-prompt-btn-${prompt.id}`}
-                              type="button"
+                              variant="secondary"
+                              size="sm"
                               aria-label={`Edit ${prompt.title}`}
                               title="Edit task"
                               onClick={() => setEditingPrompt(prompt)}
-                              className="btn btn-sm btn-secondary px-2"
+                              className="px-2"
                             >
                               <Pencil className="w-3.5 h-3.5 text-ink-secondary" />
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               id={`delete-prompt-btn-${prompt.id}`}
-                              type="button"
+                              variant="secondary"
+                              size="sm"
                               aria-label={`Delete ${prompt.title}`}
                               title="Delete task"
                               onClick={() => setDeletingPrompt(prompt)}
-                              className="btn btn-sm btn-secondary px-2"
+                              className="px-2"
                             >
                               <Trash2 className="w-3.5 h-3.5 text-ink-secondary" />
-                            </button>
+                            </Button>
                           </>
                         )}
-                        <button
+                        <Button
                           id={`coach-btn-${prompt.id}`}
-                          type="button"
+                          variant="primary"
+                          size="sm"
                           disabled={Boolean(launchingId)}
                           onClick={() =>
                             startSession("coach", isTask1 ? prompt.id : null, !isTask1 ? prompt.id : null)
                           }
-                          className="btn btn-sm btn-primary"
                         >
                           <Compass className="w-3.5 h-3.5" />
                           <span>Coach</span>
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           id={`sim-btn-${prompt.id}`}
-                          type="button"
+                          variant="secondary"
+                          size="sm"
                           disabled={Boolean(launchingId)}
                           onClick={() =>
                             startSession(simMode, isTask1 ? prompt.id : null, !isTask1 ? prompt.id : null)
                           }
-                          className="btn btn-sm btn-secondary"
                         >
                           <Clock className="w-3.5 h-3.5 text-ink-secondary" />
                           <span>{isTask1 ? "20 min test" : "40 min test"}</span>
-                        </button>
+                        </Button>
                       </div>
                     </div>
 
@@ -477,7 +470,7 @@ export function StudioHomeClient({
 
         {/* Sidebar */}
         <aside className="lg:col-span-4 space-y-5">
-          <div className="editorial-surface rounded-2xl p-5 space-y-4">
+          <Card className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-heading font-semibold text-ink">Recent sessions</h2>
               <Link to="/analytics" className="text-label font-medium text-accent hover:underline">
@@ -524,18 +517,26 @@ export function StudioHomeClient({
                 })}
               </ul>
             )}
-          </div>
+          </Card>
 
-          <div className="editorial-surface rounded-2xl p-5 space-y-3">
+          <Card className="space-y-3">
             <h3 className="font-serif text-body font-semibold text-ink">Short on time?</h3>
             <p className="text-body text-ink-secondary">
               Five-minute drills on Task 1 overviews, linking words and first-language slips.
             </p>
-            <Link to="/drills" id="sidebar-drills-cta" className="btn btn-secondary w-full justify-between">
+            <Link
+              to="/drills"
+              id="sidebar-drills-cta"
+              className={buttonVariants({
+                variant: "secondary",
+                fullWidth: true,
+                className: "justify-between",
+              })}
+            >
               <span>Open drills</span>
               <ArrowUpRight className="w-4 h-4 text-accent" />
             </Link>
-          </div>
+          </Card>
         </aside>
       </div>
 

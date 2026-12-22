@@ -33,6 +33,13 @@ import type {
 } from "@/lib/types";
 import type { PromptRecord } from "./PromptModals";
 import { TEXT_LIMITS } from "@/lib/limits";
+import {
+  Badge,
+  Button,
+  Card,
+  Notice,
+  Tabs,
+} from "@/components/ui";
 
 interface RedraftStash {
   taskType: TaskType;
@@ -385,9 +392,12 @@ export function EvaluationWorkbench({
                 {ev.overallBand.toFixed(1)}
               </span>
               {bandDelta !== null && bandDelta !== 0 && (
-                <span className={`px-1.5 py-0.5 rounded text-caption font-mono font-semibold ${bandDelta > 0 ? "bg-[var(--status-success-soft)] text-[var(--status-success)]" : "bg-subtle text-ink-secondary"}`}>
+                <Badge
+                  tone={bandDelta > 0 ? "success" : "neutral"}
+                  className="font-mono font-semibold"
+                >
                   {bandDelta > 0 ? `+${bandDelta.toFixed(1)} ↑` : bandDelta.toFixed(1)}
-                </span>
+                </Badge>
               )}
             </div>
           </div>
@@ -398,44 +408,23 @@ export function EvaluationWorkbench({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {hasTask1 && hasTask2 && (
-            <div className="inline-flex p-1 rounded-xl bg-subtle mr-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTaskType("task1");
-                  const t1Latest = gradedDrafts
-                    .filter((d) => d.taskType === "task1")
-                    .pop();
-                  setSelectedVersion(t1Latest?.version || 1);
-                  setRedraftText(t1Latest?.essayText || "");
-                }}
-                className={`px-3 py-1.5 rounded-lg text-label font-semibold cursor-pointer ${
-                  activeTaskType === "task1"
-                    ? "bg-surface text-ink shadow-xs"
-                    : "text-ink-secondary"
-                }`}
-              >
-                Part 1 · Task 1
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTaskType("task2");
-                  const t2Latest = gradedDrafts
-                    .filter((d) => d.taskType === "task2")
-                    .pop();
-                  setSelectedVersion(t2Latest?.version || 1);
-                  setRedraftText(t2Latest?.essayText || "");
-                }}
-                className={`px-3 py-1.5 rounded-lg text-label font-semibold cursor-pointer ${
-                  activeTaskType === "task2"
-                    ? "bg-surface text-ink shadow-xs"
-                    : "text-ink-secondary"
-                }`}
-              >
-                Part 2 · Task 2
-              </button>
-            </div>
+            <Tabs
+              ariaLabel="Exam part"
+              className="mr-2"
+              value={activeTaskType}
+              onChange={(next) => {
+                setActiveTaskType(next);
+                const nextLatest = gradedDrafts
+                  .filter((d) => d.taskType === next)
+                  .pop();
+                setSelectedVersion(nextLatest?.version || 1);
+                setRedraftText(nextLatest?.essayText || "");
+              }}
+              items={[
+                { value: "task1", label: "Part 1 · Task 1" },
+                { value: "task2", label: "Part 2 · Task 2" },
+              ]}
+            />
           )}
 
           {/* Multi-Draft Version Pills */}
@@ -471,7 +460,7 @@ export function EvaluationWorkbench({
       </div>
 
       {promptExpanded && currentDraft.prompt && (
-        <section className="editorial-surface rounded-2xl p-5">
+        <Card as="section">
           <p className="text-reading text-ink whitespace-pre-line">
             {currentDraft.prompt.promptText}
           </p>
@@ -482,7 +471,7 @@ export function EvaluationWorkbench({
               compact
             />
           )}
-        </section>
+        </Card>
       )}
 
       {currentDraft.prompt && (
@@ -491,11 +480,11 @@ export function EvaluationWorkbench({
 
       {/* Examiner Executive Summary + 4 Official Criterion Cards */}
       <section className="space-y-4">
-        <div className="editorial-surface rounded-2xl p-5">
+        <Card>
           <p className="text-body text-ink">
             {ev.examinerSummary}
           </p>
-        </div>
+        </Card>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {(["TA_TR", "CC", "LR", "GRA"] as const).map((key) => {
@@ -511,9 +500,10 @@ export function EvaluationWorkbench({
                 : ev.graBand;
 
             return (
-              <div
+              <Card
                 key={key}
-                className="editorial-surface rounded-2xl p-4 flex flex-col justify-between space-y-3"
+                padding="sm"
+                className="flex flex-col justify-between space-y-3"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
@@ -545,64 +535,62 @@ export function EvaluationWorkbench({
                     </p>
                   </div>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>
       </section>
 
       {/* Main Workbench Mode Switcher: Annotated Essay | Your Ideas at Band 8+ | Redraft v(N+1) */}
-      <div className="border-b border-line flex flex-wrap items-center gap-2 pb-3">
-        <button
-          id="tab-annotated-essay"
-          type="button"
-          onClick={() => setActiveView("annotated")}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-label font-semibold transition cursor-pointer ${
-            activeView === "annotated"
-              ? "bg-accent text-accent-fg"
-              : "bg-surface border border-line text-ink-secondary hover:text-ink"
-          }`}
-        >
-          <FileCheck2 className="w-4 h-4" />
-          <span>Inline Examiner Annotations ({annotations.length})</span>
-        </button>
-
-        <button
-          id="tab-band8-rewrite"
-          type="button"
-          onClick={() => setActiveView("rewrite")}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-label font-semibold transition cursor-pointer ${
-            activeView === "rewrite"
-              ? "bg-accent text-accent-fg"
-              : "bg-surface border border-line text-ink-secondary hover:text-ink"
-          }`}
-        >
-          <Eye className="w-4 h-4" />
-          <span>&ldquo;Your Ideas at Band 8.0+&rdquo; Diff</span>
-        </button>
-
-        <button
-          id="tab-redraft-editor"
-          type="button"
-          onClick={() => {
-            setRedraftText(latestDraft?.essayText || currentDraft.essayText);
-            setActiveView("redraft");
+      <div className="border-b border-line pb-3">
+        <Tabs
+          ariaLabel="Evaluation views"
+          value={activeView}
+          onChange={(next) => {
+            if (next === "redraft") {
+              setRedraftText(latestDraft?.essayText || currentDraft.essayText);
+            }
+            setActiveView(next);
           }}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-label font-semibold transition cursor-pointer ${
-            activeView === "redraft"
-              ? "bg-accent text-accent-fg"
-              : "bg-surface border border-line text-ink-secondary hover:text-ink"
-          }`}
-        >
-          <Edit3 className="w-4 h-4" />
-          <span>Redraft &amp; Re-Score (v{(latestDraft?.version || 1) + 1})</span>
-        </button>
+          items={[
+            {
+              value: "annotated",
+              id: "tab-annotated-essay",
+              label: (
+                <span className="inline-flex items-center gap-2">
+                  <FileCheck2 className="w-4 h-4" />
+                  <span>Inline Examiner Annotations ({annotations.length})</span>
+                </span>
+              ),
+            },
+            {
+              value: "rewrite",
+              id: "tab-band8-rewrite",
+              label: (
+                <span className="inline-flex items-center gap-2">
+                  <Eye className="w-4 h-4" />
+                  <span>&ldquo;Your Ideas at Band 8.0+&rdquo; Diff</span>
+                </span>
+              ),
+            },
+            {
+              value: "redraft",
+              id: "tab-redraft-editor",
+              label: (
+                <span className="inline-flex items-center gap-2">
+                  <Edit3 className="w-4 h-4" />
+                  <span>Redraft &amp; Re-Score (v{(latestDraft?.version || 1) + 1})</span>
+                </span>
+              ),
+            },
+          ]}
+        />
       </div>
 
       {/* VIEW 1: INLINE ANNOTATED ESSAY + EXAMINER MARGINALIA */}
       {activeView === "annotated" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 editorial-surface rounded-2xl p-6 space-y-4">
+          <Card padding="lg" className="lg:col-span-7 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(["ALL", "TA_TR", "CC", "LR", "GRA", "L1"] as const).map((cat) => (
@@ -634,7 +622,7 @@ export function EvaluationWorkbench({
               selectedAnnId,
               setSelectedAnnId
             )}
-          </div>
+          </Card>
 
           <div className="lg:col-span-5 space-y-3">
             <h2 className="font-serif text-heading font-semibold text-ink">
@@ -646,10 +634,12 @@ export function EvaluationWorkbench({
                 const isSelected = selectedAnnId === ann.id;
                 const saved = savedVaultIds[ann.id];
                 return (
-                  <div
+                  <Card
                     key={ann.id}
+                    padding="sm"
+                    radius="xl"
                     onClick={() => setSelectedAnnId(ann.id)}
-                    className={`editorial-surface rounded-xl p-4 space-y-2 transition cursor-pointer ${
+                    className={`space-y-2 transition cursor-pointer ${
                       isSelected ? "ring-2 ring-accent" : ""
                     }`}
                   >
@@ -694,7 +684,7 @@ export function EvaluationWorkbench({
                     <p className="text-body text-ink-secondary">
                       {ann.explanation}
                     </p>
-                  </div>
+                  </Card>
                 );
               })}
 
@@ -711,7 +701,7 @@ export function EvaluationWorkbench({
       {activeView === "rewrite" && (
         <div className="space-y-5">
           {rewriteChanges.length > 0 && (
-            <div className="editorial-surface rounded-2xl p-5 space-y-2">
+            <Card className="space-y-2">
               <div className="flex items-center gap-2 text-accent">
                 <Sparkles className="w-4 h-4" />
                 <h2 className="font-serif text-heading font-semibold text-ink">
@@ -726,11 +716,11 @@ export function EvaluationWorkbench({
                   </li>
                 ))}
               </ul>
-            </div>
+            </Card>
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="editorial-surface rounded-2xl p-6 space-y-3">
+            <Card padding="lg" className="space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-line">
                 <span className="text-caption font-mono uppercase text-ink-muted">
                   Your Draft v{currentDraft.version} (Band {ev.overallBand.toFixed(1)})
@@ -742,9 +732,9 @@ export function EvaluationWorkbench({
               <div className="editorial-prose whitespace-pre-line text-ink-secondary">
                 {currentDraft.essayText}
               </div>
-            </div>
+            </Card>
 
-            <div className="editorial-surface rounded-2xl p-6 space-y-3 border-accent/40">
+            <Card padding="lg" className="space-y-3 border-accent/40">
               <div className="flex items-center justify-between pb-2 border-b border-line">
                 <span className="text-caption font-mono uppercase font-semibold text-accent">
                   Your Arguments Elevated to Band 8.0+
@@ -756,7 +746,7 @@ export function EvaluationWorkbench({
               <div className="editorial-prose whitespace-pre-line text-ink">
                 {ev.targetBandRewrite}
               </div>
-            </div>
+            </Card>
           </div>
         </div>
       )}
@@ -764,7 +754,7 @@ export function EvaluationWorkbench({
       {/* VIEW 3: ITERATIVE REDRAFTING (v1 -> v2 -> v3) */}
       {activeView === "redraft" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-4 editorial-surface rounded-2xl p-5 space-y-4">
+          <Card className="lg:col-span-4 space-y-4">
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-accent" />
               <h2 className="font-serif text-heading font-semibold text-ink">
@@ -793,20 +783,19 @@ export function EvaluationWorkbench({
                 ))}
               </div>
             </div>
-          </div>
+          </Card>
 
-          <div className="lg:col-span-8 editorial-surface rounded-2xl p-6 space-y-4">
+          <Card padding="lg" className="lg:col-span-8 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <span className="text-caption font-mono font-semibold text-ink">
                 Editing Draft v{(latestDraft?.version || 1) + 1} · {redraftWords} /{" "}
                 {minWords}+ words
               </span>
-              <button
+              <Button
                 id="submit-redraft-btn"
-                type="button"
+                variant="primary"
                 disabled={redraftSubmitting || redraftWords < 15}
                 onClick={handleSubmitRedraft}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold transition cursor-pointer disabled:opacity-50"
               >
                 {redraftSubmitting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -818,14 +807,16 @@ export function EvaluationWorkbench({
                     ? "Re-Scoring Draft..."
                     : `Submit & Re-Score v${(latestDraft?.version || 1) + 1}`}
                 </span>
-              </button>
+              </Button>
             </div>
 
             {redraftSubmitting && redraftStage && (
-              <div className="p-3 rounded-xl border border-accent/35 bg-accent-soft/60 flex items-center gap-2 text-label text-ink">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-accent shrink-0" />
+              <Notice
+                tone="accent"
+                icon={<Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />}
+              >
                 <span className="font-medium">{redraftStage}</span>
-              </div>
+              </Notice>
             )}
 
             {redraftLimit && (
@@ -840,33 +831,25 @@ export function EvaluationWorkbench({
             )}
 
             {redraftError && (
-              <div
+              <Notice
                 role="alert"
-                className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-label ${
-                  redraftErrorKind === "timeout"
-                    ? "border-warm bg-warm-soft text-ink"
-                    : "border-red-400 bg-red-500/10 text-red-600 dark:text-red-300"
-                }`}
+                tone={redraftErrorKind === "timeout" ? "warm" : "danger"}
+                icon={<AlertTriangle className="w-4 h-4" />}
+                actions={
+                  <Button
+                    id="retry-redraft-btn"
+                    variant="primary"
+                    size="sm"
+                    disabled={redraftSubmitting}
+                    onClick={handleSubmitRedraft}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Retry Re-Score</span>
+                  </Button>
+                }
               >
-                <div className="flex items-start gap-2">
-                  <AlertTriangle
-                    className={`w-4 h-4 shrink-0 mt-0.5 ${
-                      redraftErrorKind === "timeout" ? "text-warm" : "text-red-500"
-                    }`}
-                  />
-                  <span>{redraftError}</span>
-                </div>
-                <button
-                  id="retry-redraft-btn"
-                  type="button"
-                  disabled={redraftSubmitting}
-                  onClick={handleSubmitRedraft}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold transition cursor-pointer shrink-0"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Retry Re-Score</span>
-                </button>
-              </div>
+                {redraftError}
+              </Notice>
             )}
 
             <textarea
@@ -877,7 +860,7 @@ export function EvaluationWorkbench({
               onChange={(e) => setRedraftText(e.target.value)}
               className="w-full bg-transparent editorial-prose text-ink focus:outline-none resize-y"
             />
-          </div>
+          </Card>
         </div>
       )}
     </div>

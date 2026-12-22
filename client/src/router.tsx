@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { createBrowserRouter, Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
 import * as Admin from "@/pages/Admin";
 import * as Builder from "@/pages/Builder";
@@ -44,6 +44,10 @@ function RootLayout() {
   );
 }
 
+const DesignSystemPage = import.meta.env.DEV
+  ? lazy(() => import("@/pages/DesignSystem"))
+  : null;
+
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
@@ -70,6 +74,20 @@ export const router = createBrowserRouter([
           { path: "/terms", caseSensitive: true, loader: Terms.loader, element: <Terms.TermsPage />, handle: title("Terms of Service") },
           { path: "/privacy", caseSensitive: true, loader: Privacy.loader, element: <Privacy.PrivacyPage />, handle: title("Privacy Policy") },
           { path: "/admin", caseSensitive: true, loader: Admin.loader, element: <Admin.AdminPage />, handle: title("Admin") },
+          ...(DesignSystemPage
+            ? [
+                {
+                  path: "/design-system",
+                  caseSensitive: true,
+                  element: (
+                    <Suspense fallback={null}>
+                      <DesignSystemPage />
+                    </Suspense>
+                  ),
+                  handle: title("Design System"),
+                },
+              ]
+            : []),
           { path: "*", element: <NotFoundPage /> },
         ],
       },

@@ -40,6 +40,14 @@ import type {
 } from "@/lib/types";
 import type { PromptRecord } from "./PromptModals";
 import { TEXT_LIMITS } from "@/lib/limits";
+import {
+  Badge,
+  Button,
+  buttonVariants,
+  Card,
+  Notice,
+  ProgressBar,
+} from "@/components/ui";
 
 export interface RestoredCoachDraft {
   essayText: string;
@@ -342,7 +350,6 @@ export function CoachWorkspace({
   const earlierChecks = toolkitResult ? toolkitHistory.slice(0, -1) : toolkitHistory;
 
   const wordCount = countEssayWords(essayText);
-  const wordProgress = Math.min(100, Math.round((wordCount / minWords) * 100));
 
   function captureSelection() {
     const el = editorRef.current;
@@ -646,7 +653,11 @@ export function CoachWorkspace({
           <Link
             to="/"
             aria-label="Back to Studio"
-            className="p-2 rounded-lg border border-line bg-surface hover:bg-subtle text-ink-secondary hover:text-ink transition shrink-0"
+            className={buttonVariants({
+              variant: "secondary",
+              size: "sm",
+              className: "px-2.5 shrink-0",
+            })}
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -664,26 +675,25 @@ export function CoachWorkspace({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             onClick={() => setTimerPaused((p) => !p)}
             title="Click to pause/resume study stopwatch"
-            className="btn btn-secondary font-mono tabular-nums"
+            className="font-mono tabular-nums"
           >
             <Clock className="w-3.5 h-3.5 text-accent" />
             <span>
               {mm}:{ss}
             </span>
             {timerPaused && <span className="text-warm">(Paused)</span>}
-          </button>
+          </Button>
 
-          <button
+          <Button
             id="submit-coach-essay-btn"
-            type="button"
+            variant="primary"
             disabled={submitting || wordCount < 10}
             onClick={handleSubmitEssay}
             title={wordCount < 10 ? "Write a few sentences first" : undefined}
-            className="btn btn-primary"
           >
             {submitting ? (
               <>
@@ -696,101 +706,89 @@ export function CoachWorkspace({
                 <span>Submit for grading</span>
               </>
             )}
-          </button>
+          </Button>
         </div>
       </div>
 
       {submitting && gradingStage && (
-        <div className="p-3.5 rounded-xl border border-accent/35 bg-accent-soft/60 flex items-center gap-2.5 text-label text-ink">
-          <Loader2 className="w-4 h-4 animate-spin text-accent shrink-0" />
+        <Notice
+          tone="accent"
+          icon={<Loader2 className="w-4 h-4 animate-spin text-accent" />}
+        >
           <span className="font-medium">{gradingStage}</span>
-        </div>
+        </Notice>
       )}
 
       {limit && <AiLimitNotice limit={limit} savedNote="Your essay is saved." />}
 
       {error && (
-        <div
+        <Notice
           role="alert"
-          className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-label ${
-            errorKind === "timeout"
-              ? "border-warm bg-warm-soft text-ink"
-              : "border-red-400 bg-red-500/10 text-red-600 dark:text-red-300"
-          }`}
+          tone={errorKind === "timeout" ? "warm" : "danger"}
+          icon={<AlertTriangle className="w-4 h-4" />}
+          actions={
+            canRetryGrading ? (
+              <Button
+                id="retry-coach-essay-btn"
+                variant="primary"
+                size="sm"
+                disabled={submitting}
+                onClick={handleSubmitEssay}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Retry Grading</span>
+              </Button>
+            ) : undefined
+          }
         >
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle
-              className={`w-4 h-4 shrink-0 mt-0.5 ${
-                errorKind === "timeout" ? "text-warm" : "text-red-500"
-              }`}
-            />
-            <span>{error}</span>
-          </div>
-
-          {canRetryGrading && (
-            <button
-              id="retry-coach-essay-btn"
-              type="button"
-              disabled={submitting}
-              onClick={handleSubmitEssay}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold transition cursor-pointer shrink-0"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Retry Grading</span>
-            </button>
-          )}
-        </div>
+          {error}
+        </Notice>
       )}
 
       {restoredNotice && (
-        <div
+        <Notice
           role="status"
-          className="p-3 rounded-xl border border-accent/35 bg-accent-soft/50 flex flex-wrap items-center justify-between gap-2 text-label text-ink"
+          tone="accent"
+          icon={<History className="w-4 h-4 text-accent" />}
+          actions={
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setRestoredNotice(false)}
+                className="text-accent"
+              >
+                Keep
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={discardRestoredDraft}
+              >
+                Discard
+              </Button>
+            </>
+          }
         >
-          <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-accent shrink-0" />
-            <span>Restored your unsaved draft from this device.</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setRestoredNotice(false)}
-              className="text-label font-medium text-accent hover:underline cursor-pointer"
-            >
-              Keep
-            </button>
-            <button
-              type="button"
-              onClick={discardRestoredDraft}
-              className="text-label font-medium text-ink-muted hover:text-ink hover:underline cursor-pointer"
-            >
-              Discard
-            </button>
-          </div>
-        </div>
+          Restored your unsaved draft from this device.
+        </Notice>
       )}
 
       {vaultError && (
-        <div
+        <Notice
           role="alert"
-          className="p-3 rounded-xl border border-red-400 bg-red-500/10 text-red-600 dark:text-red-300 flex items-center justify-between gap-3 text-label"
+          tone="danger"
+          onDismiss={() => setVaultError(null)}
         >
-          <span>{vaultError}</span>
-          <button
-            type="button"
-            onClick={() => setVaultError(null)}
-            className="text-label font-medium hover:underline cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
+          {vaultError}
+        </Notice>
       )}
 
       {/* Split Studio Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Prompt + Visual + 5-Min Interactive Outline Check */}
         <div className="lg:col-span-5 space-y-5">
-          <section className="editorial-surface rounded-2xl p-5">
+          <Card as="section">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-caption font-mono uppercase tracking-wider text-ink-muted">
                 Prompt Instructions
@@ -814,10 +812,10 @@ export function CoachWorkspace({
               )}
               <ModelAnswer promptId={prompt.id} className="mt-4" />
             </div>
-          </section>
+          </Card>
 
           {previousFocus && previousFocus.topPriorities.length > 0 && (
-            <section className="editorial-surface rounded-2xl p-5">
+            <Card as="section">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                   <Target className="w-4 h-4 text-warm" />
@@ -865,11 +863,11 @@ export function CoachWorkspace({
                   })}
                 </ol>
               </div>
-            </section>
+            </Card>
           )}
 
           {/* 5-Minute Plan-First Outline Check */}
-          <section className="editorial-surface rounded-2xl p-5">
+          <Card as="section">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Compass className="w-4 h-4 text-accent" />
@@ -958,12 +956,13 @@ export function CoachWorkspace({
                 </div>
               </div>
 
-              <button
+              <Button
                 id="validate-outline-btn"
-                type="button"
+                variant="secondary"
+                size="sm"
+                fullWidth
                 disabled={checkingOutline || !outline.thesisOrOverview.trim()}
                 onClick={handleValidateOutline}
-                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-subtle hover:bg-line text-ink text-label font-semibold transition cursor-pointer disabled:opacity-50"
               >
                 {checkingOutline ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -973,20 +972,17 @@ export function CoachWorkspace({
                 <span>
                   {checkingOutline ? "Validating Plan..." : "Validate Outline"}
                 </span>
-              </button>
+              </Button>
 
               {outlineFeedback && (
                 <div className="mt-3 p-3.5 rounded-xl bg-canvas border border-line-strong space-y-2.5 text-label">
                   <div className="flex items-center justify-between">
-                    <span
-                      className={`px-2 py-0.5 rounded font-mono font-semibold uppercase text-caption ${
-                        outlineFeedback.readiness === "strong"
-                          ? "bg-accent-soft text-accent"
-                          : "bg-warm-soft text-warm"
-                      }`}
+                    <Badge
+                      tone={outlineFeedback.readiness === "strong" ? "accent" : "warm"}
+                      className="font-mono font-semibold uppercase"
                     >
                       {outlineFeedback.readiness.replace("_", " ")}
-                    </span>
+                    </Badge>
                     <span className="font-mono font-semibold text-ink">
                       Plan Ceiling: ~Band{" "}
                       {outlineFeedback.estimatedTaskBandCeiling.toFixed(1)}
@@ -994,20 +990,24 @@ export function CoachWorkspace({
                   </div>
 
                   {outlineIsStale && (
-                    <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-warm-soft text-label text-ink">
-                      <span className="flex items-center gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5 text-warm shrink-0" />
-                        Outline changed since this check.
-                      </span>
-                      <button
-                        type="button"
-                        disabled={checkingOutline || !outline.thesisOrOverview.trim()}
-                        onClick={handleValidateOutline}
-                        className="font-semibold text-accent hover:underline cursor-pointer disabled:opacity-50"
-                      >
-                        Re-validate
-                      </button>
-                    </div>
+                    <Notice
+                      tone="warm"
+                      icon={<AlertTriangle className="w-3.5 h-3.5 text-warm" />}
+                      className="p-2.5"
+                      actions={
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={checkingOutline || !outline.thesisOrOverview.trim()}
+                          onClick={handleValidateOutline}
+                          className="text-accent"
+                        >
+                          Re-validate
+                        </Button>
+                      }
+                    >
+                      Outline changed since this check.
+                    </Notice>
                   )}
 
                   <p className="text-ink font-medium">{outlineFeedback.verdictSummary}</p>
@@ -1099,7 +1099,7 @@ export function CoachWorkspace({
                 </div>
               )}
             </div>
-          </section>
+          </Card>
 
           {/* Suggested Reusable Keywords */}
           {(() => {
@@ -1109,9 +1109,9 @@ export function CoachWorkspace({
               isKeywordUsedInText(essayText, kw)
             ).length;
             return (
-              <section
+              <Card
+                as="section"
                 id="coach-suggested-keywords"
-                className="editorial-surface rounded-2xl p-5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
@@ -1179,14 +1179,14 @@ export function CoachWorkspace({
                     ))}
                   </div>
                 </div>
-              </section>
+              </Card>
             );
           })()}
         </div>
 
         {/* Right Column: Distraction-Free Writing Sheet + Surgical On-Demand Toolkit */}
         <div className="lg:col-span-7 space-y-4">
-          <section className="editorial-surface rounded-2xl p-5 sm:p-6">
+          <Card as="section" className="sm:p-6">
             <div
               className={`flex items-center justify-between gap-2 ${
                 essayCard.open ? "pb-3 border-b border-line" : ""
@@ -1199,12 +1199,12 @@ export function CoachWorkspace({
                 <span className="text-caption font-mono tabular-nums font-semibold text-ink">
                   {wordCount} / {minWords}+ words
                 </span>
-                <div className="w-28 h-1.5 rounded-full bg-subtle overflow-hidden">
-                  <div
-                    className="h-full bg-accent transition-all duration-300"
-                    style={{ width: `${wordProgress}%` }}
-                  />
-                </div>
+                <ProgressBar
+                  value={wordCount}
+                  max={minWords}
+                  label="Word count progress"
+                  className="w-28"
+                />
                 {lastLocalSave && (
                   <span
                     className="text-label text-ink-muted"
@@ -1274,12 +1274,12 @@ export function CoachWorkspace({
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <button
+                  <Button
                     id="toolkit-collocations-btn"
-                    type="button"
+                    variant="secondary"
+                    size="sm"
                     disabled={Boolean(toolkitLoading)}
                     onClick={() => handleRunToolkit("collocations")}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-label font-medium text-ink transition cursor-pointer"
                   >
                     {toolkitLoading === "collocations" ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1287,14 +1287,14 @@ export function CoachWorkspace({
                       <Sparkles className="w-3.5 h-3.5 text-accent" />
                     )}
                     <span>Academic Collocations &amp; Hedging</span>
-                  </button>
+                  </Button>
 
-                  <button
+                  <Button
                     id="toolkit-l1-btn"
-                    type="button"
+                    variant="secondary"
+                    size="sm"
                     disabled={Boolean(toolkitLoading)}
                     onClick={() => handleRunToolkit("l1_check")}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-label font-medium text-ink transition cursor-pointer"
                   >
                     {toolkitLoading === "l1_check" ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1302,14 +1302,14 @@ export function CoachWorkspace({
                       <Languages className="w-3.5 h-3.5 text-warm" />
                     )}
                     <span>L1 False-Cognate &amp; Clause Scan</span>
-                  </button>
+                  </Button>
 
-                  <button
+                  <Button
                     id="toolkit-paragraph-btn"
-                    type="button"
+                    variant="secondary"
+                    size="sm"
                     disabled={Boolean(toolkitLoading)}
                     onClick={() => handleRunToolkit("paragraph_check")}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-label font-medium text-ink transition cursor-pointer"
                   >
                     {toolkitLoading === "paragraph_check" ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1317,7 +1317,7 @@ export function CoachWorkspace({
                       <AlignLeft className="w-3.5 h-3.5 text-ink-secondary" />
                     )}
                     <span>Check Current Paragraph</span>
-                  </button>
+                  </Button>
                 </div>
 
                 {toolkitResult && (
@@ -1326,13 +1326,13 @@ export function CoachWorkspace({
                       <h3 className="font-semibold text-body text-ink">
                         {toolkitResult.headline}
                       </h3>
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => setToolkitResult(null)}
-                        className="text-ink-muted hover:text-ink cursor-pointer"
                       >
                         Dismiss
-                      </button>
+                      </Button>
                     </div>
                     {renderToolkitEntry(toolkitResult, toolkitHistory.length - 1, false)}
                   </div>
@@ -1369,7 +1369,7 @@ export function CoachWorkspace({
                 )}
               </div>
             </div>
-          </section>
+          </Card>
         </div>
       </div>
     </div>

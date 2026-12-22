@@ -1,8 +1,8 @@
 import { AiLimitNotice } from "@/components/AiLimitNotice";
+import { Button, Dialog } from "@/components/ui";
 import type { AiLimit } from "@/lib/ai-limit";
 import { useEffect, useState } from "react";
 import {
-  X,
   Upload,
   Sparkles,
   Image as ImageIcon,
@@ -79,7 +79,7 @@ async function compressImageFileToWebP(
           reject(new Error("Canvas unavailable."));
           return;
         }
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = "white";
         ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
         const webp = canvas.toDataURL("image/webp", quality);
@@ -300,29 +300,20 @@ export function CustomPromptModal({
   const categories = taskType === "task1" ? TASK1_CATEGORIES : TASK2_CATEGORIES;
 
   return (
-    <div
-      onPaste={handlePaste}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={editing ? "Edit Task" : "Upload Custom or Prep-Book Task"}
+      description={
+        <>
+          {editing ? "Change the instructions, or" : "Paste instructions and"} press{" "}
+          <kbd className="font-mono px-1.5 py-0.5 rounded bg-subtle">Ctrl/Cmd+V</kbd> anywhere to{" "}
+          {editing ? "replace the" : "attach a"} Task 1 chart screenshot.
+        </>
+      }
+      size="lg"
     >
-      <div className="w-full max-w-xl editorial-surface rounded-2xl p-6 sm:p-7 my-8">
-        <div className="flex items-center justify-between mb-5">
-          <div>
-            <h2 className="font-serif text-heading font-semibold text-ink">
-              {editing ? "Edit Task" : "Upload Custom or Prep-Book Task"}
-            </h2>
-            <p className="text-label text-ink-secondary mt-0.5">
-              {editing ? "Change the instructions, or" : "Paste instructions and"} press <kbd className="font-mono px-1.5 py-0.5 rounded bg-subtle">Ctrl/Cmd+V</kbd> anywhere to {editing ? "replace the" : "attach a"} Task 1 chart screenshot.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-subtle text-ink-muted hover:text-ink cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
+      <div onPaste={handlePaste}>
         <form onSubmit={handleSubmit} className="space-y-4">
           {editing && usageCount > 0 && (
             <p id="edit-prompt-usage-notice" className="text-label text-ink-secondary rounded-lg bg-subtle px-3 py-2">
@@ -465,7 +456,7 @@ export function CustomPromptModal({
                       type="button"
                       disabled={transforming}
                       onClick={clearImageState}
-                      className="absolute top-2 right-2 px-2 py-1 rounded bg-slate-900/80 text-white text-label cursor-pointer disabled:opacity-50"
+                      className="absolute top-2 right-2 px-2 py-1 rounded bg-ink/80 text-canvas text-label cursor-pointer disabled:opacity-50"
                     >
                       Remove
                     </button>
@@ -541,22 +532,18 @@ export function CustomPromptModal({
             />
           </div>
 
-          {error && <p className="text-label text-red-600">{error}</p>}
+          {error && <p className="text-label text-danger">{error}</p>}
           {limit && <AiLimitNotice id="prompt-limit-notice" limit={limit} />}
 
           <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-line text-label text-ink-secondary hover:text-ink cursor-pointer"
-            >
+            <Button variant="secondary" onClick={onClose}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               id="save-custom-prompt-btn"
               type="submit"
+              variant="primary"
               disabled={saving || transforming || !promptText.trim()}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-medium disabled:opacity-50 cursor-pointer"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -566,11 +553,11 @@ export function CustomPromptModal({
                 <Upload className="w-4 h-4" />
               )}
               <span>{editing ? "Save Changes" : "Save to Library"}</span>
-            </button>
+            </Button>
           </div>
         </form>
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -609,15 +596,29 @@ export function DeletePromptDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div
-        role="alertdialog"
-        aria-labelledby="delete-prompt-title"
-        className="w-full max-w-md editorial-surface rounded-2xl p-6 space-y-4"
-      >
-        <h2 id="delete-prompt-title" className="font-serif text-heading font-semibold text-ink">
-          Delete this task?
-        </h2>
+    <Dialog
+      open
+      onClose={onClose}
+      title="Delete this task?"
+      size="sm"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            id="confirm-delete-prompt-btn"
+            variant="danger"
+            disabled={deleting}
+            onClick={handleDelete}
+          >
+            {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+            <span>Delete</span>
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
         <p className="text-body text-ink-secondary">
           {usageCount > 0
             ? `“${prompt.title}” will be removed from your library. You have practised it ${
@@ -627,28 +628,9 @@ export function DeletePromptDialog({
               } the task and its image, to resume or review.`
             : `“${prompt.title}” and its image will be removed from your library.`}
         </p>
-        {error && <p className="text-label text-red-600">{error}</p>}
-        <div className="flex items-center justify-end gap-2.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-line text-label text-ink-secondary hover:text-ink cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            id="confirm-delete-prompt-btn"
-            type="button"
-            disabled={deleting}
-            onClick={handleDelete}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-label font-medium disabled:opacity-50 cursor-pointer"
-          >
-            {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-            <span>Delete</span>
-          </button>
-        </div>
+        {error && <p className="text-label text-danger">{error}</p>}
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -696,22 +678,8 @@ export function GeneratePromptModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-md editorial-surface rounded-2xl p-6 sm:p-7">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-serif text-heading font-semibold text-ink">
-            Generate Fresh IELTS Prompt
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-subtle text-ink-muted hover:text-ink cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <form onSubmit={handleGenerate} className="space-y-4">
+    <Dialog open={open} onClose={onClose} title="Generate Fresh IELTS Prompt" size="sm">
+      <form onSubmit={handleGenerate} className="space-y-4">
           <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-subtle">
             <button
               type="button"
@@ -774,22 +742,18 @@ export function GeneratePromptModal({
             />
           </div>
 
-          {error && <p className="text-label text-red-600">{error}</p>}
+          {error && <p className="text-label text-danger">{error}</p>}
           {limit && <AiLimitNotice id="prompt-limit-notice" limit={limit} />}
 
           <div className="flex items-center justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-line text-label text-ink-secondary cursor-pointer"
-            >
+            <Button variant="secondary" onClick={onClose}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               id="confirm-generate-prompt-btn"
               type="submit"
+              variant="primary"
               disabled={generating}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-medium disabled:opacity-50 cursor-pointer"
             >
               {generating ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -797,10 +761,9 @@ export function GeneratePromptModal({
                 <Sparkles className="w-4 h-4" />
               )}
               <span>{generating ? "Designing Task..." : "Generate Task"}</span>
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+    </Dialog>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Loader2, Plus, Search, Trash2, X } from "lucide-react";
 import { ProviderIcon } from "@/components/ProviderIcon";
+import { Button, Dialog } from "@/components/ui";
 import {
   fetchProviderModels,
   forgetProviderModels,
@@ -24,10 +25,8 @@ interface Props {
  * an "Add provider" picker for the rest. Every change is saved as soon as it is made.
  */
 export function ModelProvidersDialog({ providers, onClose, onChanged }: Props) {
-  const titleId = useId();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [settingUp, setSettingUp] = useState<AIProviderId | null>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   // The Add provider button and its picker: a click in here is not a click outside the picker.
   const pickerAreaRef = useRef<HTMLDivElement>(null);
 
@@ -35,116 +34,78 @@ export function ModelProvidersDialog({ providers, onClose, onChanged }: Props) {
   const available = providers.filter((p) => !p.configured && p.id !== settingUp);
   const setupProvider = providers.find((p) => p.id === settingUp) ?? null;
 
-  // Focus moves into the dialog and back to whatever opened it.
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    return () => opener?.focus();
-  }, []);
-
-  // Escape closes the picker first, then the dialog.
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      if (pickerOpen) setPickerOpen(false);
-      else onClose();
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [pickerOpen, onClose]);
-
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-4 overflow-y-auto"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+    <Dialog
+      open
+      onClose={() => {
+        if (pickerOpen) setPickerOpen(false);
+        else onClose();
       }}
+      title="Model providers"
+      size="lg"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="w-full max-w-2xl editorial-surface rounded-2xl my-8"
-      >
-        <div className="flex items-center justify-between px-6 pt-5 pb-4">
-          <h2 id={titleId} className="font-serif text-heading font-semibold text-ink">
-            Model providers
-          </h2>
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="p-1.5 rounded-lg hover:bg-subtle text-ink-muted hover:text-ink cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="px-6 pb-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-            <div>
-              <h3 className="text-body font-semibold text-ink">Configured providers</h3>
-              <p className="text-body text-ink-secondary mt-0.5">
-                Use models from other providers with your own API keys. Keys are encrypted
-                and only used to call that provider.
-              </p>
-            </div>
-            <div ref={pickerAreaRef} className="relative shrink-0">
-              <button
-                id="add-provider-button"
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded={pickerOpen}
-                onClick={() => setPickerOpen((o) => !o)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-label font-medium text-ink cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                Add provider
-              </button>
-              {pickerOpen && (
-                <ProviderPicker
-                  areaRef={pickerAreaRef}
-                  providers={available}
-                  onPick={(id) => {
-                    setSettingUp(id);
-                    setPickerOpen(false);
-                  }}
-                  onDismiss={() => setPickerOpen(false)}
-                />
-              )}
-            </div>
-          </div>
-
-          {setupProvider && (
-            <SetupCard
-              key={setupProvider.id}
-              provider={setupProvider}
-              onCancel={() => setSettingUp(null)}
-              onSaved={async () => {
-                await onChanged();
-                setSettingUp(null);
-              }}
-            />
-          )}
-
-          {configured.length === 0 && !setupProvider ? (
-            <p className="text-body text-ink-muted py-6 text-center border border-dashed border-line-strong rounded-xl">
-              No providers yet. Choose <span className="font-medium text-ink">Add provider</span> to
-              connect one with your API key.
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div>
+            <h3 className="text-body font-semibold text-ink">Configured providers</h3>
+            <p className="text-body text-ink-secondary mt-0.5">
+              Use models from other providers with your own API keys. Keys are encrypted
+              and only used to call that provider.
             </p>
-          ) : (
-            <ul className="space-y-3">
-              {configured.map((p) => (
-                <li key={p.id}>
-                  <ProviderCard provider={p} onChanged={onChanged} />
-                </li>
-              ))}
-            </ul>
-          )}
+          </div>
+          <div ref={pickerAreaRef} className="relative shrink-0">
+            <Button
+              id="add-provider-button"
+              variant="secondary"
+              aria-haspopup="listbox"
+              aria-expanded={pickerOpen}
+              onClick={() => setPickerOpen((o) => !o)}
+            >
+              <Plus className="w-4 h-4" />
+              Add provider
+            </Button>
+            {pickerOpen && (
+              <ProviderPicker
+                areaRef={pickerAreaRef}
+                providers={available}
+                onPick={(id) => {
+                  setSettingUp(id);
+                  setPickerOpen(false);
+                }}
+                onDismiss={() => setPickerOpen(false)}
+              />
+            )}
+          </div>
         </div>
+
+        {setupProvider && (
+          <SetupCard
+            key={setupProvider.id}
+            provider={setupProvider}
+            onCancel={() => setSettingUp(null)}
+            onSaved={async () => {
+              await onChanged();
+              setSettingUp(null);
+            }}
+          />
+        )}
+
+        {configured.length === 0 && !setupProvider ? (
+          <p className="text-body text-ink-muted py-6 text-center border border-dashed border-line-strong rounded-xl">
+            No providers yet. Choose <span className="font-medium text-ink">Add provider</span> to
+            connect one with your API key.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {configured.map((p) => (
+              <li key={p.id}>
+                <ProviderCard provider={p} onChanged={onChanged} />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -366,7 +327,7 @@ function SetupCard({
             ) : liveState === "ready" ? (
               `${live.length} models available with this key. The newest are listed below.`
             ) : liveState === "failed" ? (
-              <span style={{ color: "var(--status-danger)" }}>
+              <span className="text-danger">
                 {liveError} You can still add {provider.name} with the models below.
               </span>
             ) : (
@@ -388,27 +349,19 @@ function SetupCard({
       />
 
       {error && (
-        <p role="alert" className="text-body" style={{ color: "var(--status-danger)" }}>
+        <p role="alert" className="text-body text-danger">
           {error}
         </p>
       )}
 
       <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-3.5 py-2 rounded-lg text-label font-medium text-ink-secondary hover:bg-subtle cursor-pointer"
-        >
+        <Button variant="ghost" onClick={onCancel}>
           Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={busy || models.length === 0}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" variant="primary" disabled={busy || models.length === 0}>
           {busy && <Loader2 className="w-4 h-4 animate-spin" />}
           Add {provider.name}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -520,23 +473,19 @@ function ProviderCard({
                 className="field field-sm flex-1 min-w-0"
               />
               <div className="flex gap-2 justify-end">
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant="ghost"
                   onClick={() => {
                     setReplacing(false);
                     setNewKey("");
                   }}
-                  className="px-3 py-2 rounded-lg text-label text-ink-secondary hover:bg-subtle cursor-pointer"
                 >
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy || !newKey.trim()}
-                  className="px-3 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer disabled:opacity-50"
-                >
+                </Button>
+                <Button type="submit" size="sm" variant="primary" disabled={busy || !newKey.trim()}>
                   Save key
-                </button>
+                </Button>
               </div>
             </form>
           ) : (
@@ -564,7 +513,7 @@ function ProviderCard({
         />
 
         {error && (
-          <p role="alert" className="text-body" style={{ color: "var(--status-danger)" }}>
+          <p role="alert" className="text-body text-danger">
             {error}
           </p>
         )}
@@ -656,14 +605,9 @@ function ModelList({
           placeholder={providerId === "openrouter" ? "vendor/model" : "Model name"}
           className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-surface border border-line-strong text-label font-mono text-ink"
         />
-        <button
-          type="button"
-          disabled={disabled || !draft.trim()}
-          onClick={() => void add()}
-          className="px-3 py-1.5 rounded-lg border border-line-strong text-label font-medium text-ink hover:bg-subtle cursor-pointer disabled:opacity-50"
-        >
+        <Button size="sm" variant="secondary" disabled={disabled || !draft.trim()} onClick={() => void add()}>
           Add
-        </button>
+        </Button>
       </div>
       {available.length > 0 && (
         <datalist id={listId}>
@@ -677,7 +621,7 @@ function ModelList({
         </datalist>
       )}
       {error && (
-        <p className="text-label mt-1.5" style={{ color: "var(--status-danger)" }}>
+        <p className="text-label text-danger mt-1.5">
           {error}
         </p>
       )}
