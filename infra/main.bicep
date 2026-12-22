@@ -88,6 +88,8 @@ param proPlanBuilderEssaysPerMonth string = ''
 param siteOperator string = ''
 param supportEmail string = ''
 param siteJurisdiction string = ''
+@description('Comma-separated optional features the app must have, or it refuses to start: ai, apple, billing, email, google.')
+param requiredFeatures string = ''
 @description('Replicas kept running when idle. 0 scales to zero (no compute cost when idle, ~30 s cold start); 1 keeps the site warm.')
 @minValue(0)
 @maxValue(1)
@@ -247,6 +249,7 @@ module api 'api/api-containerapp.bicep' = {
     siteOperator: siteOperator
     supportEmail: supportEmail
     siteJurisdiction: siteJurisdiction
+    requiredFeatures: requiredFeatures
     minReplicas: minReplicas
   }
 }

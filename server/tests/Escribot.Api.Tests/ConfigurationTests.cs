@@ -34,6 +34,38 @@ public class ConfigurationTests
         Assert.Contains($"{name} must be a whole number", exception.Message);
     }
 
+    [Theory]
+    [InlineData("billing", "billing needs STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_PRO_MONTHLY")]
+    [InlineData("google, ai", "ai needs OPENROUTER_API_KEY or ")]
+    [InlineData("fax", "\"fax\" is not a feature")]
+    public void App_refuses_to_start_when_a_required_feature_is_incomplete(string features, string expected)
+    {
+        var exception = StartupFailure<InvalidOperationException>(() => new ApiFactory
+        {
+            Settings = new() { ["App:RequiredFeatures"] = features, ["STRIPE_SECRET_KEY"] = "placeholder-value" },
+        });
+
+        Assert.Contains(expected, exception.Message);
+        Assert.DoesNotContain("placeholder-value", exception.Message);
+    }
+
+    [Fact]
+    public void App_starts_when_its_required_features_are_complete()
+    {
+        using var factory = new ApiFactory
+        {
+            Settings = new()
+            {
+                ["App:RequiredFeatures"] = "google,ai",
+                ["GOOGLE_CLIENT_ID"] = "id",
+                ["GOOGLE_CLIENT_SECRET"] = "placeholder",
+                ["GEMINI_API_KEY"] = "placeholder",
+            },
+        };
+
+        using var client = factory.CreateClient();
+    }
+
     [Fact]
     public void App_refuses_to_start_in_production_without_the_public_url()
     {
