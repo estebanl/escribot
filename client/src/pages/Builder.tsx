@@ -8,10 +8,12 @@ import {
   writeDraft,
   type DraftCopy,
 } from "@/lib/builder-drafts";
-import { Sparkles } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { TaskVisualRenderer } from "@/components/TaskVisualRenderer";
 import { AiLimitNotice } from "@/components/AiLimitNotice";
+import { useCardCollapse } from "@/components/CardCollapse";
+import { GrowingTextarea } from "@/components/GrowingTextarea";
 import { loadJson, requireUser } from "@/lib/api";
 import { aiLimitFrom, type AiLimit } from "@/lib/ai-limit";
 import { submitEvaluationStream } from "@/lib/client-evaluate";
@@ -34,9 +36,8 @@ const button =
   "inline-flex justify-center items-center px-4 py-2 rounded-xl border border-line font-semibold text-label hover:border-accent cursor-pointer disabled:opacity-50 disabled:cursor-default";
 const primary = button + " bg-accent text-accent-fg hover:bg-accent-hover";
 const row = "flex items-center gap-2 flex-wrap";
-const input =
-  "w-full rounded-xl border border-line p-4 bg-canvas text-reading focus:outline-accent";
 const label = "text-label font-bold tracking-widest uppercase text-accent";
+const uploadsShown = 3;
 const unavailable =
   "AI is unavailable. You can still write, save and finish a curated essay.";
 
@@ -63,7 +64,12 @@ export function Page() {
   const { user, home, session } = useLoaderData<typeof loader>();
   return (
     <AppShell user={user}>
-      <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+      <div
+        className={
+          (session ? "max-w-7xl" : "max-w-6xl") +
+          " mx-auto px-4 py-8 space-y-6"
+        }
+      >
         {session ? (
           <RecoverWorkspace key={session.id} initial={session} home={home} />
         ) : (
@@ -127,6 +133,7 @@ function Catalog({ home }: { home: BuilderHome }) {
   const [level, setLevel] = useState(levelFromBand(home.currentBand));
   const [task, setTask] = useState<TaskType>("task2");
   const [sessions, setSessions] = useState(home.sessions);
+  const [allUploads, setAllUploads] = useState(false);
   const navigate = useNavigate();
   const { busy, run, notice } = useAction();
   const start = (templateId?: string) =>
@@ -191,22 +198,57 @@ function Catalog({ home }: { home: BuilderHome }) {
             </p>
             {notice}
           </div>
-          {home.templates
-            .filter((t) => t.taskType === task)
-            .map((t) => (
-              <article key={t.id} className={card}>
-                <p className={label}>{t.category.replaceAll("_", " ")}</p>
-                <h2 className="text-heading font-semibold">{t.title}</h2>
-                <p>{t.promptText.split("\n")[0]}</p>
-                <button
-                  disabled={!!busy}
-                  className={button}
-                  onClick={() => start(t.id)}
-                >
-                  Start writing →
-                </button>
-              </article>
-            ))}
+          {[true, false].map((mine) => {
+            const topics = home.templates.filter(
+              (t) => t.taskType === task && t.mine === mine,
+            );
+            // Uploads come newest first; a long library shows the newest few.
+            const shown =
+              mine && !allUploads ? topics.slice(0, uploadsShown) : topics;
+            return (
+              <div key={String(mine)} className="space-y-4">
+                <h2 className="font-semibold text-heading">
+                  {mine ? "Your uploaded tasks" : "Practice topics"}
+                </h2>
+                {mine && topics.length === 0 && (
+                  <p className="text-ink-muted text-body">
+                    Tasks you upload in the{" "}
+                    <Link className="underline" to="/">
+                      Studio
+                    </Link>{" "}
+                    show up here.
+                  </p>
+                )}
+                {shown.map((t) => (
+                  <article key={t.id} className={card}>
+                    <p className={label}>{t.category.replaceAll("_", " ")}</p>
+                    <h3 className="text-heading font-semibold">{t.title}</h3>
+                    <p className="line-clamp-3">
+                      {t.promptText.split("\n")[0]}
+                    </p>
+                    <button
+                      disabled={!!busy}
+                      className={button}
+                      onClick={() => start(t.id)}
+                    >
+                      Start writing →
+                    </button>
+                  </article>
+                ))}
+                {mine && topics.length > uploadsShown && (
+                  <button
+                    className={button}
+                    aria-expanded={allUploads}
+                    onClick={() => setAllUploads(!allUploads)}
+                  >
+                    {allUploads
+                      ? "Show fewer"
+                      : "Show all " + topics.length + " uploaded tasks"}
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </section>
         <aside className="space-y-5 min-w-0">
           {[false, true].map((done) => (
@@ -507,6 +549,8 @@ function Workspace({
   } = useDraft(initial, restored);
   const { busy, setBusy, run, notice } = useAction();
   const [retrying, setRetrying] = useState(false);
+  const prompt = useCardCollapse("builder-prompt");
+  const PromptIcon = prompt.open ? PanelLeftClose : PanelLeftOpen;
   const navigate = useNavigate();
   const { topic } = b;
   const i = p.index,
@@ -661,22 +705,41 @@ function Workspace({
           >
             Full essay
           </button>
+          <button
+            type="button"
+            className={button + " gap-2 lg:ml-auto"}
+            aria-expanded={prompt.open}
+            aria-controls={prompt.bodyId}
+            onClick={prompt.toggle}
+          >
+            <PromptIcon className="size-4" aria-hidden />
+            {prompt.open ? "Hide prompt" : "Show prompt"}
+          </button>
         </div>
-        <div className="grid lg:grid-cols-[2fr_3fr] gap-5 items-start">
-          <details
-            open
+        <div
+          className={
+            "grid gap-5 items-start " +
+            (prompt.open
+              ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+              : "max-w-4xl mx-auto")
+          }
+        >
+          <section
+            id={prompt.bodyId}
+            hidden={!prompt.open}
             className={
               card + " lg:sticky lg:top-20 lg:max-h-[80vh] overflow-auto"
             }
           >
-            <summary className="font-semibold cursor-pointer">
-              Writing prompt
-            </summary>
+            <h2 className="font-semibold">Writing prompt</h2>
             <p className="whitespace-pre-line">{topic.promptText}</p>
-            {topic.chartSpec && (
-              <TaskVisualRenderer chartSpecDirect={topic.chartSpec} />
+            {(topic.chartSpec || topic.imageUrl) && (
+              <TaskVisualRenderer
+                chartSpecDirect={topic.chartSpec}
+                imageDataUrl={topic.imageUrl}
+              />
             )}
-          </details>
+          </section>
           <section className={card}>
             <p className={label}>
               {final
@@ -727,10 +790,9 @@ function Workspace({
                       ))}
                     </div>
                   )}
-                  <textarea
+                  <GrowingTextarea
                     id={"sentence" + n}
-                    className={input}
-                    rows={2}
+                    rows={4}
                     maxLength={950}
                     value={w.sentences[n]}
                     onChange={(e) => sentence(n, e.target.value)}
@@ -780,10 +842,9 @@ function Workspace({
                     </div>
                   </div>
                 )}
-                <textarea
+                <GrowingTextarea
                   aria-label={final ? "Full essay" : "Woven paragraph"}
-                  className={input}
-                  rows={final ? 18 : 9}
+                  rows={final ? 20 : 12}
                   maxLength={final ? 20000 : 4998}
                   value={final ? p.essay : w.text}
                   onChange={(e) =>

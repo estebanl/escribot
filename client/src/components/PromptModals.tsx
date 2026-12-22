@@ -376,7 +376,7 @@ export function CustomPromptModal({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as PromptCategory)}
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                className="field w-full"
               >
                 {categories.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -395,7 +395,7 @@ export function CustomPromptModal({
                 maxLength={TEXT_LIMITS.shortText}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Cambridge 18 Test 2..."
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                className="field w-full"
               />
             </div>
             <div>
@@ -408,7 +408,7 @@ export function CustomPromptModal({
                 maxLength={TEXT_LIMITS.shortText}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="Economics, Energy..."
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                className="field w-full"
               />
             </div>
           </div>
@@ -537,7 +537,7 @@ export function CustomPromptModal({
                   ? "The chart below shows... Summarise the information by selecting and reporting the main features, and make comparisons where relevant."
                   : "Some people believe that... Discuss both these views and give your own opinion."
               }
-              className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+              className="field w-full"
             />
           </div>
 
@@ -750,7 +750,7 @@ export function GeneratePromptModal({
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as PromptCategory)}
-              className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+              className="field w-full"
             >
               {categories.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -770,7 +770,7 @@ export function GeneratePromptModal({
               maxLength={TEXT_LIMITS.shortText}
               onChange={(e) => setTopic(e.target.value)}
               placeholder="e.g., Renewable Desalination, Urban Housing, Telemedicine..."
-              className="w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+              className="field w-full"
             />
           </div>
 

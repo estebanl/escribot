@@ -83,7 +83,7 @@ function RoleSelect({
         value={refKey(value)}
         disabled={disabled}
         onChange={(e) => onChange(parseRefKey(e.target.value))}
-        className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body font-mono text-ink disabled:opacity-60"
+        className="field w-full"
       >
         {!listed && (
           <option value={refKey(value)}>
@@ -522,7 +522,7 @@ export function SettingsClient({
               <select
                 value={currentBand}
                 onChange={(e) => setCurrentBand(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink font-mono"
+                className="field w-full"
               >
                 {BAND_OPTIONS.map((b) => (
                   <option key={b} value={b}>
@@ -539,7 +539,7 @@ export function SettingsClient({
               <select
                 value={targetBand}
                 onChange={(e) => setTargetBand(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink font-mono"
+                className="field w-full"
               >
                 {BAND_OPTIONS.map((b) => (
                   <option key={b} value={b}>
@@ -557,7 +557,7 @@ export function SettingsClient({
                 type="date"
                 value={examDate}
                 onChange={(e) => setExamDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink font-mono"
+                className="field w-full"
               />
             </div>
           </div>
@@ -591,7 +591,7 @@ export function SettingsClient({
                   onChange={(e) =>
                     setNativeLanguage(e.target.value as NativeLanguageCode)
                   }
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                  className="field w-full"
                 >
                   {Object.entries(L1_LANGUAGE_PROFILES).map(([code, meta]) => (
                     <option key={code} value={code}>

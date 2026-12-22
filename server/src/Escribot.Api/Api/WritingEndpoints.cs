@@ -14,6 +14,9 @@ internal static class WritingEndpoints
     private const int MaxShortText = 300;
     private const int MaxLongText = 20_000;
 
+    /// <summary>The most uploaded tasks one user can keep in their library at once.</summary>
+    public const int MaxUploadedPrompts = 500;
+
     private static readonly string[] SessionModes = ["coach", "simulator_t1", "simulator_t2", "simulator_full_60m"];
 
     public static IEndpointRouteBuilder MapWritingEndpoints(this IEndpointRouteBuilder api)
@@ -163,6 +166,11 @@ internal static class WritingEndpoints
             task2PromptId ??= visible.FirstOrDefault(p => p.TaskType == Ielts.Task2)?.Id;
         }
 
+        if (!await MakeRoomForSessionAsync(writing, userId, cancellationToken))
+        {
+            return ContentLimits.SessionLimit();
+        }
+
         var session = new WritingSession
         {
             Id = NewId("sess"),
@@ -251,6 +259,15 @@ internal static class WritingEndpoints
             return ApiResults.Error(StatusCodes.Status400BadRequest, "The prompt is too long.");
         }
 
+        // Deleted tasks free their place; archived ones are out of the library, so they do not count.
+        if (await CountUploadsAsync(prompts, account.Id, cancellationToken) >= MaxUploadedPrompts)
+        {
+            return ApiResults.Error(
+                StatusCodes.Status409Conflict,
+                $"You can keep up to {MaxUploadedPrompts} uploaded tasks. Delete some to add more.",
+                "prompt_limit_reached");
+        }
+
         // Chart screenshots go to file storage; the prompt keeps only a link.
         string? imageUrl = null;
         if (taskType == Ielts.Task1 && body.String("imageDataUrl") is { Length: > 0 } imageDataUrl)
@@ -304,6 +321,10 @@ internal static class WritingEndpoints
         || extractedVisualSpec?.Length > MaxLongText
         || new[] { category, topic, title }.Any(t => t?.Length > MaxShortText);
 
+    /// <summary>How many of the user's uploads are in their library, counted against <see cref="MaxUploadedPrompts"/>.</summary>
+    internal static async Task<int> CountUploadsAsync(IPromptRepository prompts, string userId, CancellationToken cancellationToken) =>
+        (await prompts.ListVisibleAsync(userId, cancellationToken)).Count(p => IsEditable(p, userId));
+
     /// <summary>Whether a prompt is one of the user's uploads that they can still edit or delete.</summary>
     private static bool IsEditable(Prompt prompt, string userId) =>
         prompt is { Source: "custom", ArchivedAt: null } && prompt.UserId == userId;
@@ -315,8 +336,9 @@ internal static class WritingEndpoints
     private static async Task<Prompt?> GetEditablePromptAsync(IPromptRepository prompts, string userId, string promptId, CancellationToken cancellationToken) =>
         await prompts.GetVisibleAsync(userId, promptId, cancellationToken) is { } prompt && IsEditable(prompt, userId) ? prompt : null;
 
-    private static async Task<bool> IsUsedBySessionAsync(IWritingRepository writing, string userId, string promptId, CancellationToken cancellationToken) =>
-        (await writing.ListSessionsAsync(userId, cancellationToken)).Any(s => s.Task1PromptId == promptId || s.Task2PromptId == promptId);
+    private static async Task<bool> IsUsedBySessionAsync(IWritingRepository writing, IBuilderRepository builder, string userId, string promptId, CancellationToken cancellationToken) =>
+        (await writing.ListSessionsAsync(userId, cancellationToken)).Any(s => s.Task1PromptId == promptId || s.Task2PromptId == promptId)
+        || (await builder.ListAsync(userId, cancellationToken)).Any(b => b.TemplateId == promptId);
 
     /// <summary>
     /// Changes one of the user's uploaded prompts. A field left out keeps its value. For the
@@ -333,6 +355,7 @@ internal static class WritingEndpoints
         HttpContext context,
         IPromptRepository prompts,
         IWritingRepository writing,
+        IBuilderRepository builder,
         ImageStore images,
         PlanResolver plans,
         TimeProvider time,
@@ -383,7 +406,7 @@ internal static class WritingEndpoints
             return ApiResults.Error(StatusCodes.Status400BadRequest, "The prompt is too long.");
         }
 
-        if (taskType != existing.TaskType && await IsUsedBySessionAsync(writing, account.Id, id, cancellationToken))
+        if (taskType != existing.TaskType && await IsUsedBySessionAsync(writing, builder, account.Id, id, cancellationToken))
         {
             return ApiResults.Error(
                 StatusCodes.Status409Conflict,
@@ -466,7 +489,7 @@ internal static class WritingEndpoints
     /// archived instead: it leaves the library, but those sessions can still be resumed and
     /// reviewed with it, so it keeps its image too.
     /// </summary>
-    private static async Task<IResult> DeletePromptAsync(string id, HttpContext context, IPromptRepository prompts, IWritingRepository writing, ImageStore images, TimeProvider time, CancellationToken cancellationToken)
+    private static async Task<IResult> DeletePromptAsync(string id, HttpContext context, IPromptRepository prompts, IWritingRepository writing, IBuilderRepository builder, ImageStore images, TimeProvider time, CancellationToken cancellationToken)
     {
         var userId = context.GetSession()!.Account.Id;
         if (await GetEditablePromptAsync(prompts, userId, id, cancellationToken) is null)
@@ -474,7 +497,7 @@ internal static class WritingEndpoints
             return ApiResults.Error(StatusCodes.Status404NotFound, "Prompt not found.");
         }
 
-        if (await IsUsedBySessionAsync(writing, userId, id, cancellationToken))
+        if (await IsUsedBySessionAsync(writing, builder, userId, id, cancellationToken))
         {
             var now = time.GetUtcNow();
             var archived = await prompts.UpdateAsync(userId, id, current => IsEditable(current, userId) ? current with { ArchivedAt = now } : null, cancellationToken);
@@ -492,6 +515,37 @@ internal static class WritingEndpoints
 
         await images.DiscardAsync(userId, deleted.ImageUrl);
         return Results.Json(new JsonObject { ["ok"] = true, ["archived"] = false });
+    }
+
+    /// <summary>
+    /// At the session limit, deletes the oldest session that was started but never written
+    /// in (no drafts, not a Builder essay's) to make room. False if there is none to delete.
+    /// </summary>
+    private static async Task<bool> MakeRoomForSessionAsync(IWritingRepository writing, string userId, CancellationToken cancellationToken)
+    {
+        var sessions = await writing.ListSessionsAsync(userId, cancellationToken);
+        if (sessions.Count < ContentLimits.MaxSessions)
+        {
+            return true;
+        }
+
+        var written = (await writing.ListDraftsAsync(userId, cancellationToken)).Select(d => d.SessionId).ToHashSet();
+        var empty = sessions
+            .Where(s => s.Status != "completed" && s.BuilderId is null && !written.Contains(s.Id))
+            .OrderBy(s => s.StartedAt)
+            .Take(sessions.Count - ContentLimits.MaxSessions + 1)
+            .ToList();
+        if (sessions.Count - empty.Count >= ContentLimits.MaxSessions)
+        {
+            return false;
+        }
+
+        foreach (var session in empty)
+        {
+            await writing.DeleteSessionAsync(userId, session.Id, cancellationToken);
+        }
+
+        return true;
     }
 
     // ---- Vault ----
@@ -517,9 +571,14 @@ internal static class WritingEndpoints
         var explanation = body.Trimmed("explanation") ?? "Saved manually to personal Vault.";
         var exampleSentence = body.Trimmed("exampleSentence") ?? upgradedText;
         var criterion = body.Trimmed("criterion") ?? "LR";
-        if (new[] { originalText, upgradedText, explanation, exampleSentence }.Any(t => t.Length > MaxLongText) || criterion.Length > MaxShortText)
+        if (new[] { originalText, upgradedText, explanation, exampleSentence }.Any(t => t.Length > ContentLimits.MaxVaultText) || criterion.Length > MaxShortText)
         {
             return ApiResults.Error(StatusCodes.Status400BadRequest, "The Vault item is too long.");
+        }
+
+        if ((await vault.ListAsync(userId, cancellationToken)).Count(ContentLimits.IsManual) >= ContentLimits.MaxManualVaultItems)
+        {
+            return ContentLimits.VaultLimit();
         }
 
         var now = time.GetUtcNow();

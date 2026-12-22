@@ -108,9 +108,9 @@ export function AdminPage() {
                 defaultValue={q}
                 placeholder="Search by email"
                 aria-label="Search users by email"
-                className="px-3 py-1.5 rounded-lg bg-canvas border border-line-strong text-label text-ink"
+                className="field field-sm"
               />
-              <button className="px-3 py-1.5 rounded-lg border border-line-strong text-label cursor-pointer">
+              <button className="h-9 px-3 rounded-lg border border-line-strong text-label cursor-pointer">
                 Search
               </button>
             </Form>

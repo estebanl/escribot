@@ -7,7 +7,7 @@ import type { NativeLanguageCode } from "@/lib/types";
 const BAND_OPTIONS = [5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0];
 
 const selectClass =
-  "w-full px-3 py-2.5 rounded-lg bg-canvas border border-line-strong text-ink focus:outline-none focus:border-accent";
+  "field w-full";
 const labelClass = "block text-label font-medium text-ink mb-1.5";
 
 export function WelcomeClient({

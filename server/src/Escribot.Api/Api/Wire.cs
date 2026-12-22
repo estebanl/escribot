@@ -146,7 +146,7 @@ internal static class Wire
     {
         var row = JsonSerializer.SerializeToNode(b, JsonSerializerOptions.Web)!.AsObject();
         row.Remove("userId");
-        row["source"] = b.TemplateId is null ? "ai_generated" : "curated";
+        row["source"] = b.TemplateId is null ? "ai_generated" : BuilderTemplates.Ids.Contains(b.TemplateId) ? "curated" : "custom";
         row["status"] = b.CompletedAt is null ? "in_progress" : "completed";
         return row;
     }
