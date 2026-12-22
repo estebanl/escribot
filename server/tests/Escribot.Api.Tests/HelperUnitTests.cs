@@ -516,7 +516,7 @@ public class DataApiUnitTests
     [Fact]
     public void A_backup_keeps_vault_texts_as_long_as_the_vault_route_accepts()
     {
-        // POST /api/vault takes texts up to 20,000 characters; a backup must restore them.
+        // POST /api/vault took texts up to 20,000 characters (2,000 now); a backup must restore them.
         var routeMax = new string('x', 20_000);
         var file = BackupFile.Parse(Json($$"""{ "data": { "vaultItems": [{ "id": "v1", "itemType": "error", "criterion": "LR", "originalText": "{{routeMax}}", "upgradedText": "{{routeMax}}", "explanation": "{{routeMax}}", "exampleSentence": "{{routeMax}}", "createdAt": "2026-03-01T09:00:00Z" }] } }"""), 100);
 

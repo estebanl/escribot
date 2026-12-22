@@ -167,6 +167,105 @@ h2.font-serif {
   letter-spacing: -0.025em;
 }
 
+/* Form fields: one height and look for every text input, select and date
+   input. Use `field` (44px) or add `field-sm` (36px) for compact toolbars.
+   appearance: none stops each browser drawing selects and date pickers at
+   its own native height. Width stays in the markup (w-full, flex-1, ...). */
+@utility field {
+  display: block;
+  box-sizing: border-box;
+  height: var(--field-height, 2.75rem);
+  padding-inline: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: var(--field-text, var(--text-body));
+  line-height: var(--field-leading, var(--text-body--line-height));
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+
+  &::placeholder {
+    color: var(--ink-muted);
+  }
+  &:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  &:is(select) {
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a8681' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+    cursor: pointer;
+  }
+  &:is(textarea) {
+    height: auto;
+    padding-block: 0.625rem;
+  }
+  /* Safari pads date inputs inside; keep the value on the text baseline */
+  &::-webkit-date-and-time-value {
+    text-align: left;
+  }
+  &::-webkit-datetime-edit,
+  &::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+  }
+}
+
+@utility field-sm {
+  --field-height: 2.25rem;
+  --field-text: var(--text-label);
+  --field-leading: var(--text-label--line-height);
+}
+
+/* Native date picker icon and dropdown follow the dark theme */
+html.dark .field {
+  color-scheme: dark;
+}
+
+/* Writing fields that grow with their text. The hidden ::after holds a copy of
+   the text in the same grid cell, so it stretches the textarea to fit; both
+   must keep the same type and padding. */
+.growing-field {
+  --field-text: var(--text-reading);
+  --field-leading: var(--text-reading--line-height);
+  display: grid;
+}
+.growing-field > textarea,
+.growing-field::after {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+}
+.growing-field > textarea {
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+}
+/* The page scrolls instead of the field: keep the line being written off the
+   bottom edge and clear of the phone tab bar */
+html:has(.growing-field > textarea:focus) {
+  scroll-padding-bottom: 7rem;
+}
+.growing-field::after {
+  content: attr(data-value) " ";
+  visibility: hidden;
+  border: 1px solid transparent;
+  font-size: var(--field-text);
+  line-height: var(--field-leading);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
 ::selection {
   background-color: var(--accent-soft);
   color: var(--ink-primary);

@@ -112,7 +112,7 @@ function forgetResetToken() {
 }
 
 const inputClass =
-  "w-full px-4 py-3 rounded-lg bg-canvas border border-line-strong text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent transition";
+  "field w-full";
 const labelClass =
   "block text-label font-semibold uppercase tracking-wider text-ink-secondary mb-2";
 

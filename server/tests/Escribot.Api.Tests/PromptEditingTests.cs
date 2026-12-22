@@ -207,6 +207,37 @@ public class PromptEditingTests
     }
 
     [Fact]
+    public async Task The_builder_offers_and_starts_from_the_users_own_uploads_only()
+    {
+        await using var factory = CreateFactory();
+        var (owner, _) = await SignUpAsync(factory);
+        var (other, _) = await SignUpAsync(factory);
+        var upload = await CreateAsync(owner, new { taskType = "task1", category = "bar", title = "Cambridge 18 Test 1", promptText = "The chart shows energy use.", imageDataUrl = Png, extractedVisualSpec = "Coal 40%, gas 30%." });
+
+        var home = await SendAsync(owner, HttpMethod.Get, "/api/pages/builder");
+        var listed = home.GetProperty("templates").EnumerateArray().Single(t => t.GetProperty("mine").GetBoolean());
+        Assert.Equal(Id(upload), Id(listed));
+        var otherHome = await SendAsync(other, HttpMethod.Get, "/api/pages/builder");
+        Assert.DoesNotContain(otherHome.GetProperty("templates").EnumerateArray(), t => t.GetProperty("mine").GetBoolean());
+
+        await SendAsync(other, HttpMethod.Post, "/api/builder/sessions", new { templateId = Id(upload), level = "beginner" }, HttpStatusCode.BadRequest);
+        var started = await SendAsync(owner, HttpMethod.Post, "/api/builder/sessions", new { templateId = Id(upload), level = "beginner" });
+        Assert.Equal("custom", started.GetProperty("source").GetString());
+        Assert.Equal("Coal 40%, gas 30%.", started.GetProperty("topic").GetProperty("visualContext").GetString());
+        var session = await SendAsync(owner, HttpMethod.Get, "/api/builder/sessions/" + Id(started));
+        Assert.Equal("The chart shows energy use.", session.GetProperty("topic").GetProperty("promptText").GetString());
+        Assert.Equal(ImageUrl(upload), session.GetProperty("topic").GetProperty("imageUrl").GetString());
+
+        // Deleting the upload keeps it (archived) for the Builder essay, and its image with it.
+        var deleted = await SendAsync(owner, HttpMethod.Delete, $"/api/prompts/{Id(upload)}");
+        Assert.True(deleted.GetProperty("archived").GetBoolean());
+        session = await SendAsync(owner, HttpMethod.Get, "/api/builder/sessions/" + Id(started));
+        Assert.Equal(ImageUrl(upload), session.GetProperty("topic").GetProperty("imageUrl").GetString());
+        home = await SendAsync(owner, HttpMethod.Get, "/api/pages/builder");
+        Assert.DoesNotContain(home.GetProperty("templates").EnumerateArray(), t => t.GetProperty("mine").GetBoolean());
+    }
+
+    [Fact]
     public async Task Only_the_owners_uploaded_prompts_can_be_edited_or_deleted()
     {
         await using var factory = CreateFactory();
@@ -255,6 +286,70 @@ public class PromptEditingTests
         Assert.Equal("prompt_in_use", conflict.GetProperty("code").GetString());
         var edited = (await PatchAsync(browser, Id(used), new { taskType = "task2", promptText = "Discuss both views and give your opinion." })).GetProperty("prompt");
         Assert.Equal("Discuss both views and give your opinion.", edited.GetProperty("promptText").GetString());
+    }
+
+    [Fact]
+    public async Task Uploads_stop_at_the_per_user_limit_and_a_delete_frees_a_place()
+    {
+        await using var factory = CreateFactory();
+        var (browser, userId) = await SignUpAsync(factory);
+        var repository = Service<IPromptRepository>(factory);
+        for (var i = 1; i < WritingEndpoints.MaxUploadedPrompts; i++)
+        {
+            await repository.SaveAsync(userId, new Prompt
+            {
+                Id = $"custom-seed-{i}", UserId = userId, TaskType = "task2", Category = "opinion", Topic = "Custom Practice",
+                Title = $"Seed {i}", PromptText = "Discuss.", Source = "custom", CreatedAt = DateTimeOffset.UtcNow,
+            });
+        }
+
+        // AI-generated tasks are not uploads and do not count.
+        await repository.SaveAsync(userId, new Prompt
+        {
+            Id = "ai-seed", UserId = userId, TaskType = "task2", Category = "opinion", Topic = "AI",
+            Title = "AI", PromptText = "Discuss.", Source = "ai_generated", CreatedAt = DateTimeOffset.UtcNow,
+        });
+
+        var last = await CreateAsync(browser, new { taskType = "task2", promptText = "The last one that fits." });
+        var refused = await SendAsync(browser, HttpMethod.Post, "/api/prompts", new { taskType = "task2", promptText = "One too many." }, HttpStatusCode.Conflict);
+        Assert.Equal("prompt_limit_reached", refused.GetProperty("code").GetString());
+
+        await SendAsync(browser, HttpMethod.Delete, $"/api/prompts/{Id(last)}");
+        await CreateAsync(browser, new { taskType = "task2", promptText = "Fits again after a delete." });
+    }
+
+    [Fact]
+    public async Task A_backup_import_cannot_take_the_library_past_the_upload_limit()
+    {
+        await using var factory = CreateFactory();
+        var (browser, userId) = await SignUpAsync(factory);
+        var repository = Service<IPromptRepository>(factory);
+        for (var i = 2; i < WritingEndpoints.MaxUploadedPrompts; i++)
+        {
+            await repository.SaveAsync(userId, new Prompt
+            {
+                Id = $"custom-seed-{i}", UserId = userId, TaskType = "task2", Category = "opinion", Topic = "Custom Practice",
+                Title = $"Seed {i}", PromptText = "Discuss.", Source = "custom", CreatedAt = DateTimeOffset.UtcNow,
+            });
+        }
+
+        static object Row(string id, string? source = null, string? archivedAt = null) => new
+        {
+            id, taskType = "task2", category = "opinion", topic = "T", title = "T", promptText = "Discuss.", source, archivedAt, createdAt = "2026-11-01T00:00:00.000Z",
+        };
+
+        // 498 in the library: three more uploads is one too many, and nothing is imported.
+        var refused = await SendAsync(browser, HttpMethod.Post, "/api/backup",
+            new { data = new { prompts = new[] { Row("a"), Row("b"), Row("c") } } }, HttpStatusCode.Conflict);
+        Assert.Equal("prompt_limit_reached", refused.GetProperty("code").GetString());
+        Assert.Equal(WritingEndpoints.MaxUploadedPrompts - 2, factory.Data.Prompts[userId].Count);
+
+        // AI-generated and deleted (archived) tasks are not in the library, so they do not count.
+        await SendAsync(browser, HttpMethod.Post, "/api/backup", new
+        {
+            data = new { prompts = new[] { Row("a"), Row("b"), Row("c", "ai_generated"), Row("d", archivedAt: "2026-11-02T00:00:00.000Z") } },
+        });
+        await SendAsync(browser, HttpMethod.Post, "/api/prompts", new { taskType = "task2", promptText = "One too many." }, HttpStatusCode.Conflict);
     }
 
     [Fact]

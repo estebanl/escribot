@@ -4,7 +4,10 @@ namespace Escribot.Api.Data.Models;
 
 public record SentenceSlot(string Role, string Technique, string Starter, string[] WordBank);
 public record ParagraphPlan(string Title, SentenceSlot[] Slots);
-public record BuilderTopic(string TaskType, string Archetype, string Title, string PromptText, JsonElement? ChartSpec, ParagraphPlan[] Blueprint);
+/// <param name="VisualContext">For a Task 1 the user uploaded as an image: the text description of
+/// that image, so feedback can refer to its data. The image itself is read from the prompt.</param>
+public record BuilderTopic(string TaskType, string Archetype, string Title, string PromptText, JsonElement? ChartSpec, ParagraphPlan[] Blueprint,
+    string? VisualContext = null);
 public record ParagraphWork(string[] Sentences, string Text, string[]? WovenFrom);
 public record BuilderProgress(int Index, string Stage, ParagraphWork[] Paragraphs, string Essay, string[]? AssembledFrom);
 public record Phrase(string OriginalText, string UpgradedText, string Explanation);

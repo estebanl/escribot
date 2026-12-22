@@ -911,7 +911,7 @@ export function CoachWorkspace({
                       ? "Overall, coal generation declined precipitously while renewables surged to become the dominant power source..."
                       : "While applied research delivers short-term utility, restricting theoretical grants would cripple foundational breakthroughs..."
                   }
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                  className="field w-full"
                 />
               </div>
 
@@ -933,7 +933,7 @@ export function CoachWorkspace({
                         ? "Fossil fuels: Coal 65%->0% vs Gas peaking in 2010..."
                         : "Core claim + causal mechanism + concrete example..."
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                    className="field w-full"
                   />
                 </div>
                 <div>
@@ -953,7 +953,7 @@ export function CoachWorkspace({
                         ? "Low-carbon: Renewables overtake Gas in 2020 (51%) vs steady Nuclear..."
                         : "Second distinct claim / counter-perspective + example..."
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                    className="field w-full"
                   />
                 </div>
               </div>

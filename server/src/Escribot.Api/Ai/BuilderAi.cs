@@ -33,7 +33,7 @@ internal static class BuilderAi
 
     internal static BuilderTopic ParseTopic(JsonNode node, BuilderTopic example)
     {
-        var topic = node.Deserialize<BuilderTopic>(Json) ?? throw new JsonException();
+        var topic = (node.Deserialize<BuilderTopic>(Json) ?? throw new JsonException()) with { VisualContext = example.VisualContext };
         if (topic.TaskType != example.TaskType || topic.Archetype != example.Archetype) throw new JsonException();
         if (topic.TaskType == "task1")
         {
@@ -46,7 +46,9 @@ internal static class BuilderAi
 
     internal static bool ValidTopic(BuilderTopic t) =>
         t is { TaskType: "task1" or "task2", Title.Length: > 0 and <= 300, PromptText.Length: > 0 and <= 5000, Blueprint.Length: 4 }
-        && (t.TaskType == "task1" ? ValidChart(t) : t.ChartSpec is null)
+        // A Task 1 the user uploaded as an image has no chart spec: its image stays on the prompt.
+        && (t.ChartSpec is null || t.TaskType == "task1" && ValidChart(t))
+        && t.VisualContext is not { Length: > 20000 }
         && t.Blueprint.All(p => p is { Title.Length: > 0 and <= 100, Slots.Length: > 0 and <= 5 }
             && p.Slots.All(s => s is { Role.Length: > 0 and <= 100, Technique.Length: > 0 and <= 500, Starter.Length: <= 150, WordBank.Length: <= 12 }
                 && s.WordBank.All(w => w is { Length: <= 80 })));

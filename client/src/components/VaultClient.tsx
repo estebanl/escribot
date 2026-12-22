@@ -348,7 +348,7 @@ export function VaultClient({
                 <select
                   value={newCriterion}
                   onChange={(e) => setNewCriterion(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                  className="field w-full"
                 >
                   <option value="SPELLING">Spelling</option>
                   <option value="L1">L1 Transfer (Spanish → English)</option>
@@ -370,7 +370,7 @@ export function VaultClient({
                   maxLength={TEXT_LIMITS.vaultText}
                   onChange={(e) => setNewOriginal(e.target.value)}
                   placeholder={addingSpelling ? "e.g., goverment" : "e.g., Actually, governments spend a lot of money..."}
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                  className="field w-full"
                 />
               </div>
 
@@ -385,7 +385,7 @@ export function VaultClient({
                   maxLength={TEXT_LIMITS.vaultText}
                   onChange={(e) => setNewUpgraded(e.target.value)}
                   placeholder={addingSpelling ? "e.g., government" : "e.g., Currently, municipal authorities allocate substantial capital..."}
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                  className="field w-full"
                 />
               </div>
 
@@ -399,7 +399,7 @@ export function VaultClient({
                   maxLength={TEXT_LIMITS.vaultText}
                   onChange={(e) => setNewExplanation(e.target.value)}
                   placeholder={addingSpelling ? "How to remember the spelling..." : "Why this upgrade scores higher..."}
-                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-line-strong text-body text-ink"
+                  className="field w-full"
                 />
               </div>
 
