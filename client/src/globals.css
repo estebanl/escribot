@@ -232,6 +232,40 @@ html.dark .field {
   color-scheme: dark;
 }
 
+/* Writing fields that grow with their text. The hidden ::after holds a copy of
+   the text in the same grid cell, so it stretches the textarea to fit; both
+   must keep the same type and padding. */
+.growing-field {
+  --field-text: var(--text-reading);
+  --field-leading: var(--text-reading--line-height);
+  display: grid;
+}
+.growing-field > textarea,
+.growing-field::after {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+}
+.growing-field > textarea {
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+}
+/* The page scrolls instead of the field: keep the line being written off the
+   bottom edge and clear of the phone tab bar */
+html:has(.growing-field > textarea:focus) {
+  scroll-padding-bottom: 7rem;
+}
+.growing-field::after {
+  content: attr(data-value) " ";
+  visibility: hidden;
+  border: 1px solid transparent;
+  font-size: var(--field-text);
+  line-height: var(--field-leading);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
 ::selection {
   background-color: var(--accent-soft);
   color: var(--ink-primary);
