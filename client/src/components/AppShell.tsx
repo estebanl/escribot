@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { BillingReturnNotice } from "@/components/BillingReturnNotice";
+import { buttonVariants } from "@/components/ui";
 
 const NAV_ITEMS = [
   { href: "/", label: "Studio", icon: BookOpen, id: "nav-studio" },
@@ -144,7 +145,7 @@ export function AppShell({
                 to="/pricing"
                 title="Upgrade to Pro"
                 aria-label="Upgrade to Pro"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-medium transition"
+                className={buttonVariants({ variant: "primary", size: "sm", className: "px-3 min-h-9" })}
               >
                 <Sparkles className="w-4 h-4" />
                 <span className="hidden md:inline lg:hidden xl:inline">Upgrade</span>
@@ -187,6 +188,11 @@ export function AppShell({
           <Link to="/privacy" className="hover:text-ink">
             Privacy
           </Link>
+          {import.meta.env.DEV && (
+            <Link to="/design-system" className="hover:text-ink text-accent">
+              Design System
+            </Link>
+          )}
           <span>Not affiliated with the official IELTS partners.</span>
         </nav>
       </footer>

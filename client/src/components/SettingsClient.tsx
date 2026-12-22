@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { ModelProvidersDialog } from "@/components/ModelProvidersDialog";
 import { ProviderIcon } from "@/components/ProviderIcon";
+import { Button, buttonVariants, Card, cardClasses, Notice, ProgressBar } from "@/components/ui";
 import { L1_LANGUAGE_PROFILES } from "@/lib/ielts-utils";
 import type {
   AIProviderId,
@@ -128,7 +129,6 @@ function UsageMeter({
   limit: number | null;
 }) {
   const exhausted = limit !== null && used >= limit;
-  const percent = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 text-label">
@@ -140,22 +140,13 @@ function UsageMeter({
         </span>
       </div>
       {limit !== null && (
-        <div
-          className="mt-1.5 h-1.5 rounded-full bg-subtle overflow-hidden"
-          role="progressbar"
-          aria-label={label}
-          aria-valuemin={0}
-          aria-valuemax={limit}
-          aria-valuenow={Math.min(used, limit)}
-        >
-          <div
-            className="h-full rounded-full"
-            style={{
-              width: `${percent}%`,
-              backgroundColor: exhausted ? "var(--status-danger)" : "var(--accent-primary)",
-            }}
-          />
-        </div>
+        <ProgressBar
+          value={Math.min(used, limit)}
+          max={limit}
+          tone={exhausted ? "danger" : "accent"}
+          label={label}
+          className="mt-1.5"
+        />
       )}
     </div>
   );
@@ -391,7 +382,7 @@ export function SettingsClient({
       </header>
 
       {usage && (
-        <section id="plan-usage-card" className="editorial-surface rounded-2xl p-6 space-y-4">
+        <Card as="section" id="plan-usage-card" padding="lg" className="space-y-4">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-serif text-heading font-semibold text-ink">Plan &amp; AI Usage</h2>
             <span className="text-caption font-mono uppercase tracking-wider text-accent font-semibold">
@@ -425,31 +416,18 @@ export function SettingsClient({
           )}
 
           {usage.verificationRequired && (
-            <p
-              id="verification-required-note"
-              role="status"
-              className="text-label p-3 rounded-lg border border-line-strong bg-subtle text-ink"
-            >
+            <Notice id="verification-required-note" tone="info">
               Verify your email address to use your free graded essays. Check your inbox
               for the link we sent when you signed up.
-            </p>
+            </Notice>
           )}
 
           {billingReturn === "success" && (
-            <p
-              id="billing-success-banner"
-              role="status"
-              className="text-label p-3 rounded-lg border"
-              style={{
-                backgroundColor: "var(--status-success-soft)",
-                color: "var(--status-success)",
-                borderColor: "var(--status-success)",
-              }}
-            >
+            <Notice id="billing-success-banner" tone="success">
               {usage.planLabel === "Pro"
                 ? "Thanks for upgrading. Pro is now active."
                 : "Thanks for upgrading. Pro activates as soon as Stripe confirms your payment, usually within a few seconds. Refresh this page if it has not updated."}
-            </p>
+            </Notice>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -479,20 +457,20 @@ export function SettingsClient({
                     : `Upgrade to Pro for ${usage.proEvaluationsPerMonth.toLocaleString()} graded essays a month and your choice of examiner model.`)}
               </p>
               {billing.hasSubscription ? (
-                <button
+                <Button
                   id="manage-billing-button"
-                  type="button"
+                  variant="secondary"
                   onClick={handleManageBilling}
                   disabled={billingBusy}
-                  className="shrink-0 px-4 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-ink text-label font-medium transition disabled:opacity-50 cursor-pointer"
+                  className="shrink-0"
                 >
                   {billingBusy ? "Opening..." : "Manage billing"}
-                </button>
+                </Button>
               ) : (
                 <a
                   id="upgrade-to-pro-button"
                   href="/pricing"
-                  className="shrink-0 px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-medium transition text-center"
+                  className={buttonVariants({ variant: "primary", className: "shrink-0" })}
                 >
                   See Pro plan
                 </a>
@@ -500,16 +478,14 @@ export function SettingsClient({
             </div>
           )}
           {billingError && (
-            <p className="text-body" style={{ color: "var(--status-danger)" }}>
-              {billingError}
-            </p>
+            <Notice tone="danger">{billingError}</Notice>
           )}
-        </section>
+        </Card>
       )}
 
       <form onSubmit={handleSaveSettings} className="space-y-6">
         {/* 1. Target Band & L1 Calibration */}
-        <section className="editorial-surface rounded-2xl p-6 space-y-4">
+        <Card as="section" padding="lg" className="space-y-4">
           <h2 className="font-serif text-heading font-semibold text-ink">
             Your study profile
           </h2>
@@ -577,7 +553,7 @@ export function SettingsClient({
                 type="checkbox"
                 checked={l1CoachingEnabled}
                 onChange={(e) => setL1CoachingEnabled(e.target.checked)}
-                className="w-4 h-4 accent-teal-700 cursor-pointer"
+                className="w-4 h-4 accent-accent cursor-pointer"
               />
             </div>
 
@@ -605,11 +581,11 @@ export function SettingsClient({
               </div>
             )}
           </div>
-        </section>
+        </Card>
 
         {/* Which model does each job: a Pro feature, and open to anyone with their own key. */}
         {showModelChoice ? (
-          <section id="ai-models-card" className="editorial-surface rounded-2xl p-6 space-y-5">
+          <Card as="section" id="ai-models-card" padding="lg" className="space-y-5">
             <div>
               <h2 className="font-serif text-heading font-semibold text-ink">Examiner models</h2>
               <p className="text-label text-ink-secondary mt-0.5">
@@ -630,7 +606,7 @@ export function SettingsClient({
                 />
               ))}
             </div>
-          </section>
+          </Card>
         ) : (
           usage?.keySource === "platform" &&
           billing?.enabled && (
@@ -650,11 +626,11 @@ export function SettingsClient({
               <Check className="w-4 h-4" /> Settings saved
             </span>
           )}
-          <button
+          <Button
             id="save-settings-btn"
             type="submit"
+            variant="primary"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer disabled:opacity-50"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -662,12 +638,12 @@ export function SettingsClient({
               <Save className="w-4 h-4" />
             )}
             <span>Save settings</span>
-          </button>
+          </Button>
         </div>
       </form>
 
       {/* 3. Portable JSON Backup Export / Import */}
-      <section className="editorial-surface rounded-2xl p-6 space-y-3">
+      <Card as="section" padding="lg" className="space-y-3">
         <h2 className="font-serif text-heading font-semibold text-ink">
           Study archive
         </h2>
@@ -677,17 +653,16 @@ export function SettingsClient({
         </p>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <button
+          <Button
             id="export-json-btn"
-            type="button"
+            variant="secondary"
             onClick={handleExportBackup}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-line-strong bg-canvas hover:bg-subtle text-label font-semibold text-ink cursor-pointer"
           >
             <Download className="w-4 h-4 text-accent" />
             <span>Export JSON Snapshot</span>
-          </button>
+          </Button>
 
-          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-line-strong bg-canvas hover:bg-subtle text-label font-semibold text-ink cursor-pointer">
+          <label className={buttonVariants({ variant: "secondary" })}>
             <Upload className="w-4 h-4 text-ink-secondary" />
             <span>Import JSON Snapshot</span>
             <input
@@ -702,13 +677,13 @@ export function SettingsClient({
         {backupMessage && (
           <p className="text-label font-medium text-accent pt-1">{backupMessage}</p>
         )}
-      </section>
+      </Card>
 
       {/* Own API keys: an advanced option for experienced users, closed unless they use one. */}
       <details
         id="own-key-advanced"
         open={hasOwnKey}
-        className="editorial-surface rounded-2xl p-6 group"
+        className={cardClasses({ padding: "lg", className: "group" })}
       >
         <summary className="cursor-pointer list-none flex items-center justify-between gap-3">
           <span>
@@ -746,15 +721,14 @@ export function SettingsClient({
             </ul>
           )}
 
-          <button
+          <Button
             id="manage-providers-button"
-            type="button"
+            variant="secondary"
             onClick={() => setProvidersOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-label font-medium text-ink cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4 text-accent" />
             {hasOwnKey ? "Manage your keys" : "Connect a key"}
-          </button>
+          </Button>
         </div>
       </details>
 

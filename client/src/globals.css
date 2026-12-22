@@ -1,151 +1,11 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 
-:root {
-  /* Calm Study typography, loaded from Google Fonts in index.html */
-  --font-inter: "Inter";
-  --font-display: "Plus Jakarta Sans";
-  --font-reading: "Source Serif 4";
-  --font-plex-mono: "IBM Plex Mono";
-
-  /* Calm Study: soft green-grey surfaces, one deep-green accent.
-     Red is kept for mistakes (status-danger and the GRA/L1 marks). */
-  --bg-canvas: #f6f7f5;
-  --bg-surface: #ffffff;
-  --bg-elevated: #ffffff;
-  --bg-subtle: #eef2ef;
-  --bg-hover: #e4e9e5;
-
-  --ink-primary: #0f1a17;
-  --ink-secondary: #44524d;
-  --ink-muted: #6f7b76;
-
-  --border-subtle: #e2e7e3;
-  --border-strong: #c9d1cc;
-
-  --accent-primary: #0f6e5c;
-  --accent-primary-hover: #0b5a4b;
-  --accent-primary-fg: #ffffff;
-  --accent-soft: #e2f2ed;
-
-  --accent-warm: #b45309;
-  --accent-warm-soft: #fdf1e3;
-
-  --status-success: hsl(156, 64%, 29%);
-  --status-success-soft: hsl(156, 52%, 92%);
-  --status-danger: hsl(4, 76%, 42%);
-  --status-danger-soft: hsl(4, 76%, 94%);
-
-  /* 5 IELTS Diagnostic Rubric & L1 Span Highlight Palette */
-  --crit-tatr: hsl(206, 78%, 36%);
-  --crit-tatr-bg: hsla(206, 82%, 48%, 0.14);
-  --crit-cc: hsl(156, 64%, 30%);
-  --crit-cc-bg: hsla(156, 64%, 40%, 0.14);
-  --crit-lr: hsl(34, 86%, 36%);
-  --crit-lr-bg: hsla(38, 92%, 50%, 0.17);
-  --crit-gra: hsl(8, 72%, 44%);
-  --crit-gra-bg: hsla(8, 78%, 54%, 0.14);
-  --crit-l1: hsl(22, 80%, 39%);
-  --crit-l1-bg: hsla(22, 85%, 50%, 0.16);
-
-  /* Soft lift on cards */
-  --shadow-card: 0 1px 2px rgba(15, 26, 23, 0.04), 0 2px 8px rgba(15, 26, 23, 0.05);
-  --shadow-float: 0 12px 32px rgba(15, 26, 23, 0.12), 0 0 0 1px rgba(15, 26, 23, 0.06);
-}
-
-html.dark {
-  /* Calm Study, night */
-  --bg-canvas: #0e1412;
-  --bg-surface: #151c1a;
-  --bg-elevated: #1b2421;
-  --bg-subtle: #1f2926;
-  --bg-hover: #273330;
-
-  --ink-primary: #e8eeeb;
-  --ink-secondary: #a9b6b1;
-  --ink-muted: #7f8d88;
-
-  --border-subtle: #24302c;
-  --border-strong: #3a4844;
-
-  --accent-primary: #3ccfa8;
-  --accent-primary-hover: #63dbbb;
-  --accent-primary-fg: #04140f;
-  --accent-soft: rgba(60, 207, 168, 0.14);
-
-  --accent-warm: #f0b45a;
-  --accent-warm-soft: rgba(240, 180, 90, 0.14);
-
-  --status-success: hsl(156, 56%, 50%);
-  --status-success-soft: hsla(156, 56%, 45%, 0.16);
-  --status-danger: hsl(6, 82%, 64%);
-  --status-danger-soft: hsla(6, 82%, 56%, 0.16);
-
-  --crit-tatr: hsl(204, 84%, 66%);
-  --crit-tatr-bg: hsla(204, 84%, 58%, 0.2);
-  --crit-cc: hsl(156, 60%, 58%);
-  --crit-cc-bg: hsla(156, 60%, 48%, 0.2);
-  --crit-lr: hsl(38, 90%, 64%);
-  --crit-lr-bg: hsla(38, 90%, 54%, 0.2);
-  --crit-gra: hsl(8, 82%, 68%);
-  --crit-gra-bg: hsla(8, 82%, 58%, 0.2);
-  --crit-l1: hsl(24, 88%, 65%);
-  --crit-l1-bg: hsla(24, 88%, 55%, 0.2);
-
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
-}
-
-@theme {
-  /* Shared type scale. Keep sizes relative to the browser default. */
-  --text-caption: 0.75rem;
-  --text-caption--line-height: 1rem;
-  --text-label: 0.875rem;
-  --text-label--line-height: 1.25rem;
-  --text-body: 1rem;
-  --text-body--line-height: 1.5rem;
-  --text-reading: 1.125rem;
-  --text-reading--line-height: 1.875rem;
-  --text-heading: 1.5rem;
-  --text-heading--line-height: 2rem;
-  --text-title: 2rem;
-  --text-title--line-height: 2.5rem;
-  --text-display: 3rem;
-  --text-display--line-height: 3.5rem;
-
-  /* Soft, friendly corners across every rounded-* utility */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-3xl: 20px;
-}
-
-@theme inline {
-  --color-canvas: var(--bg-canvas);
-  --color-surface: var(--bg-surface);
-  --color-elevated: var(--bg-elevated);
-  --color-subtle: var(--bg-subtle);
-  --color-ink: var(--ink-primary);
-  --color-ink-secondary: var(--ink-secondary);
-  --color-ink-muted: var(--ink-muted);
-  --color-line: var(--border-subtle);
-  --color-line-strong: var(--border-strong);
-  --color-accent: var(--accent-primary);
-  --color-accent-hover: var(--accent-primary-hover);
-  --color-accent-fg: var(--accent-primary-fg);
-  --color-accent-soft: var(--accent-soft);
-  --color-warm: var(--accent-warm);
-  --color-warm-soft: var(--accent-warm-soft);
-
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-* {
-  border-color: var(--border-subtle);
+/* In the base layer, so border color utilities (border-accent, border-danger, ...) win over it */
+@layer base {
+  * {
+    border-color: var(--border-subtle);
+  }
 }
 
 body {
@@ -271,13 +131,6 @@ html:has(.growing-field > textarea:focus) {
   color: var(--ink-primary);
 }
 
-/* Subtle paper grain surface depth without cliché grid lines */
-.editorial-surface {
-  background-color: var(--bg-surface);
-  box-shadow: var(--shadow-card);
-  border: 1px solid var(--border-subtle);
-}
-
 /* Essays are read and written in a serif built for long text */
 .editorial-prose {
   font-family: var(--font-reading), Georgia, Cambria, "Times New Roman", serif;
@@ -368,39 +221,6 @@ html:has(.growing-field > textarea:focus) {
   border-radius: 9999px;
 }
 
-/* Pricing page call-to-action buttons */
-.pricing-cta,
-.pricing-cta-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  @apply text-label;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 150ms;
-}
-.pricing-cta {
-  background-color: var(--accent-primary);
-  color: var(--accent-primary-fg);
-}
-.pricing-cta:hover {
-  background-color: var(--accent-primary-hover);
-}
-.pricing-cta:disabled {
-  opacity: 0.5;
-}
-.pricing-cta-secondary {
-  border: 1px solid var(--border-strong);
-  color: var(--ink-primary);
-}
-.pricing-cta-secondary:hover {
-  background-color: var(--bg-subtle);
-}
-
 /* Long-form text on the Terms and Privacy pages */
 .legal-prose {
   color: var(--ink-secondary);
@@ -433,64 +253,6 @@ html:has(.growing-field > textarea:focus) {
   text-decoration: underline;
 }
 
-/* Shared buttons: one primary action per area, the same heights everywhere */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.5rem;
-  padding: 0 1rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid transparent;
-  @apply text-label;
-  font-weight: 500;
-  text-align: center;
-  cursor: pointer;
-  transition: background-color 150ms, border-color 150ms, color 150ms;
-}
-.btn-sm {
-  min-height: 2rem;
-  padding: 0 0.75rem;
-  gap: 0.375rem;
-}
-.btn-primary {
-  background-color: var(--accent-primary);
-  color: var(--accent-primary-fg);
-}
-.btn-primary:hover {
-  background-color: var(--accent-primary-hover);
-}
-.btn-secondary {
-  background-color: var(--bg-surface);
-  border-color: var(--border-strong);
-  color: var(--ink-primary);
-}
-.btn-secondary:hover {
-  background-color: var(--bg-subtle);
-}
-.btn-ghost {
-  color: var(--ink-secondary);
-}
-.btn-ghost:hover {
-  background-color: var(--bg-subtle);
-  color: var(--ink-primary);
-}
-.btn:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 2px;
-}
-
-/* Unavailable reads as neutral, not as a faded accent */
-.btn:disabled,
-button.bg-accent:disabled {
-  opacity: 1;
-  background-color: var(--bg-subtle);
-  border-color: var(--border-subtle);
-  color: var(--ink-muted);
-  cursor: not-allowed;
-}
-
 /* Small uppercase labels use the text face; monospace stays for numbers and scores */
 .font-mono.uppercase:not(.inspera-shell *) {
   font-family: var(--font-sans);
@@ -508,5 +270,31 @@ button.bg-accent:disabled {
 @media (prefers-reduced-motion: no-preference) {
   .drill-enter {
     animation: drill-enter 220ms ease-out;
+  }
+}
+
+/* Native <dialog> primitive styling */
+.ds-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  max-height: calc(100dvh - 2rem);
+  overflow: visible;
+}
+.ds-dialog::backdrop {
+  background-color: var(--backdrop-scrim);
+  backdrop-filter: blur(2px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-dialog[open] {
+    animation: ds-dialog-in 160ms ease-out;
+  }
+  @keyframes ds-dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
   }
 }

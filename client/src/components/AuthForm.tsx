@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { AlertCircle, ArrowRight, CheckCircle2, Feather } from "lucide-react";
 import { auth } from "@/lib/auth";
+import { Button, Card, Notice } from "@/components/ui";
 
 export type AuthMode = "login" | "signup" | "forgot" | "reset";
 
@@ -50,19 +51,19 @@ function GoogleIcon() {
   return (
     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
       <path
-        fill="#4285F4"
+        fill={"#4285F4" /* ds-ignore */}
         d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.44a5.51 5.51 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64Z"
       />
       <path
-        fill="#34A853"
+        fill={"#34A853" /* ds-ignore */}
         d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.09A12 12 0 0 0 12 24Z"
       />
       <path
-        fill="#FBBC05"
+        fill={"#FBBC05" /* ds-ignore */}
         d="M5.28 14.29a7.21 7.21 0 0 1 0-4.58V6.62H1.28a12 12 0 0 0 0 10.76l4-3.09Z"
       />
       <path
-        fill="#EA4335"
+        fill={"#EA4335" /* ds-ignore */}
         d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.62l4 3.09c.95-2.84 3.6-4.95 6.72-4.95Z"
       />
     </svg>
@@ -261,7 +262,7 @@ export function AuthForm({
 
   return (
     <main className="min-h-screen flex items-center justify-center px-4 py-12 bg-canvas">
-      <div className="w-full max-w-md editorial-surface rounded-2xl p-8 sm:p-10">
+      <Card padding="none" className="w-full max-w-md p-8 sm:p-10">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 rounded-xl bg-accent text-accent-fg flex items-center justify-center">
             <Feather className="w-5 h-5" />
@@ -285,14 +286,10 @@ export function AuthForm({
         )}
 
         {mode === "forgot" && !passwordResetEnabled ? (
-          <p
-            id="password-reset-unavailable"
-            role="status"
-            className="text-label p-3 rounded-lg border border-line-strong bg-subtle text-ink"
-          >
+          <Notice id="password-reset-unavailable" tone="info">
             Password reset by email is not available on this site yet. Please contact the
             site owner to regain access to your account.
-          </p>
+          </Notice>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5" id={`auth-${mode}-form`}>
             {mode === "signup" && (
@@ -362,41 +359,36 @@ export function AuthForm({
             )}
 
             {error && (
-              <div
+              <Notice
                 id="auth-error-banner"
-                role="alert"
-                className="flex items-start gap-2.5 p-3 rounded-lg text-label border"
-                style={{
-                  backgroundColor: "var(--status-danger-soft)",
-                  color: "var(--status-danger)",
-                  borderColor: "var(--status-danger)",
-                }}
+                tone="danger"
+                icon={<AlertCircle className="w-4 h-4" />}
               >
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{error}</span>
-              </div>
+                {error}
+              </Notice>
             )}
 
             {notice && (
-              <div
+              <Notice
                 id="auth-notice-banner"
-                role="status"
-                className="flex items-start gap-2.5 p-3 rounded-lg text-label border border-line-strong bg-subtle text-ink"
+                tone="info"
+                icon={<CheckCircle2 className="w-4 h-4 text-accent" />}
               >
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-accent" />
-                <span>{notice}</span>
-              </div>
+                {notice}
+              </Notice>
             )}
 
-            <button
+            <Button
               id="auth-submit-button"
               type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
               disabled={loading || resetBlocked}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg font-medium text-label transition disabled:opacity-50 cursor-pointer"
             >
               <span>{loading ? copy.busy : copy.submit}</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </Button>
           </form>
         )}
 
@@ -411,28 +403,32 @@ export function AuthForm({
             </div>
             <div className="space-y-2.5">
               {googleEnabled && (
-                <button
+                <Button
                   id="auth-google-button"
-                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  fullWidth
                   onClick={handleGoogle}
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-ink font-medium text-label transition disabled:opacity-50 cursor-pointer"
+                  className="gap-2.5"
                 >
                   <GoogleIcon />
                   <span>Continue with Google</span>
-                </button>
+                </Button>
               )}
               {appleEnabled && (
-                <button
+                <Button
                   id="auth-apple-button"
-                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  fullWidth
                   onClick={handleApple}
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg border border-line-strong bg-canvas hover:bg-subtle text-ink font-medium text-label transition disabled:opacity-50 cursor-pointer"
+                  className="gap-2.5"
                 >
                   <AppleIcon />
                   <span>Continue with Apple</span>
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -469,7 +465,7 @@ export function AuthForm({
             </>
           )}
         </p>
-      </div>
+      </Card>
     </main>
   );
 }

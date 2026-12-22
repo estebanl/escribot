@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { ArrowRight, Feather } from "lucide-react";
 import { L1_LANGUAGE_PROFILES } from "@/lib/ielts-utils";
 import type { NativeLanguageCode } from "@/lib/types";
+import { Button, cardClasses } from "@/components/ui";
 
 const BAND_OPTIONS = [5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0];
 
@@ -68,7 +69,10 @@ export function WelcomeClient({
           e.preventDefault();
           save(false);
         }}
-        className="w-full max-w-lg editorial-surface rounded-2xl p-8 sm:p-10 space-y-6"
+        className={cardClasses({
+          padding: "none",
+          className: "w-full max-w-lg p-8 sm:p-10 space-y-6",
+        })}
       >
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-accent text-accent-fg flex items-center justify-center">
@@ -175,30 +179,30 @@ export function WelcomeClient({
         </div>
 
         {error && (
-          <p role="alert" className="text-body" style={{ color: "var(--status-danger)" }}>
+          <p role="alert" className="text-body text-danger">
             {error}
           </p>
         )}
 
         <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-between sm:items-center">
-          <button
+          <Button
             id="welcome-skip-button"
-            type="button"
+            variant="ghost"
             onClick={() => save(true)}
             disabled={busy}
-            className="text-label text-ink-secondary hover:text-ink cursor-pointer disabled:opacity-50"
           >
             Skip for now
-          </button>
-          <button
+          </Button>
+          <Button
             id="welcome-submit-button"
             type="submit"
+            variant="primary"
+            size="lg"
             disabled={busy}
-            className="flex items-center justify-center gap-2 py-3 px-5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg font-medium text-label transition disabled:opacity-50 cursor-pointer"
           >
             {busy ? "Saving..." : "Start writing"}
             <ArrowRight className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
       </form>
     </main>

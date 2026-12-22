@@ -1,13 +1,7 @@
+import { EXAM_CHART_PALETTE } from "./theme-tokens";
 import type { CartesianChartSpec, ChartSpec } from "./types";
 
-const DEFAULT_SERIES_COLORS = [
-  "#16656e",
-  "#c55e1b",
-  "#2b7a52",
-  "#475569",
-  "#9a6b25",
-  "#9e3a2b",
-];
+const DEFAULT_SERIES_COLORS = EXAM_CHART_PALETTE;
 
 function toFiniteNumber(val: unknown): number | null {
   if (typeof val === "number") {

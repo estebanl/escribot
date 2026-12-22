@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Check, Loader2 } from "lucide-react";
 import type { BillingInterval, PriceDisplay } from "@/lib/billing";
 import type { PlanLimits } from "@/lib/plans";
+import { Button, buttonVariants, Card } from "@/components/ui";
 
 type Viewer = "anonymous" | "free" | "pro" | "owner";
 
@@ -86,7 +87,11 @@ export function PricingClient({
   let proAction: React.ReactNode;
   if (viewer === "anonymous") {
     proAction = (
-      <Link to="/signup?next=/pricing" className="pricing-cta" id="pricing-signup-button">
+      <Link
+        to="/signup?next=/pricing"
+        className={buttonVariants({ variant: "primary", size: "lg", fullWidth: true })}
+        id="pricing-signup-button"
+      >
         Create a free account
       </Link>
     );
@@ -94,16 +99,17 @@ export function PricingClient({
     proAction = <p className="text-body text-ink-secondary">Your owner account is unlimited.</p>;
   } else if (viewer === "pro") {
     proAction = hasSubscription ? (
-      <button
-        type="button"
+      <Button
         id="pricing-manage-button"
-        className="pricing-cta"
+        variant="primary"
+        size="lg"
+        fullWidth
         onClick={() => go("/api/billing/portal")}
         disabled={busy}
       >
         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
         Manage billing
-      </button>
+      </Button>
     ) : (
       <p className="text-body text-ink-secondary">You have complimentary Pro access.</p>
     );
@@ -111,16 +117,17 @@ export function PricingClient({
     proAction = <p className="text-body text-ink-secondary">Upgrades are not open yet.</p>;
   } else {
     proAction = (
-      <button
-        type="button"
+      <Button
         id="pricing-upgrade-button"
-        className="pricing-cta"
+        variant="primary"
+        size="lg"
+        fullWidth
         onClick={() => go("/api/billing/checkout")}
         disabled={busy}
       >
         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
         Upgrade to Pro
-      </button>
+      </Button>
     );
   }
 
@@ -166,7 +173,7 @@ export function PricingClient({
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <section className="editorial-surface rounded-2xl p-6 sm:p-7 flex flex-col gap-5">
+        <Card as="section" padding="none" className="p-6 sm:p-7 flex flex-col gap-5">
           <div>
             <h2 className="font-serif text-heading font-semibold text-ink">{free.label}</h2>
             <p className="mt-2">
@@ -184,19 +191,23 @@ export function PricingClient({
             ))}
           </ul>
           {viewer === "anonymous" ? (
-            <Link to="/signup?next=/pricing" className="pricing-cta-secondary">
+            <Link
+              to="/signup?next=/pricing"
+              className={buttonVariants({ variant: "secondary", size: "lg", fullWidth: true })}
+            >
               Get started
             </Link>
           ) : viewer === "free" ? (
             <p className="text-body text-ink-secondary">Your current plan.</p>
           ) : null}
-        </section>
+        </Card>
 
-        <section
-          className={`editorial-surface rounded-2xl p-6 sm:p-7 flex flex-col gap-5 border-2 ${
+        <Card
+          as="section"
+          padding="none"
+          className={`p-6 sm:p-7 flex flex-col gap-5 border-2 border-accent! ${
             viewer === "free" ? "order-first md:order-none" : ""
           }`}
-          style={{ borderColor: "var(--accent-primary)" }}
         >
           <div>
             <h2 className="font-serif text-heading font-semibold text-ink">{pro.label}</h2>
@@ -221,11 +232,11 @@ export function PricingClient({
           </ul>
           {proAction}
           {error && (
-            <p role="alert" className="text-body" style={{ color: "var(--status-danger)" }}>
+            <p role="alert" className="text-body text-danger">
               {error}
             </p>
           )}
-        </section>
+        </Card>
       </div>
 
       <p className="text-center text-body text-ink-secondary max-w-xl mx-auto">

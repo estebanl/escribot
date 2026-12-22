@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { isRouteErrorResponse, Link, useRevalidator, useRouteError } from "react-router";
+import { Button, buttonVariants } from "@/components/ui";
 import { reportClientError } from "@/lib/report-client-error";
 
 /** The not-found page, for unknown addresses and data the viewer may not see. */
@@ -41,17 +42,10 @@ export function PageError() {
           studio.
         </p>
         <div className="flex gap-3 justify-center">
-          <button
-            type="button"
-            onClick={() => void revalidate()}
-            className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-medium cursor-pointer"
-          >
+          <Button variant="primary" onClick={() => void revalidate()}>
             Try again
-          </button>
-          <Link
-            to="/"
-            className="px-4 py-2 rounded-lg border border-line-strong text-ink text-label font-medium"
-          >
+          </Button>
+          <Link to="/" className={buttonVariants({ variant: "secondary" })}>
             Back to studio
           </Link>
         </div>
@@ -70,36 +64,13 @@ export function RootError() {
   }, [error]);
 
   return (
-    <div
-      style={{
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        minHeight: "100vh",
-        alignItems: "center",
-        justifyContent: "center",
-        margin: 0,
-        padding: 16,
-        background: "#fff",
-        color: "#000",
-      }}
-    >
-      <div style={{ maxWidth: 420, textAlign: "center" }}>
-        <h1 className="text-title">Something went wrong</h1>
+    <div className="font-sans flex min-h-screen items-center justify-center m-0 p-4 bg-canvas text-ink">
+      <div className="max-w-md text-center space-y-4">
+        <h1 className="font-serif text-title font-semibold text-ink">Something went wrong</h1>
         <p className="text-body text-ink-secondary">The error has been reported. Please try again.</p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          style={{
-            padding: "8px 16px",
-            borderRadius: 8,
-            border: "none",
-            background: "#0f6e5c",
-            color: "#fff",
-            cursor: "pointer",
-          }}
-        >
+        <Button variant="primary" onClick={() => window.location.reload()}>
           Try again
-        </button>
+        </Button>
       </div>
     </div>
   );

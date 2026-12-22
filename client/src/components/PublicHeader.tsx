@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { Feather } from "lucide-react";
+import { buttonVariants } from "@/components/ui";
 
 /** Header for signed-out pages (landing, pricing, legal). */
 export function PublicHeader() {
@@ -21,7 +22,7 @@ export function PublicHeader() {
           </Link>
           <Link
             to="/signup"
-            className="hidden sm:inline-flex px-3.5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg font-medium transition"
+            className={buttonVariants({ variant: "primary", size: "sm", className: "max-sm:hidden px-3.5 min-h-9" })}
           >
             Get started
           </Link>

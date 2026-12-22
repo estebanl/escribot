@@ -11,6 +11,8 @@ import {
   ReferenceLine,
 } from "recharts";
 import { ArrowUpRight, Target, Zap } from "lucide-react";
+import { buttonVariants, Card, ProgressBar } from "@/components/ui";
+import { CRITERION_TOKENS, THEME_COLORS } from "@/lib/theme-tokens";
 import type { CriterionKey } from "@/lib/types";
 
 interface TrendPoint {
@@ -86,7 +88,7 @@ export function AnalyticsClient({
 
       {/* Top Key Metrics Row */}
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div className="editorial-surface rounded-2xl p-5">
+        <Card>
           <span className="text-caption font-mono uppercase text-ink-muted">
             Mean Band Score
           </span>
@@ -96,9 +98,9 @@ export function AnalyticsClient({
           <span className="text-label text-ink-secondary">
             Target: {targetBand.toFixed(1)}
           </span>
-        </div>
+        </Card>
 
-        <div className="editorial-surface rounded-2xl p-5">
+        <Card>
           <span className="text-caption font-mono uppercase text-ink-muted">
             Graded Drafts
           </span>
@@ -106,9 +108,9 @@ export function AnalyticsClient({
             {totalEssaysGraded}
           </p>
           <span className="text-label text-ink-secondary">Includes v2/v3 redrafts</span>
-        </div>
+        </Card>
 
-        <div className="editorial-surface rounded-2xl p-5">
+        <Card>
           <span className="text-caption font-mono uppercase text-ink-muted">
             Words Written
           </span>
@@ -116,9 +118,9 @@ export function AnalyticsClient({
             {totalWordsWritten.toLocaleString()}
           </p>
           <span className="text-label text-ink-secondary">Cumulative output</span>
-        </div>
+        </Card>
 
-        <div className="editorial-surface rounded-2xl p-5">
+        <Card>
           <span className="text-caption font-mono uppercase text-ink-muted">
             AI Spend (This Month)
           </span>
@@ -128,9 +130,9 @@ export function AnalyticsClient({
           <span className="text-label text-ink-secondary">
             {usageCallsCount > 0 ? `${usageCallsCount} calls logged` : "OpenRouter gateway"}
           </span>
-        </div>
+        </Card>
 
-        <div className="editorial-surface rounded-2xl p-5 flex flex-col justify-between col-span-2 sm:col-span-1">
+        <Card className="flex flex-col justify-between col-span-2 sm:col-span-1">
           <div>
             <span className="text-caption font-mono uppercase text-warm font-semibold">
               Primary Bottleneck
@@ -146,7 +148,7 @@ export function AnalyticsClient({
             <Zap className="w-3.5 h-3.5" />
             <span>5-Min Fix Drill →</span>
           </Link>
-        </div>
+        </Card>
       </section>
 
       {Object.keys(featureSpend).length > 0 && (
@@ -167,7 +169,7 @@ export function AnalyticsClient({
 
       {/* Band Trajectory Chart + 4-Criterion Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-8 editorial-surface rounded-2xl p-6 space-y-4">
+        <Card as="section" padding="lg" className="lg:col-span-8 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-heading font-semibold text-ink">
               Score Trajectory Over Time
@@ -185,7 +187,7 @@ export function AnalyticsClient({
               </p>
               <Link
                 to="/"
-                className="mt-3 px-4 py-2 rounded-xl bg-accent text-accent-fg text-label font-semibold"
+                className={buttonVariants({ variant: "primary", className: "mt-3" })}
               >
                 Choose a Practice Prompt
               </Link>
@@ -197,29 +199,36 @@ export function AnalyticsClient({
                   data={trendPoints}
                   margin={{ top: 10, right: 18, left: -8, bottom: 4 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
-                  <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                  <YAxis domain={[4.5, 9]} ticks={[5, 6, 6.5, 7, 7.5, 8, 8.5, 9]} tick={{ fontSize: 12 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={THEME_COLORS.line} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 12, fill: THEME_COLORS.inkSecondary }}
+                  />
+                  <YAxis
+                    domain={[4.5, 9]}
+                    ticks={[5, 6, 6.5, 7, 7.5, 8, 8.5, 9]}
+                    tick={{ fontSize: 12, fill: THEME_COLORS.inkSecondary }}
+                  />
                   <Tooltip
                     contentStyle={{
-                      borderRadius: "2px",
-                      background: "var(--bg-elevated)",
-                      border: "1px solid var(--border-strong)",
-                      color: "var(--ink-primary)",
+                      borderRadius: "8px",
+                      background: THEME_COLORS.elevated,
+                      border: `1px solid ${THEME_COLORS.lineStrong}`,
+                      color: THEME_COLORS.ink,
                       fontSize: "12px",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "12px" }} />
                   <ReferenceLine
                     y={targetBand}
-                    stroke="var(--accent-primary)"
+                    stroke={THEME_COLORS.accent}
                     strokeDasharray="4 4"
                   />
                   <Line
                     type="monotone"
                     dataKey="overall"
                     name="Overall Band"
-                    stroke="var(--ink-primary)"
+                    stroke={THEME_COLORS.ink}
                     strokeWidth={3}
                     dot={{ r: 4 }}
                   />
@@ -227,44 +236,43 @@ export function AnalyticsClient({
                     type="monotone"
                     dataKey="taTr"
                     name="TA/TR"
-                    stroke="var(--crit-tatr)"
+                    stroke={CRITERION_TOKENS.TA_TR.color}
                     strokeWidth={1.5}
                   />
                   <Line
                     type="monotone"
                     dataKey="cc"
                     name="Cohesion"
-                    stroke="var(--crit-cc)"
+                    stroke={CRITERION_TOKENS.CC.color}
                     strokeWidth={1.5}
                   />
                   <Line
                     type="monotone"
                     dataKey="lr"
                     name="Lexical"
-                    stroke="var(--crit-lr)"
+                    stroke={CRITERION_TOKENS.LR.color}
                     strokeWidth={1.5}
                   />
                   <Line
                     type="monotone"
                     dataKey="gra"
                     name="Grammar"
-                    stroke="var(--crit-gra)"
+                    stroke={CRITERION_TOKENS.GRA.color}
                     strokeWidth={1.5}
                   />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           )}
-        </section>
+        </Card>
 
-        <section className="lg:col-span-4 editorial-surface rounded-2xl p-6 space-y-4">
+        <Card as="section" padding="lg" className="lg:col-span-4 space-y-4">
           <h2 className="font-serif text-heading font-semibold text-ink">
             Criterion Averages
           </h2>
           <div className="space-y-4">
             {(["TA_TR", "CC", "LR", "GRA"] as const).map((key) => {
               const val = averages[key];
-              const pct = Math.min(100, Math.round((val / 9) * 100));
               return (
                 <div key={key} className="space-y-1.5">
                   <div className="flex items-center justify-between text-label">
@@ -275,21 +283,21 @@ export function AnalyticsClient({
                       {totalEssaysGraded > 0 ? val.toFixed(2) : "—"}
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-subtle overflow-hidden">
-                    <div
-                      className="h-full bg-accent transition-all"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
+                  <ProgressBar
+                    value={val}
+                    max={9}
+                    label={CRITERION_NAMES[key]}
+                    className="h-2"
+                  />
                 </div>
               );
             })}
           </div>
-        </section>
+        </Card>
       </div>
 
       {/* Complete Session Archive */}
-      <section className="editorial-surface rounded-2xl p-6 space-y-4">
+      <Card as="section" padding="lg" className="space-y-4">
         <h2 className="font-serif text-heading font-semibold text-ink">
           Writing Session Archive
         </h2>
@@ -357,7 +365,7 @@ export function AnalyticsClient({
             </table>
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

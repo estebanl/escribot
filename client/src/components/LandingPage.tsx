@@ -11,6 +11,7 @@ import {
 import type { PlanCatalog } from "@/lib/plans";
 import { PublicHeader } from "@/components/PublicHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { buttonVariants, Card, cardClasses, Notice } from "@/components/ui";
 
 const FEATURES = [
   {
@@ -63,13 +64,9 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
       <main className="flex-1">
         {deleted && (
           <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6">
-            <p
-              id="account-deleted-notice"
-              role="status"
-              className="px-4 py-3 rounded-lg border border-line-strong bg-subtle text-label text-ink"
-            >
+            <Notice id="account-deleted-notice" tone="info">
               Your account and all of its data have been deleted.
-            </p>
+            </Notice>
           </div>
         )}
 
@@ -90,14 +87,14 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
               <Link
                 id="landing-signup-button"
                 to="/signup"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg font-medium transition"
+                className={buttonVariants({ variant: "primary", size: "lg" })}
               >
                 Mark my first essay free
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 to="/pricing"
-                className="inline-flex items-center justify-center px-5 py-3 rounded-lg border border-line-strong hover:bg-subtle text-ink font-medium transition"
+                className={buttonVariants({ variant: "secondary", size: "lg" })}
               >
                 Compare plans
               </Link>
@@ -110,7 +107,7 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
 
           <figure
             aria-label="Example feedback"
-            className="editorial-surface rounded-2xl p-6 space-y-4"
+            className={cardClasses({ padding: "lg", className: "space-y-4" })}
           >
             <figcaption className="text-caption font-mono uppercase tracking-widest text-ink-muted">
               Example feedback · Task 2, draft 2
@@ -166,7 +163,7 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
           </h2>
           <ol className="grid md:grid-cols-3 gap-6">
             {STEPS.map((step, i) => (
-              <li key={step.title} className="editorial-surface rounded-2xl p-6 space-y-2">
+              <li key={step.title} className={cardClasses({ padding: "lg", className: "space-y-2" })}>
                 <span className="font-mono text-label text-accent">0{i + 1}</span>
                 <h3 className="font-semibold">{step.title}</h3>
                 <p className="text-body text-ink-secondary">{step.body}</p>
@@ -176,7 +173,10 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
         </section>
 
         <section className="max-w-5xl mx-auto px-4 sm:px-6 pb-20">
-          <div className="editorial-surface rounded-2xl p-8 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <Card
+            padding="none"
+            className="p-8 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6"
+          >
             <div className="space-y-2">
               <h2 className="font-serif text-heading font-semibold">Find out your band today</h2>
               <p className="text-ink-secondary">
@@ -192,12 +192,12 @@ export function LandingPage({ plans, deleted = false }: { plans: PlanCatalog | n
             </div>
             <Link
               to="/signup"
-              className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg font-medium transition"
+              className={buttonVariants({ variant: "primary", size: "lg", className: "shrink-0" })}
             >
               Start writing free
               <ArrowRight className="w-4 h-4" />
             </Link>
-          </div>
+          </Card>
         </section>
       </main>
 

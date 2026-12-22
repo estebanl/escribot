@@ -6,8 +6,8 @@ import {
   Trash2,
   RotateCw,
   CheckCircle2,
-  X,
 } from "lucide-react";
+import { Button, Card, cardClasses, Dialog } from "@/components/ui";
 import { TEXT_LIMITS } from "@/lib/limits";
 
 export interface VaultItemRecord {
@@ -117,28 +117,23 @@ export function VaultClient({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
             id="toggle-flashcard-mode-btn"
-            type="button"
+            variant="primary"
             onClick={() => {
               setMode((m) => (m === "list" ? "flashcards" : "list"));
               setFlipped(false);
               setCardIndex(0);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer"
           >
             <Layers className="w-4 h-4" />
             <span>{mode === "list" ? "Flashcard Review" : "Back to Vault List"}</span>
-          </button>
+          </Button>
 
-          <button
-            type="button"
-            onClick={() => setAddOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface hover:bg-subtle text-label font-semibold text-ink cursor-pointer"
-          >
+          <Button variant="secondary" onClick={() => setAddOpen(true)}>
             <Plus className="w-4 h-4" />
             <span>Add Card</span>
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -167,7 +162,7 @@ export function VaultClient({
 
       {/* FLASHCARD REVIEW DECK (Great on Mobile & Desktop) */}
       {filterCriterion === "SPELLING" && !filtered.length ? (
-        <p className="editorial-surface rounded-2xl p-6 text-body text-ink-secondary">
+        <p className={cardClasses({ padding: "lg", className: "text-body text-ink-secondary" })}>
           No spelling mistakes saved yet. When the AI finds a misspelled word in
           your essay, it will appear here. You can also add a card yourself.
         </p>
@@ -180,9 +175,11 @@ export function VaultClient({
             <span>Mastery: {MASTERY_LABELS[activeCard.masteryLevel]}</span>
           </div>
 
-          <div
+          <Card
+            interactive
+            padding="none"
             onClick={() => setFlipped((f) => !f)}
-            className="editorial-surface rounded-2xl p-8 min-h-[270px] flex flex-col justify-between cursor-pointer select-none transition hover:border-line-strong"
+            className="p-8 min-h-[270px] flex flex-col justify-between cursor-pointer select-none"
           >
             <div className="flex items-center justify-between">
               <span
@@ -226,31 +223,29 @@ export function VaultClient({
                 ? "Rate your recall below to schedule next review"
                 : "Tap anywhere on card to flip"}
             </div>
-          </div>
+          </Card>
 
           {flipped && (
             <div className="grid grid-cols-3 gap-2.5">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={() => updateMastery(activeCard.id, 1)}
-                className="py-2.5 px-3 rounded-xl border border-line-strong bg-surface hover:bg-subtle text-label font-semibold text-warm cursor-pointer"
+                className="text-warm!"
               >
                 Still Slipping (1d)
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="secondary"
                 onClick={() => updateMastery(activeCard.id, 2)}
-                className="py-2.5 px-3 rounded-xl border border-line-strong bg-surface hover:bg-subtle text-label font-semibold text-ink cursor-pointer"
               >
                 Solid Recall (3d)
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="primary"
                 onClick={() => updateMastery(activeCard.id, 3)}
-                className="py-2.5 px-3 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-label font-semibold cursor-pointer"
               >
                 Mastered (7d)
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -258,9 +253,10 @@ export function VaultClient({
         /* VAULT LIST GRID */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filtered.map((item) => (
-            <article
+            <Card
+              as="article"
               key={item.id}
-              className="editorial-surface rounded-2xl p-5 flex flex-col justify-between gap-4"
+              className="flex flex-col justify-between gap-4"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
@@ -279,7 +275,7 @@ export function VaultClient({
                     type="button"
                     onClick={() => handleDelete(item.id)}
                     title="Remove from Vault"
-                    className="p-1 text-ink-muted hover:text-red-500 cursor-pointer"
+                    className="p-1 text-ink-muted hover:text-danger cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -318,110 +314,91 @@ export function VaultClient({
                   </span>
                 </button>
               </div>
-            </article>
+            </Card>
           ))}
         </div>
       )}
 
       {/* Manual Add Modal */}
-      {addOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-md editorial-surface rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-heading font-semibold text-ink">
-                Save Phrase or Error to Vault
-              </h2>
-              <button
-                type="button"
-                onClick={() => setAddOpen(false)}
-                className="p-1 text-ink-muted hover:text-ink cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateManual} className="space-y-3">
-              <div>
-                <label className="block text-label font-medium text-ink-secondary mb-1">
-                  Category
-                </label>
-                <select
-                  value={newCriterion}
-                  onChange={(e) => setNewCriterion(e.target.value)}
-                  className="field w-full"
-                >
-                  <option value="SPELLING">Spelling</option>
-                  <option value="L1">L1 Transfer (Spanish → English)</option>
-                  <option value="LR">LR · Academic Collocation / Hedging</option>
-                  <option value="CC">CC · Cohesive Linking</option>
-                  <option value="GRA">GRA · Clause &amp; Punctuation</option>
-                  <option value="TA_TR">TA/TR · Task Framing</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-label font-medium text-ink-secondary mb-1">
-                  {addingSpelling ? "Misspelled word" : "Band 6 / Flawed Phrasing"} *
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={newOriginal}
-                  maxLength={TEXT_LIMITS.vaultText}
-                  onChange={(e) => setNewOriginal(e.target.value)}
-                  placeholder={addingSpelling ? "e.g., goverment" : "e.g., Actually, governments spend a lot of money..."}
-                  className="field w-full"
-                />
-              </div>
-
-              <div>
-                <label className="block text-label font-medium text-ink-secondary mb-1">
-                  {addingSpelling ? "Correct spelling" : "Band 8.0+ Upgraded Phrasing"} *
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={newUpgraded}
-                  maxLength={TEXT_LIMITS.vaultText}
-                  onChange={(e) => setNewUpgraded(e.target.value)}
-                  placeholder={addingSpelling ? "e.g., government" : "e.g., Currently, municipal authorities allocate substantial capital..."}
-                  className="field w-full"
-                />
-              </div>
-
-              <div>
-                <label className="block text-label font-medium text-ink-secondary mb-1">
-                  Rule / Note
-                </label>
-                <input
-                  type="text"
-                  value={newExplanation}
-                  maxLength={TEXT_LIMITS.vaultText}
-                  onChange={(e) => setNewExplanation(e.target.value)}
-                  placeholder={addingSpelling ? "How to remember the spelling..." : "Why this upgrade scores higher..."}
-                  className="field w-full"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAddOpen(false)}
-                  className="px-4 py-2 rounded-lg border border-line text-label text-ink-secondary cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-accent text-accent-fg text-label font-semibold cursor-pointer"
-                >
-                  Save Card
-                </button>
-              </div>
-            </form>
+      <Dialog
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="Save Phrase or Error to Vault"
+        size="md"
+      >
+        <form onSubmit={handleCreateManual} className="space-y-3">
+          <div>
+            <label className="block text-label font-medium text-ink-secondary mb-1">
+              Category
+            </label>
+            <select
+              value={newCriterion}
+              onChange={(e) => setNewCriterion(e.target.value)}
+              className="field w-full"
+            >
+              <option value="SPELLING">Spelling</option>
+              <option value="L1">L1 Transfer (Spanish → English)</option>
+              <option value="LR">LR · Academic Collocation / Hedging</option>
+              <option value="CC">CC · Cohesive Linking</option>
+              <option value="GRA">GRA · Clause &amp; Punctuation</option>
+              <option value="TA_TR">TA/TR · Task Framing</option>
+            </select>
           </div>
-        </div>
-      )}
+
+          <div>
+            <label className="block text-label font-medium text-ink-secondary mb-1">
+              {addingSpelling ? "Misspelled word" : "Band 6 / Flawed Phrasing"} *
+            </label>
+            <input
+              required
+              type="text"
+              value={newOriginal}
+              maxLength={TEXT_LIMITS.vaultText}
+              onChange={(e) => setNewOriginal(e.target.value)}
+              placeholder={addingSpelling ? "e.g., goverment" : "e.g., Actually, governments spend a lot of money..."}
+              className="field w-full"
+            />
+          </div>
+
+          <div>
+            <label className="block text-label font-medium text-ink-secondary mb-1">
+              {addingSpelling ? "Correct spelling" : "Band 8.0+ Upgraded Phrasing"} *
+            </label>
+            <input
+              required
+              type="text"
+              value={newUpgraded}
+              maxLength={TEXT_LIMITS.vaultText}
+              onChange={(e) => setNewUpgraded(e.target.value)}
+              placeholder={addingSpelling ? "e.g., government" : "e.g., Currently, municipal authorities allocate substantial capital..."}
+              className="field w-full"
+            />
+          </div>
+
+          <div>
+            <label className="block text-label font-medium text-ink-secondary mb-1">
+              Rule / Note
+            </label>
+            <input
+              type="text"
+              value={newExplanation}
+              maxLength={TEXT_LIMITS.vaultText}
+              onChange={(e) => setNewExplanation(e.target.value)}
+              placeholder={addingSpelling ? "How to remember the spelling..." : "Why this upgrade scores higher..."}
+              className="field w-full"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="ghost" onClick={() => setAddOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary">
+              Save Card
+            </Button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   );
 }

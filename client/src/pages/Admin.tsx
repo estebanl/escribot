@@ -1,6 +1,7 @@
 import { Form, useLoaderData } from "react-router";
 import { CompPlanToggle } from "@/components/AdminActions";
 import { AppShell } from "@/components/AppShell";
+import { Button, Card, cardClasses } from "@/components/ui";
 import { loadJson, requireAdmin } from "@/lib/api";
 import type { PlanId } from "@/lib/plans";
 
@@ -49,11 +50,11 @@ function usd(n: number) {
 
 function Stat({ label, value, note }: { label: string; value: string | number; note?: string }) {
   return (
-    <div className="editorial-surface rounded-xl p-4">
+    <Card padding="sm" radius="xl">
       <p className="text-label text-ink-secondary">{label}</p>
       <p className="font-serif text-heading font-semibold text-ink mt-1">{value}</p>
       {note && <p className="text-label text-ink-muted mt-0.5">{note}</p>}
-    </div>
+    </Card>
   );
 }
 
@@ -110,12 +111,12 @@ export function AdminPage() {
                 aria-label="Search users by email"
                 className="field field-sm"
               />
-              <button className="h-9 px-3 rounded-lg border border-line-strong text-label cursor-pointer">
+              <Button type="submit" variant="secondary" size="sm">
                 Search
-              </button>
+              </Button>
             </Form>
           </div>
-          <div className="editorial-surface rounded-xl overflow-x-auto">
+          <Card padding="none" radius="xl" className="overflow-x-auto">
             <table className="w-full text-label">
               <thead className="text-left text-label text-ink-secondary border-b border-line">
                 <tr>
@@ -165,7 +166,7 @@ export function AdminPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </Card>
           <p className="text-label text-ink-muted">Showing up to 100, newest first.</p>
         </section>
 
@@ -174,7 +175,7 @@ export function AdminPage() {
           {recentErrors.length === 0 ? (
             <p className="text-body text-ink-secondary">No errors recorded in the last 30 days.</p>
           ) : (
-            <ul className="editorial-surface rounded-xl divide-y divide-line">
+            <ul className={cardClasses({ padding: "none", radius: "xl", className: "divide-y divide-line" })}>
               {recentErrors.map((e) => (
                 <li key={e.id} className="px-4 py-3 text-label">
                   <details>

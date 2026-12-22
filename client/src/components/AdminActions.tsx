@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useRevalidator } from "react-router";
+import { Button } from "@/components/ui";
 
 export function CompPlanToggle({ userId, compPro }: { userId: string; compPro: boolean }) {
   const { revalidate } = useRevalidator();
@@ -18,14 +19,15 @@ export function CompPlanToggle({ userId, compPro }: { userId: string; compPro: b
   }
 
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
+      variant="secondary"
       onClick={toggle}
       disabled={busy}
-      className="text-label px-2 py-1 rounded border border-line-strong hover:bg-subtle disabled:opacity-50 cursor-pointer whitespace-nowrap"
+      className="whitespace-nowrap"
     >
       {compPro ? "Remove comp Pro" : "Give comp Pro"}
-    </button>
+    </Button>
   );
 }
 
@@ -58,14 +60,14 @@ export function MigrateImagesButton({ count }: { count: number }) {
 
   return (
     <div className="flex items-center gap-3">
-      <button
-        type="button"
+      <Button
+        size="sm"
+        variant="primary"
         onClick={run}
         disabled={busy || count === 0}
-        className="px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-label font-medium disabled:opacity-50 cursor-pointer"
       >
         {busy ? "Moving..." : `Move ${count} inline image${count === 1 ? "" : "s"} to storage`}
-      </button>
+      </Button>
       {message && <span className="text-label text-ink-secondary">{message}</span>}
     </div>
   );

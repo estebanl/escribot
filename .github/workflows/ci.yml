@@ -52,6 +52,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+      - run: npm run check:ds
 
   dotnet:
     # The .NET server (server/). Uses no repository secrets: the one secret the app needs

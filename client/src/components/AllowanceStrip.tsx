@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { AlertTriangle, MailCheck, Sparkles } from "lucide-react";
+import { Button, buttonVariants, Card, Notice } from "@/components/ui";
 import { auth } from "@/lib/auth";
 
 /** This month's graded essays, as GET /api/pages/studio reports them. */
@@ -33,13 +34,17 @@ export function AllowanceStrip({ allowance, email }: { allowance: Allowance; ema
 
   if (allowance.keySource === "none") {
     return (
-      <div id="allowance-strip" role="status" className="editorial-surface rounded-xl p-4 flex items-start gap-3">
-        <AlertTriangle className="w-4 h-4 text-warm shrink-0 mt-0.5" />
+      <Notice
+        id="allowance-strip"
+        tone="warm"
+        className="bg-surface! border-line! shadow-card"
+        icon={<AlertTriangle className="w-4 h-4 text-warm" />}
+      >
         <p className="text-body text-ink-secondary">
           <strong className="text-ink font-semibold">Grading is unavailable right now.</strong> We&apos;re on it.
           You can keep writing and grade your essay later.
         </p>
-      </div>
+      </Notice>
     );
   }
 
@@ -52,10 +57,11 @@ export function AllowanceStrip({ allowance, email }: { allowance: Allowance; ema
       setResent(result && !result.error ? "sent" : "failed");
     }
     return (
-      <div
+      <Card
         id="allowance-strip"
-        className="editorial-surface rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4"
-        style={{ borderLeftColor: "var(--accent-primary)" }}
+        padding="sm"
+        radius="xl"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4 border-l-accent"
       >
         <div className="flex items-start gap-3">
           <MailCheck className="w-4 h-4 text-accent shrink-0 mt-0.5" />
@@ -69,17 +75,18 @@ export function AllowanceStrip({ allowance, email }: { allowance: Allowance; ema
           </p>
         </div>
         {resent !== "sent" && (
-          <button
-            type="button"
+          <Button
             id="resend-verification-button"
-            className="btn btn-sm btn-secondary shrink-0"
+            size="sm"
+            variant="secondary"
+            className="shrink-0"
             onClick={resend}
             disabled={resent === "busy"}
           >
             Resend email
-          </button>
+          </Button>
         )}
-      </div>
+      </Card>
     );
   }
 
@@ -89,12 +96,13 @@ export function AllowanceStrip({ allowance, email }: { allowance: Allowance; ema
   const out = left === 0;
 
   return (
-    <div
+    <Card
       id="allowance-strip"
-      className={`editorial-surface rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
-        out ? "border-l-4" : ""
+      padding="none"
+      radius="xl"
+      className={`px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+        out ? "border-l-4 border-l-accent" : ""
       }`}
-      style={out ? { borderLeftColor: "var(--accent-primary)" } : undefined}
     >
       <p className="text-body text-ink-secondary">
         {out ? (
@@ -112,7 +120,11 @@ export function AllowanceStrip({ allowance, email }: { allowance: Allowance; ema
       </p>
       {allowance.canUpgrade &&
         (out ? (
-          <Link to="/pricing" id="allowance-upgrade-link" className="btn btn-sm btn-primary shrink-0">
+          <Link
+            to="/pricing"
+            id="allowance-upgrade-link"
+            className={buttonVariants({ variant: "primary", size: "sm", className: "shrink-0" })}
+          >
             <Sparkles className="w-3.5 h-3.5" />
             Upgrade to Pro
           </Link>
@@ -127,6 +139,6 @@ export function AllowanceStrip({ allowance, email }: { allowance: Allowance; ema
               : `Get Pro for ${allowance.proEvaluationsPerMonth} a month`}
           </Link>
         ))}
-    </div>
+    </Card>
   );
 }

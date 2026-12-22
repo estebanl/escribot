@@ -15,8 +15,10 @@ import {
   Tooltip,
   Legend,
 } from "recharts";
-import { ZoomIn, X, Compass, BarChart2, FileText } from "lucide-react";
+import { ZoomIn, Compass, BarChart2, FileText } from "lucide-react";
+import { Dialog } from "@/components/ui";
 import { normalizeChartSpec } from "@/lib/chart-utils";
+import { EXAM_CHART_CHROME, EXAM_CHART_PALETTE } from "@/lib/theme-tokens";
 import { ProcessDiagram } from "./ProcessDiagram";
 import type {
   ChartSpec,
@@ -24,15 +26,6 @@ import type {
   MapFeatureCategory,
   MapZoneId,
 } from "@/lib/types";
-
-const CHART_PALETTE = [
-  "#16656e", // Oxford Teal
-  "#c55e1b", // Terracotta Amber
-  "#2b7a52", // Forest Emerald
-  "#475569", // Slate Ink
-  "#9a6b25", // Ochre Gold
-  "#9e3a2b", // Brick Crimson
-];
 
 const MAP_CATEGORY_STYLES: Record<
   MapFeatureCategory,
@@ -197,17 +190,17 @@ function SpecContent({
           <ResponsiveContainer width="100%" height="100%">
             {spec.kind === "line" ? (
               <LineChart data={spec.data} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey={spec.xAxisKey} tick={{ fontSize: 12, fill: "#334155" }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={EXAM_CHART_CHROME.grid} />
+                <XAxis dataKey={spec.xAxisKey} tick={{ fontSize: 12, fill: EXAM_CHART_CHROME.axis }} />
                 <YAxis
                   unit={yUnit}
-                  tick={{ fontSize: 12, fill: "#334155" }}
+                  tick={{ fontSize: 12, fill: EXAM_CHART_CHROME.axis }}
                   width="auto"
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#ffffff",
-                    borderColor: "#cbd5e1",
+                    backgroundColor: EXAM_CHART_CHROME.tooltipBg,
+                    borderColor: EXAM_CHART_CHROME.tooltipBorder,
                     fontSize: "12px",
                     borderRadius: "8px",
                   }}
@@ -219,7 +212,7 @@ function SpecContent({
                     type="monotone"
                     dataKey={s.key}
                     name={s.label}
-                    stroke={s.color || CHART_PALETTE[i % CHART_PALETTE.length]}
+                    stroke={s.color || EXAM_CHART_PALETTE[i % EXAM_CHART_PALETTE.length]}
                     strokeWidth={2.5}
                     dot={{ r: 3.5 }}
                     activeDot={{ r: 5 }}
@@ -228,17 +221,17 @@ function SpecContent({
               </LineChart>
             ) : spec.kind === "bar" ? (
               <BarChart data={spec.data} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey={spec.xAxisKey} tick={{ fontSize: 12, fill: "#334155" }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={EXAM_CHART_CHROME.grid} />
+                <XAxis dataKey={spec.xAxisKey} tick={{ fontSize: 12, fill: EXAM_CHART_CHROME.axis }} />
                 <YAxis
                   unit={yUnit}
-                  tick={{ fontSize: 12, fill: "#334155" }}
+                  tick={{ fontSize: 12, fill: EXAM_CHART_CHROME.axis }}
                   width="auto"
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#ffffff",
-                    borderColor: "#cbd5e1",
+                    backgroundColor: EXAM_CHART_CHROME.tooltipBg,
+                    borderColor: EXAM_CHART_CHROME.tooltipBorder,
                     fontSize: "12px",
                     borderRadius: "8px",
                   }}
@@ -249,32 +242,32 @@ function SpecContent({
                     key={s.key}
                     dataKey={s.key}
                     name={s.label}
-                    fill={s.color || CHART_PALETTE[i % CHART_PALETTE.length]}
+                    fill={s.color || EXAM_CHART_PALETTE[i % EXAM_CHART_PALETTE.length]}
                     radius={[4, 4, 0, 0]}
                   />
                 ))}
               </BarChart>
             ) : (
               <ComposedChart data={spec.data} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey={spec.xAxisKey} tick={{ fontSize: 12, fill: "#334155" }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={EXAM_CHART_CHROME.grid} />
+                <XAxis dataKey={spec.xAxisKey} tick={{ fontSize: 12, fill: EXAM_CHART_CHROME.axis }} />
                 <YAxis
                   yAxisId="left"
                   unit={yUnit ? ` ${yUnit}` : undefined}
-                  tick={{ fontSize: 12, fill: "#334155" }}
+                  tick={{ fontSize: 12, fill: EXAM_CHART_CHROME.axis }}
                   width="auto"
                 />
                 <YAxis
                   yAxisId="right"
                   orientation="right"
                   unit={spec.yAxisRightUnit || "%"}
-                  tick={{ fontSize: 12, fill: "#334155" }}
+                  tick={{ fontSize: 12, fill: EXAM_CHART_CHROME.axis }}
                   width="auto"
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#ffffff",
-                    borderColor: "#cbd5e1",
+                    backgroundColor: EXAM_CHART_CHROME.tooltipBg,
+                    borderColor: EXAM_CHART_CHROME.tooltipBorder,
                     fontSize: "12px",
                     borderRadius: "8px",
                   }}
@@ -287,7 +280,7 @@ function SpecContent({
                       yAxisId={s.yAxisId || "left"}
                       dataKey={s.key}
                       name={s.label}
-                      fill={s.color || CHART_PALETTE[i % CHART_PALETTE.length]}
+                      fill={s.color || EXAM_CHART_PALETTE[i % EXAM_CHART_PALETTE.length]}
                       radius={[4, 4, 0, 0]}
                       barSize={28}
                     />
@@ -298,7 +291,7 @@ function SpecContent({
                       type="monotone"
                       dataKey={s.key}
                       name={s.label}
-                      stroke={s.color || CHART_PALETTE[i % CHART_PALETTE.length]}
+                      stroke={s.color || EXAM_CHART_PALETTE[i % EXAM_CHART_PALETTE.length]}
                       strokeWidth={2.5}
                       dot={{ r: 4 }}
                     />
@@ -350,13 +343,18 @@ function SpecContent({
                       {chart.slices.map((_, idx) => (
                         <Cell
                           key={idx}
-                          fill={CHART_PALETTE[idx % CHART_PALETTE.length]}
+                          fill={EXAM_CHART_PALETTE[idx % EXAM_CHART_PALETTE.length]}
                         />
                       ))}
                     </Pie>
                     <Tooltip
                       formatter={(val) => `${val}${spec.unit}`}
-                      contentStyle={{ fontSize: "12px", borderRadius: "8px" }}
+                      contentStyle={{
+                        backgroundColor: EXAM_CHART_CHROME.tooltipBg,
+                        borderColor: EXAM_CHART_CHROME.tooltipBorder,
+                        fontSize: "12px",
+                        borderRadius: "8px",
+                      }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -371,7 +369,7 @@ function SpecContent({
                       <span
                         className="w-2.5 h-2.5 rounded-xs shrink-0"
                         style={{
-                          backgroundColor: CHART_PALETTE[idx % CHART_PALETTE.length],
+                          backgroundColor: EXAM_CHART_PALETTE[idx % EXAM_CHART_PALETTE.length],
                         }}
                       />
                       <span className="truncate">{s.name}</span>
@@ -596,30 +594,21 @@ export function TaskVisualRenderer({
         </button>
       </div>
 
-      {zoomed && (
-        <div
-          onClick={() => setZoomed(false)}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-w-5xl w-full bg-white rounded-2xl p-4 shadow-2xl"
-          >
-            <button
-              type="button"
-              onClick={() => setZoomed(false)}
-              className="absolute top-3 right-3 p-2 rounded-full bg-slate-900 text-white hover:bg-slate-700 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <img
-              src={imageDataUrl!}
-              alt={imageAlt}
-              className="w-full max-h-[84vh] object-contain mx-auto"
-            />
-          </div>
-        </div>
-      )}
+      <Dialog
+        open={zoomed}
+        onClose={() => setZoomed(false)}
+        title={<span className="text-slate-900">{spec?.title || "Task 1 Visual"}</span>}
+        size="2xl"
+        closeOnBackdrop
+        className="bg-white text-slate-900 border-slate-200"
+        bodyClassName="p-4"
+      >
+        <img
+          src={imageDataUrl!}
+          alt={imageAlt}
+          className="w-full max-h-[calc(100dvh-9rem)] object-contain mx-auto"
+        />
+      </Dialog>
     </div>
   );
 
