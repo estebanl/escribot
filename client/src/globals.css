@@ -1,8 +1,11 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
 
-* {
-  border-color: var(--border-subtle);
+/* In the base layer, so border color utilities (border-accent, border-danger, ...) win over it */
+@layer base {
+  * {
+    border-color: var(--border-subtle);
+  }
 }
 
 body {

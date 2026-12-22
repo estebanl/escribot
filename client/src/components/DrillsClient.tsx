@@ -352,7 +352,7 @@ export function DrillsClient({
                 variant="secondary"
                 size="sm"
                 onClick={backToDrills}
-                className="shrink-0 px-2 sm:px-3"
+                className="shrink-0 px-2! sm:px-3!"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span className="hidden sm:inline">All drills</span>
@@ -529,7 +529,7 @@ export function DrillsClient({
                   {isActive ? (
                     <Badge
                       tone="accent"
-                      className="bg-accent text-accent-fg border-transparent font-mono uppercase font-semibold"
+                      className="bg-accent! text-accent-fg! border-transparent! font-mono uppercase font-semibold"
                     >
                       In progress
                     </Badge>
@@ -650,7 +650,7 @@ export function DrillsClient({
               onClick={() => launchDrill(challenge.drillType)}
               title="Load another variation"
               aria-label="Load another variation"
-              className="shrink-0 px-2"
+              className="shrink-0 px-2!"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </Button>

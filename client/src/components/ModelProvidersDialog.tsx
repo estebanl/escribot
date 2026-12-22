@@ -43,6 +43,9 @@ export function ModelProvidersDialog({ providers, onClose, onChanged }: Props) {
       }}
       title="Model providers"
       size="lg"
+      closeOnBackdrop
+      // Room for the open picker, which the scrolling body would otherwise cut off.
+      bodyClassName={pickerOpen ? "min-h-[min(29rem,calc(100dvh-9rem))]" : undefined}
     >
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">

@@ -402,7 +402,6 @@ export function StudioHomeClient({
                               aria-label={`Edit ${prompt.title}`}
                               title="Edit task"
                               onClick={() => setEditingPrompt(prompt)}
-                              className="px-2"
                             >
                               <Pencil className="w-3.5 h-3.5 text-ink-secondary" />
                             </Button>
@@ -413,7 +412,6 @@ export function StudioHomeClient({
                               aria-label={`Delete ${prompt.title}`}
                               title="Delete task"
                               onClick={() => setDeletingPrompt(prompt)}
-                              className="px-2"
                             >
                               <Trash2 className="w-3.5 h-3.5 text-ink-secondary" />
                             </Button>

@@ -24,19 +24,17 @@ export function Tabs<T extends string>({
   className,
 }: TabsProps<T>) {
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (e.key === "ArrowRight") {
-      e.preventDefault();
-      onChange(items[(index + 1) % items.length].value);
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      onChange(items[(index - 1 + items.length) % items.length].value);
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      onChange(items[0].value);
-    } else if (e.key === "End") {
-      e.preventDefault();
-      onChange(items[items.length - 1].value);
-    }
+    let next: number;
+    if (e.key === "ArrowRight") next = (index + 1) % items.length;
+    else if (e.key === "ArrowLeft") next = (index - 1 + items.length) % items.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = items.length - 1;
+    else return;
+
+    e.preventDefault();
+    // Focus follows the selection, so the next arrow press starts from the new tab.
+    (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
+    onChange(items[next].value);
   };
 
   return (

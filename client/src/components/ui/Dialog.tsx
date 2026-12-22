@@ -1,14 +1,15 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "./cn";
 
-export type DialogSize = "sm" | "md" | "lg" | "xl";
+export type DialogSize = "sm" | "md" | "lg" | "xl" | "2xl";
 
 const SIZES: Record<DialogSize, string> = {
   sm: "max-w-sm",
   md: "max-w-lg",
   lg: "max-w-2xl",
   xl: "max-w-3xl",
+  "2xl": "max-w-5xl",
 };
 
 export interface DialogProps {
@@ -17,7 +18,10 @@ export interface DialogProps {
   title?: ReactNode;
   description?: ReactNode;
   size?: DialogSize;
+  /** Whether Escape and the close button close the dialog. */
   dismissible?: boolean;
+  /** Also close on a click outside. Leave off for forms, where a stray click would lose typed text. */
+  closeOnBackdrop?: boolean;
   showCloseButton?: boolean;
   footer?: ReactNode;
   className?: string;
@@ -26,38 +30,39 @@ export interface DialogProps {
   children: ReactNode;
 }
 
-export function Dialog({
-  open,
+/** Mounted only while open, so every close path gives focus back to whatever opened it. */
+export function Dialog({ open, ...props }: DialogProps) {
+  return open ? <OpenDialog {...props} /> : null;
+}
+
+function OpenDialog({
   onClose,
   title,
   description,
   size = "md",
   dismissible = true,
+  closeOnBackdrop = false,
   showCloseButton = true,
   footer,
   className,
   bodyClassName,
   ariaLabel,
   children,
-}: DialogProps) {
+}: Omit<DialogProps, "open">) {
   const ref = useRef<HTMLDialogElement>(null);
+  // A drag that starts inside (selecting text) and ends outside also fires a click on the backdrop.
+  const pressedBackdrop = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
 
-  useEffect(() => {
+  // A layout effect, because its cleanup runs before the element leaves the page:
+  // close() returns focus to the opener only while the dialog is still attached.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-
-    if (open) {
-      if (!dialog.open) {
-        dialog.showModal();
-      }
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  if (!open) return null;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
 
   return (
     <dialog
@@ -70,8 +75,11 @@ export function Dialog({
         e.preventDefault();
         if (dismissible) onClose();
       }}
+      onMouseDown={(e) => {
+        pressedBackdrop.current = e.target === ref.current;
+      }}
       onClick={(e) => {
-        if (dismissible && e.target === ref.current) {
+        if (closeOnBackdrop && pressedBackdrop.current && e.target === ref.current) {
           onClose();
         }
       }}

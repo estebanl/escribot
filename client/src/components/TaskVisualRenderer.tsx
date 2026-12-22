@@ -597,15 +597,16 @@ export function TaskVisualRenderer({
       <Dialog
         open={zoomed}
         onClose={() => setZoomed(false)}
-        title={spec?.title || "Task 1 Visual"}
-        size="xl"
+        title={<span className="text-slate-900">{spec?.title || "Task 1 Visual"}</span>}
+        size="2xl"
+        closeOnBackdrop
         className="bg-white text-slate-900 border-slate-200"
         bodyClassName="p-4"
       >
         <img
           src={imageDataUrl!}
           alt={imageAlt}
-          className="w-full max-h-[80vh] object-contain mx-auto"
+          className="w-full max-h-[calc(100dvh-9rem)] object-contain mx-auto"
         />
       </Dialog>
     </div>

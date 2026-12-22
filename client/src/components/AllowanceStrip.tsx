@@ -37,7 +37,7 @@ export function AllowanceStrip({ allowance, email }: { allowance: Allowance; ema
       <Notice
         id="allowance-strip"
         tone="warm"
-        className="bg-surface border-line shadow-card"
+        className="bg-surface! border-line! shadow-card"
         icon={<AlertTriangle className="w-4 h-4 text-warm" />}
       >
         <p className="text-body text-ink-secondary">

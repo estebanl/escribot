@@ -12,13 +12,13 @@ export interface ButtonStyleOptions {
 }
 
 const BASE =
-  "inline-flex items-center justify-center rounded-lg border border-transparent text-label font-medium text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:opacity-100 disabled:bg-subtle disabled:border-line disabled:text-ink-muted disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center rounded-lg border text-label font-medium text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:opacity-100 disabled:bg-subtle disabled:border-line disabled:text-ink-muted disabled:cursor-not-allowed";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-fg hover:bg-accent-hover",
+  primary: "border-transparent bg-accent text-accent-fg hover:bg-accent-hover",
   secondary: "bg-surface border-line-strong text-ink hover:bg-subtle",
-  ghost: "bg-transparent text-ink-secondary hover:bg-subtle hover:text-ink",
-  danger: "bg-danger text-white hover:brightness-95",
+  ghost: "border-transparent bg-transparent text-ink-secondary hover:bg-subtle hover:text-ink",
+  danger: "border-transparent bg-danger text-white hover:brightness-95",
 };
 
 const SIZES: Record<ButtonSize, string> = {

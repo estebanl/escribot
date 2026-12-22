@@ -38,7 +38,7 @@ All interactive primitives are zero-dependency React 19 + Tailwind 4 components 
 | :--- | :--- | :--- |
 | `Button` / `buttonVariants` | Actions and button-styled `<Link>`s | `variant` (`primary`, `secondary`, `ghost`, `danger`), `size` (`sm`, `md`, `lg`), `fullWidth` |
 | `Card` / `cardClasses` | Elevated content surfaces | `as`, `padding` (`none`, `sm`, `md`, `lg`), `radius` (`xl`, `2xl`), `interactive` |
-| `Dialog` | Native `<dialog>` modal (`showModal()`) | `open`, `onClose`, `title`, `description`, `size` (`sm`–`xl`), `footer`, `dismissible` |
+| `Dialog` | Native `<dialog>` modal (`showModal()`) | `open`, `onClose`, `title`, `description`, `size` (`sm`–`2xl`), `footer`, `dismissible`, `closeOnBackdrop` (off by default; leave off for forms) |
 | `Field`, `Input`, `Select`, `Textarea` | Unified 44px (`md`) and 36px (`sm`) form controls | `label`, `htmlFor`, `hint`, `error`, `fieldSize` |
 | `Notice` | Inline & banner feedback (`role="status"` / `"alert"`) | `tone` (`info`, `accent`, `warm`, `success`, `danger`), `title`, `icon`, `actions`, `onDismiss` |
 | `Badge` | Compact status/category pills | `tone` (`neutral`, `accent`, `warm`, `success`, `danger`), `size` (`sm`, `md`) |
@@ -46,6 +46,8 @@ All interactive primitives are zero-dependency React 19 + Tailwind 4 components 
 | `ProgressBar` | Accessible progress meter | `value`, `max`, `tone`, `label` |
 | `EmptyState` | Centered zero-data card | `icon`, `title`, `description`, `action` |
 | `SectionHeader` | Consistent page/section heading with optional action | `eyebrow`, `title`, `description`, `action`, `as` |
+
+**Overriding a primitive's own classes:** `cn` only joins class names, so which of two competing utilities wins depends on their order in the generated CSS, not in `className`. Prefer a prop or variant. When you must replace a class the primitive already sets, mark yours important with a trailing `!` (`text-danger!`, `bg-surface!`).
 
 ---
 

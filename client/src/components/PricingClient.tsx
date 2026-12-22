@@ -205,7 +205,7 @@ export function PricingClient({
         <Card
           as="section"
           padding="none"
-          className={`p-6 sm:p-7 flex flex-col gap-5 border-2 border-accent ${
+          className={`p-6 sm:p-7 flex flex-col gap-5 border-2 border-accent! ${
             viewer === "free" ? "order-first md:order-none" : ""
           }`}
         >

@@ -22,7 +22,7 @@ export function PublicHeader() {
           </Link>
           <Link
             to="/signup"
-            className={buttonVariants({ variant: "primary", size: "sm", className: "hidden sm:inline-flex px-3.5 min-h-9" })}
+            className={buttonVariants({ variant: "primary", size: "sm", className: "max-sm:hidden px-3.5 min-h-9" })}
           >
             Get started
           </Link>

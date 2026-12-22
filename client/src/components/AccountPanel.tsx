@@ -90,7 +90,7 @@ export function AccountPanel({
                 id="delete-account-button"
                 variant="secondary"
                 onClick={() => setConfirming(true)}
-                className="shrink-0 border-danger text-danger hover:bg-danger-soft"
+                className="shrink-0 border-danger! text-danger! hover:bg-danger-soft!"
               >
                 <Trash2 className="w-4 h-4" />
                 Delete account

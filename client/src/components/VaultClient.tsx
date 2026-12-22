@@ -230,7 +230,7 @@ export function VaultClient({
               <Button
                 variant="secondary"
                 onClick={() => updateMastery(activeCard.id, 1)}
-                className="text-warm"
+                className="text-warm!"
               >
                 Still Slipping (1d)
               </Button>

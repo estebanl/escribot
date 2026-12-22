@@ -656,7 +656,7 @@ export function CoachWorkspace({
             className={buttonVariants({
               variant: "secondary",
               size: "sm",
-              className: "px-2.5 shrink-0",
+              className: "px-2.5! shrink-0",
             })}
           >
             <ArrowLeft className="w-4 h-4" />
@@ -756,7 +756,7 @@ export function CoachWorkspace({
                 variant="ghost"
                 size="sm"
                 onClick={() => setRestoredNotice(false)}
-                className="text-accent"
+                className="enabled:text-accent"
               >
                 Keep
               </Button>
@@ -993,14 +993,14 @@ export function CoachWorkspace({
                     <Notice
                       tone="warm"
                       icon={<AlertTriangle className="w-3.5 h-3.5 text-warm" />}
-                      className="p-2.5"
+                      className="p-2.5!"
                       actions={
                         <Button
                           variant="ghost"
                           size="sm"
                           disabled={checkingOutline || !outline.thesisOrOverview.trim()}
                           onClick={handleValidateOutline}
-                          className="text-accent"
+                          className="enabled:text-accent"
                         >
                           Re-validate
                         </Button>
@@ -1203,7 +1203,7 @@ export function CoachWorkspace({
                   value={wordCount}
                   max={minWords}
                   label="Word count progress"
-                  className="w-28"
+                  className="w-28!"
                 />
                 {lastLocalSave && (
                   <span

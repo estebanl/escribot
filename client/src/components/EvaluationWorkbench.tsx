@@ -734,7 +734,7 @@ export function EvaluationWorkbench({
               </div>
             </Card>
 
-            <Card padding="lg" className="space-y-3 border-accent/40">
+            <Card padding="lg" className="space-y-3 border-accent/40!">
               <div className="flex items-center justify-between pb-2 border-b border-line">
                 <span className="text-caption font-mono uppercase font-semibold text-accent">
                   Your Arguments Elevated to Band 8.0+

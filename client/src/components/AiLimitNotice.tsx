@@ -79,7 +79,7 @@ export function AiLimitNotice({
     <Notice
       id={id}
       tone="accent"
-      className="bg-surface border-line border-l-4 border-l-accent shadow-card sm:p-5"
+      className="bg-surface! border-line! border-l-4 border-l-accent! shadow-card sm:p-5"
       title={TITLES[limit.code]}
       icon={
         limit.code === "verification_required" ? (
