@@ -79,6 +79,8 @@ internal static class PageEndpoints
     /// <summary>The operator details the legal pages show: <c>SITE_OPERATOR</c>, <c>SUPPORT_EMAIL</c> and <c>SITE_JURISDICTION</c>.</summary>
     private static IResult GetPublicConfig(IConfiguration configuration, PlanCatalog catalog) => Results.Json(new JsonObject
     {
+        // The commit the image was built from (null in local runs), for the release pipeline.
+        ["release"] = Setting(configuration, "App:Release"),
         ["site"] = new JsonObject
         {
             ["operator"] = Setting(configuration, "SITE_OPERATOR") ?? "the operator of Escribot",

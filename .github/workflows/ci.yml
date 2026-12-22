@@ -1,9 +1,9 @@
 name: CI
 
+# Pull requests, and every merge to main as part of the release (deploy.yml).
 on:
+  workflow_call:
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
@@ -138,3 +138,14 @@ jobs:
         env:
           ISOLATION_TEST_IMAGE: escribot-api:ci
         run: dotnet test --no-build --configuration Release --filter "Category=Image" --logger "console;verbosity=normal"
+
+  infra:
+    # The Azure files only run for real in production, so at least check that they compile.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: az bicep build --file infra/main.bicep --stdout > /dev/null
+      - run: node --test infra/dev-budget/handler.test.mjs

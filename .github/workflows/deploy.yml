@@ -1,29 +1,50 @@
-name: Deploy to Azure
+name: Release
 
+# Every merge to main goes to dev, is checked there, and then goes to production:
+#
+#   checks (CI) ─────────────┐
+#   build ─ dev ─ dev-checks ┴─ deploy (Azure) ─ web (Cloudflare)
+#
+# One image, built once, runs in both places; only the settings differ. To put an earlier
+# version back, run this workflow by hand with its commit (see docs/development.md).
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Earlier commit to put back in production (full SHA). Skips dev. Leave empty for a normal release.
+        required: false
+        type: string
 
 permissions:
   contents: read
 
+# One release at a time. A newer merge replaces one still waiting, and includes it.
 concurrency:
   group: production-deploy
   cancel-in-progress: false
 
 jobs:
+  checks:
+    if: github.ref == 'refs/heads/main' && !inputs.commit
+    uses: ./.github/workflows/ci.yml
+
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
     outputs:
       image: ${{ steps.meta.outputs.image }}
+      commit: ${{ steps.meta.outputs.commit }}
     steps:
       - uses: actions/checkout@v7
         with:
+          # The whole history, to check that a commit to put back was released from main.
+          fetch-depth: ${{ inputs.commit && '0' || '1' }}
           persist-credentials: false
 
       - name: Log in to GitHub Container Registry
@@ -33,19 +54,38 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Compute lowercase image name
+      - name: Name the image
         id: meta
+        env:
+          EARLIER_COMMIT: ${{ inputs.commit }}
         run: |
-          repo_lower=$(printf '%s' "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          echo "repo_lower=${repo_lower}" >> "$GITHUB_OUTPUT"
-          echo "image=ghcr.io/${repo_lower}:sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          commit="${EARLIER_COMMIT:-$GITHUB_SHA}"
+          if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Give the full 40-character commit SHA."
+            exit 1
+          fi
+          repo_lower=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          image="ghcr.io/${repo_lower}:sha-${commit::12}"
+          if [ -n "$EARLIER_COMMIT" ]; then
+            git merge-base --is-ancestor "$commit" HEAD || { echo "::error::${commit} is not on main."; exit 1; }
+            docker manifest inspect "$image" > /dev/null || { echo "::error::There is no image for ${commit}. It was never released."; exit 1; }
+          fi
+          {
+            echo "repo_lower=${repo_lower}"
+            echo "commit=${commit}"
+            echo "image=${image}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Build and push container image
+        if: ${{ !inputs.commit }}
         uses: docker/build-push-action@v7
         with:
           context: .
           file: server/Dockerfile
           push: true
+          build-args: |
+            RELEASE=${{ github.sha }}
           tags: |
             ghcr.io/${{ steps.meta.outputs.repo_lower }}:sha-${{ github.sha }}
             ghcr.io/${{ steps.meta.outputs.repo_lower }}:latest
@@ -53,9 +93,176 @@ jobs:
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
 
-  deploy:
+  dev:
+    # Dev runs on Google Cloud Run. See docs/development.md.
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    environment:
+      name: development
+      url: ${{ vars.PUBLIC_URL }}
+    outputs:
+      stopped: ${{ steps.budget.outputs.stopped }}
+      url: ${{ vars.PUBLIC_URL }}
+    env:
+      PROJECT_ID: ${{ secrets.DEV_PROJECT_ID }}
+      REGION: ${{ secrets.DEV_REGION }}
+      SERVICE: ${{ secrets.DEV_SERVICE }}
+      IMAGE: ${{ secrets.DEV_IMAGE }}
+      PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+      FIRESTORE_DATABASE: ${{ secrets.DEV_FIRESTORE_DATABASE }}
+      FILES_BUCKET: ${{ secrets.DEV_FILES_BUCKET }}
+      RUNTIME_SERVICE_ACCOUNT: ${{ secrets.DEV_RUNTIME_SERVICE_ACCOUNT }}
+      ENCRYPTION_SECRET: ${{ secrets.DEV_ENCRYPTION_SECRET }}
+      RELEASE_IMAGE: ${{ needs.build.outputs.image }}
+    steps:
+      - name: Check the settings
+        run: |
+          for key in PROJECT_ID REGION SERVICE IMAGE PUBLIC_URL FIRESTORE_DATABASE FILES_BUCKET RUNTIME_SERVICE_ACCOUNT ENCRYPTION_SECRET; do
+            test -n "${!key}" || { echo "::error::Missing $key in the development environment."; exit 1; }
+          done
+          test "$PUBLIC_URL" = "https://dev.escribot.lorolabs.com"
+
+      # Also mask the numeric project and registry path when tools print fragments.
+      - name: Mask derived identifiers
+        env:
+          PROVIDER: ${{ secrets.DEV_WORKLOAD_IDENTITY_PROVIDER }}
+        run: |
+          [[ "$PROVIDER" =~ ^projects/([0-9]+)/ ]] || exit 1
+          echo "::add-mask::${BASH_REMATCH[1]}"
+          echo "::add-mask::${IMAGE%/*}"
+
+      # Writes a credentials file into the workspace, so there must be nothing to check out after it.
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.DEV_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.DEV_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: See whether the budget has stopped dev
+        id: budget
+        # The budget handler (infra/dev-budget) stops dev with manual scaling to zero.
+        # Production then goes ahead on CI alone. Anything else unexpected is a failure.
+        run: |
+          set -euo pipefail
+          if ! gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format=json > "$RUNNER_TEMP/service.json" 2>/dev/null; then
+            echo "::error::Cannot read the dev service. Check the deployer's access to Google Cloud."
+            exit 1
+          fi
+          state=$(jq -r '.metadata.annotations as $a
+            | ($a["run.googleapis.com/scalingMode"] // "automatic" | ascii_downcase) as $mode
+            | if $mode == "automatic" then "running"
+              elif $mode == "manual" and ($a["run.googleapis.com/manualInstanceCount"] // "0") == "0" then "stopped"
+              else "unknown" end' "$RUNNER_TEMP/service.json")
+          case "$state" in
+            running) echo "stopped=false" >> "$GITHUB_OUTPUT" ;;
+            stopped)
+              echo "stopped=true" >> "$GITHUB_OUTPUT"
+              echo "::warning::The monthly budget has stopped dev, so this release was not tried there. Production goes ahead if CI passes. See docs/development.md to resume dev."
+              ;;
+            *) echo "::error::The dev service has an unexpected scaling setting."; exit 1 ;;
+          esac
+
+      - name: Copy the image to Google's registry
+        if: steps.budget.outputs.stopped == 'false'
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker pull --quiet "$RELEASE_IMAGE"
+          docker tag "$RELEASE_IMAGE" "$IMAGE:sha-$GITHUB_SHA"
+          docker push --quiet "$IMAGE:sha-$GITHUB_SHA"
+
+      - name: Deploy
+        if: steps.budget.outputs.stopped == 'false'
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.DEV_GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET_NAME: ${{ secrets.DEV_GOOGLE_CLIENT_SECRET_NAME }}
+          GEMINI_SECRET_NAME: ${{ secrets.DEV_GEMINI_SECRET_NAME }}
+        run: |
+          set -euo pipefail
+          secrets="App__EncryptionSecret=${ENCRYPTION_SECRET}:latest"
+          vars="HTTP_PORTS=8080,App__PublicUrl=${PUBLIC_URL},App__TrustForwardedHeaders=true,App__PreventIndexing=true"
+          vars="${vars},Storage__Provider=google,Storage__GoogleProjectId=${PROJECT_ID}"
+          vars="${vars},Storage__FirestoreDatabaseId=${FIRESTORE_DATABASE},Storage__FilesBucket=${FILES_BUCKET}"
+          if [[ -n "$GOOGLE_CLIENT_ID" || -n "$GOOGLE_CLIENT_SECRET_NAME" ]]; then
+            test -n "$GOOGLE_CLIENT_ID" && test -n "$GOOGLE_CLIENT_SECRET_NAME" || { echo "::error::Set both Google sign-in values or neither."; exit 1; }
+            vars="${vars},GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}"
+            secrets="${secrets},GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET_NAME}:latest"
+          fi
+          if [[ -n "$GEMINI_SECRET_NAME" ]]; then
+            secrets="${secrets},GEMINI_API_KEY=${GEMINI_SECRET_NAME}:latest"
+          fi
+
+          # Cloud Run prints a generated service URL containing infrastructure IDs.
+          if ! gcloud run deploy "$SERVICE" \
+            --project "$PROJECT_ID" --region "$REGION" --image "$IMAGE:sha-$GITHUB_SHA" \
+            --service-account "$RUNTIME_SERVICE_ACCOUNT" \
+            --cpu 1 --memory 1Gi --min-instances 0 --max-instances 2 --port 8080 \
+            --set-env-vars "$vars" --set-secrets "$secrets" \
+            --quiet --format=none >/dev/null 2>&1; then
+            echo "::error::Deployment failed. Check Cloud Run and the project audit logs."
+            exit 1
+          fi
+
+  dev-checks:
+    needs: dev
+    if: needs.dev.outputs.stopped == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_URL: ${{ needs.dev.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Healthy, and running this release
+        run: |
+          for _ in $(seq 1 12); do
+            if curl --max-time 30 -fsS -o /dev/null "${BASE_URL}/health"; then
+              release=$(curl --max-time 30 -fsS "${BASE_URL}/api/config" | jq -r .release)
+              if [ "$release" = "$GITHUB_SHA" ]; then echo "Dev runs ${release}."; exit 0; fi
+              echo "Dev still answers as ${release}."
+            fi
+            sleep 5
+          done
+          echo "::error::Dev did not become healthy on ${GITHUB_SHA}."
+          exit 1
+
+      - name: Main flows and tenant isolation
+        run: node scripts/test-isolation.mjs
+
+      - name: Sign up and write in the Builder in a browser
+        working-directory: e2e
+        run: npm ci --no-audit --no-fund && npm run smoke
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: smoke-failure
+          path: e2e/smoke-failure.png
+          if-no-files-found: ignore
+
+  deploy:
+    needs: [checks, build, dev, dev-checks]
+    # Runs once CI and the dev checks have passed. Two cases skip some of them: the budget has
+    # stopped dev (CI must still pass), and putting back an earlier commit.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && (
+        inputs.commit ||
+        (needs.checks.result == 'success' && needs.dev.result == 'success' &&
+          (needs.dev-checks.result == 'success' || needs.dev.outputs.stopped == 'true'))
+      )
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -117,7 +324,7 @@ jobs:
           STRIPE_PRICE_PRO_YEARLY: ${{ vars.STRIPE_PRICE_PRO_YEARLY }}
           STRIPE_PRICE_PRO_ADDITIONAL: ${{ vars.STRIPE_PRICE_PRO_ADDITIONAL }}
           WRITE_V2_API_KEYS: ${{ vars.WRITE_V2_API_KEYS }}
-          OWNER_EMAIL: ${{ vars.OWNER_EMAIL }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL || vars.OWNER_EMAIL }}
           ALLOWED_SIGNUP_EMAILS: ${{ vars.ALLOWED_SIGNUP_EMAILS }}
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
@@ -131,6 +338,8 @@ jobs:
           SITE_OPERATOR: ${{ vars.SITE_OPERATOR }}
           SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
           SITE_JURISDICTION: ${{ vars.SITE_JURISDICTION }}
+          # The app refuses to start, and this deploy fails, when one of these lacks a setting.
+          REQUIRED_FEATURES: ai,apple,billing,email,google
           MIN_REPLICAS: ${{ vars.MIN_REPLICAS }}
         run: |
           set -euo pipefail
@@ -210,6 +419,7 @@ jobs:
             --arg op "$SITE_OPERATOR" \
             --arg sup "$SUPPORT_EMAIL" \
             --arg jur "$SITE_JURISDICTION" \
+            --arg features "$REQUIRED_FEATURES" \
             --argjson minReplicas "$MIN_REPLICAS" \
             '{
               "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
@@ -260,6 +470,7 @@ jobs:
                 "siteOperator": { "value": $op },
                 "supportEmail": { "value": $sup },
                 "siteJurisdiction": { "value": $jur },
+                "requiredFeatures": { "value": $features },
                 "minReplicas": { "value": $minReplicas }
               }
             }' > "$params_file"
@@ -348,11 +559,12 @@ jobs:
     # at once while the API is starting from zero. Static asset requests are free and
     # unlimited on the Workers free plan. Skipped until the Cloudflare secrets are set; the
     # API keeps serving the app either way.
-    needs: deploy
+    needs: [build, deploy]
     # BEHIND_CLOUDFLARE and CUSTOM_DOMAIN are production environment variables, which a
     # job-level `if` can't read (the environment applies only once the job starts), so the
     # first step checks them.
-    if: github.ref == 'refs/heads/main'
+    # Without !cancelled() a skipped dev check would skip this job too.
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -386,6 +598,8 @@ jobs:
       - uses: actions/checkout@v7
         if: steps.creds.outputs.ready == 'true'
         with:
+          # The same version as the API.
+          ref: ${{ needs.build.outputs.commit }}
           persist-credentials: false
 
       - uses: actions/setup-node@v7

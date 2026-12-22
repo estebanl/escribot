@@ -59,7 +59,8 @@ flowchart LR
 | `server/src/Shared` | `DataModelSchema.cs`: the database, containers and blob container, compiled into both the AppHost and the API |
 | `server/tests/Escribot.Api.Tests` | xUnit tests |
 | `infra/` | Bicep for the Azure deployment |
-| `.github/workflows/` | `ci.yml` (checks) and `deploy.yml` (build and deploy) |
+| `.github/workflows/` | `ci.yml` (checks) and `deploy.yml` (release to dev, then production) |
+| `e2e/` | The browser smoke test the release runs against dev |
 | `scripts/` | `test-isolation.mjs` (tenant isolation, end to end) and `test-cloudflare-ip.sh` |
 
 ## Browser app
@@ -177,6 +178,12 @@ answered with a fixed JSON 500. Nothing about the exception reaches the caller.
 
 Detail: [data-model.md](../server/docs/data-model.md).
 
+The shared [development environment](development.md) runs the same image build on Google Cloud Run
+with `Storage__Provider=google`, Firestore and a private Cloud Storage bucket. Cloudflare provides DNS
+only. Cloud Run terminates HTTPS and serves the React app and API together. The app shows a
+badge on `dev.` addresses, and the security headers middleware adds a noindex directive with `App__PreventIndexing=true`.
+The runtime still uses ASP.NET Core Production settings. See the data model doc for provider differences.
+
 ## Cross-cutting concerns
 
 | Concern | How |
@@ -247,12 +254,15 @@ flowchart TB
 
 - `secret-scan`;
 - `client`: lint, typecheck and build;
+- `infra`: the Bicep files compile, and the dev budget handler's tests pass;
 - `dotnet`: build, test, then build the Docker image, check that it starts only with its
   secret, and run the tenant-isolation test against it.
 
-`deploy.yml` runs on `main` in the `production` environment, which needs a reviewer. It
-builds and pushes the image to GHCR. It then refuses to run while the kill switch has the
-app stopped, deploys the Bicep, rolls out the image and checks health.
+`deploy.yml` releases every merge to `main`. It runs CI on the merged code, pushes one image
+to GHCR, deploys that image to dev and checks it there ([development.md](development.md)).
+Once CI and the dev checks pass, its `deploy` job runs in the `production` environment: it
+refuses to run while the kill switch has the app stopped, deploys the Bicep, rolls out the
+image and checks health.
 Behind Cloudflare, with the Cloudflare secrets set, its `web` job then deploys the browser
 app to Cloudflare as a Worker with only static assets (`client/wrangler.jsonc`) on
 `<domain>/*`. `<domain>/api/*`, `/alive` and `/health` are routes with no Worker, so they
@@ -296,3 +306,7 @@ Worker's route falls back to it.
 The signed-in routes `/builder` and `/builder/:id` share the Builder page and AppShell. The catalog uses the embedded prompt bank, and the workspace renders Task 1 visuals with TaskVisualRenderer. Its writing fields (GrowingTextarea) grow with their text, and the student can hide the prompt; that choice is remembered on the device. The browser saves typing to a separate localStorage entry per editor and syncs on step changes, actions and in-app navigation. Saves are silent unless a sync fails, when the workspace displays a warning and a retry button. Each entry records the server revision and any pending write so the browser can recover edits even if a save response was lost. The student chooses between conflicting drafts. If storage fails, the browser falls back to debounced server saves and warns before leaving with unsaved work.
 
 BuilderEndpoints uses the existing user partition and fast AI pipeline. A promoted essay reuses the examiner stream and evaluation workbench. Studio and Progress omit unfinished promotions from their writing history. A direct visit to the unfinished writing session returns the student to Builder. There are no additional Azure resources.
+
+### Development budget shutdown
+
+The Google Cloud development project has a separate private Cloud Run service for [budget enforcement](development.md#monthly-budget-and-manual-recovery). Cloud Billing sends monthly cost updates through Pub/Sub using authenticated push. The handler can change scaling on the development app only. It stays available when the app is disabled. Neither Azure production nor local Aspire uses this path.

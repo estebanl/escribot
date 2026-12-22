@@ -54,6 +54,8 @@ param proPlanBuilderEssaysPerMonth string = ''
 param siteOperator string = ''
 param supportEmail string = ''
 param siteJurisdiction string = ''
+@description('Comma-separated optional features the app must have, or it refuses to start: ai, apple, billing, email, google.')
+param requiredFeatures string = ''
 @minValue(0)
 @maxValue(1)
 param minReplicas int = 0
@@ -215,6 +217,7 @@ var containerEnv = concat(
   !empty(proPlanBuilderEssaysPerMonth) ? [{ name: 'PRO_PLAN_BUILDER_ESSAYS_PER_MONTH', value: proPlanBuilderEssaysPerMonth }] : [],
   !empty(siteOperator) ? [{ name: 'SITE_OPERATOR', value: siteOperator }] : [],
   !empty(supportEmail) ? [{ name: 'SUPPORT_EMAIL', value: supportEmail }] : [],
+  !empty(requiredFeatures) ? [{ name: 'App__RequiredFeatures', value: requiredFeatures }] : [],
   !empty(siteJurisdiction) ? [{ name: 'SITE_JURISDICTION', value: siteJurisdiction }] : []
 )
 

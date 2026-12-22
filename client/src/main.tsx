@@ -7,8 +7,16 @@ import { ServerWakeNotice } from "@/components/ServerWakeNotice";
 import { router } from "@/router";
 import "./globals.css";
 
+// Dev and production run the same build, so the address decides whether to show the badge.
+const isDevSite = window.location.hostname.startsWith("dev.");
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    {isDevSite && (
+      <span className="pointer-events-none fixed bottom-1 left-1 z-50 rounded bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-950 print:hidden">
+        Development
+      </span>
+    )}
     <RouterProvider router={router} />
   </StrictMode>
 );

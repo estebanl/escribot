@@ -187,6 +187,12 @@ docker build -f server/Dockerfile -t escribot-api .
 
 The image contains the API and the built browser app, which the API serves with `index.html` for every page address: no secrets and no development settings. It listens on port 8080 and answers `/alive` (the process is up) and `/health` (Cosmos DB and Blob Storage are reachable).
 
+## Shared development environment
+
+Open [development](https://dev.escribot.lorolabs.com) to test changes with disposable accounts and sample data. Anyone can register. Email delivery, password recovery and live billing are disabled. The amber Development label distinguishes this site from production.
+
+Open pull requests against `main`. After a merge, the [Release](.github/workflows/deploy.yml) workflow deploys to development, checks it there, and then deploys the same image to production. See [releases and development](docs/development.md) for the checks, putting an earlier version back, and running dev.
+
 ## Deploying to Azure
 
 The `.NET 11` app deploys to Azure Container Apps from the infrastructure definitions in [`infra/`](infra/main.bicep) (derived from the Aspire AppHost) via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). It is designed to cost **$0 when idle** and to keep every credential and Azure identifier out of this public repository:
@@ -202,16 +208,16 @@ The `.NET 11` app deploys to Azure Container Apps from the infrastructure defini
 ### One-time setup (owner)
 
 1. **Azure OIDC app registration**: create a Microsoft Entra ID app registration with a federated credential scoped to this repository's `main` branch (or the `production` GitHub environment), and grant its service principal `Owner` (or `Contributor` + `User Access Administrator`) on the subscription so it can create the resource group, RBAC role assignments, and subscription budget.
-2. **GitHub `production` environment**: in **Settings → Environments**, create an environment named `production` with **Required reviewers** enabled. Deployment only runs on `main` and never on pull requests or forks.
+2. **GitHub `production` environment**: in **Settings → Environments**, create an environment named `production`, limited to the `main` branch. Deployment never runs on pull requests or forks. Releases are automatic once CI and the dev checks pass; add **Required reviewers** to approve each one by hand instead.
 3. **GitHub environment secrets** (`production` environment):
    - `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` — OIDC credentials for `azure/login`.
    - `APP_ENCRYPTION_SECRET` — required; at least 32 random characters (`openssl rand -hex 32`).
    - `BUDGET_AMOUNT` — required; the monthly budget as a whole number. A secret rather than a variable, so the amount stays out of this public repository and its Actions logs.
-   - Optional secrets: `BUDGET_ALERT_EMAIL` (where budget alerts go; a secret so the address stays out of the public Actions logs), `ORIGIN_CERT_PFX` and `ORIGIN_CERT_PASSWORD` (the Cloudflare Origin certificate; see [Cloudflare proxy](#cloudflare-proxy)), `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (to serve the browser app from Cloudflare; see the same section), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`.
+   - Optional secrets: `OWNER_EMAIL` (the owner account; a secret so the address stays out of the public Actions logs), `BUDGET_ALERT_EMAIL` (where budget alerts go; a secret so the address stays out of the public Actions logs), `ORIGIN_CERT_PFX` and `ORIGIN_CERT_PASSWORD` (the Cloudflare Origin certificate; see [Cloudflare proxy](#cloudflare-proxy)), `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (to serve the browser app from Cloudflare; see the same section), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`.
 4. **GitHub environment variables** (`production` environment):
    - `AZURE_RESOURCE_GROUP` — target resource group name.
    - `AZURE_LOCATION` — Azure region (e.g. `eastus2`).
-   - Optional variables: `CUSTOM_DOMAIN`, `ENABLE_CUSTOM_DOMAIN_CERT` (`false` until DNS is added), `BEHIND_CLOUDFLARE` (`false` until the domain is proxied; see [Cloudflare proxy](#cloudflare-proxy)), `EMAIL_DOMAIN` (defaults to `CUSTOM_DOMAIN`), `APP_PUBLIC_URL`, `ACS_DATA_LOCATION` (defaults to `United States`), `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY`, `OWNER_EMAIL`, `ALLOWED_SIGNUP_EMAILS`, `ADMIN_EMAILS`, `EMAIL_FROM`, `FREE_PLAN_DAILY_AI_CAP`, `FREE_PLAN_EVALUATIONS_PER_MONTH`, `FREE_PLAN_ASSISTS_PER_MONTH`, `PRO_PLAN_EVALUATIONS_PER_MONTH`, `PRO_PLAN_ASSISTS_PER_MONTH`, `FREE_PLAN_BUILDER_ESSAYS_PER_MONTH`, `PRO_PLAN_BUILDER_ESSAYS_PER_MONTH`, `SITE_OPERATOR`, `SUPPORT_EMAIL`, `SITE_JURISDICTION`, `MIN_REPLICAS` (`0` scales to zero when idle, the default; `1` keeps one replica warm so there is no ~30 s cold start, for a few dollars a month).
+   - Optional variables: `CUSTOM_DOMAIN`, `ENABLE_CUSTOM_DOMAIN_CERT` (`false` until DNS is added), `BEHIND_CLOUDFLARE` (`false` until the domain is proxied; see [Cloudflare proxy](#cloudflare-proxy)), `EMAIL_DOMAIN` (defaults to `CUSTOM_DOMAIN`), `APP_PUBLIC_URL`, `ACS_DATA_LOCATION` (defaults to `United States`), `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY`, `ALLOWED_SIGNUP_EMAILS`, `ADMIN_EMAILS`, `EMAIL_FROM`, `FREE_PLAN_DAILY_AI_CAP`, `FREE_PLAN_EVALUATIONS_PER_MONTH`, `FREE_PLAN_ASSISTS_PER_MONTH`, `PRO_PLAN_EVALUATIONS_PER_MONTH`, `PRO_PLAN_ASSISTS_PER_MONTH`, `FREE_PLAN_BUILDER_ESSAYS_PER_MONTH`, `PRO_PLAN_BUILDER_ESSAYS_PER_MONTH`, `SITE_OPERATOR`, `SUPPORT_EMAIL`, `SITE_JURISDICTION`, `MIN_REPLICAS` (`0` scales to zero when idle, the default; `1` keeps one replica warm so there is no ~30 s cold start, for a few dollars a month).
 5. **Public GHCR package**: after the first `build` job pushes `ghcr.io/<owner>/<repo>`, ensure the package visibility is **Public** in GitHub Packages so Container Apps can pull without credentials.
 6. **Custom domain & free managed certificate**:
    - Run the first deploy with `ENABLE_CUSTOM_DOMAIN_CERT=false` to provision the environment and read `apiFqdn` and `customDomainVerificationId` from the deployment outputs.
@@ -263,6 +269,7 @@ If a new range is missing, visitors routed through it get `403` from the ingress
 |---|---|---|---|
 | `App__EncryptionSecret` | Yes | Yes | 32+ char secret used to encrypt user-saved AI API keys. |
 | `App__WriteV2ApiKeys` | No | No | `true` to write saved API keys in the v2 form (bound to user and provider) and migrate the rest. Set the GitHub variable `WRITE_V2_API_KEYS` only once a release that reads v2 is deployed and is your rollback target; see `server/docs/data-api.md`. |
+| `App__RequiredFeatures` | No | No | Comma-separated optional features this deployment must have: `ai`, `apple`, `billing`, `email`, `google`. The app refuses to start when one lacks a setting, and names it. Unset, an incomplete feature is just off. Production's list is in `deploy.yml`. |
 | `App__PreviousEncryptionSecret` | Yes | No | Only while rotating `App__EncryptionSecret`: the old secret, so saved keys can still be read (they are re-encrypted with the new one). |
 | `App__PublicUrl` | No | In prod | Public HTTPS origin used for email links, OAuth, and Stripe redirects. |
 | `App__TrustForwardedHeaders` | No | Behind proxy | Set to `true` behind Container Apps ingress for `X-Forwarded-For` / `X-Forwarded-Proto`. |

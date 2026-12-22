@@ -43,8 +43,14 @@ internal static class SecurityHeaders
     /// </summary>
     public static WebApplication UseSecurityHeaders(this WebApplication app)
     {
+        var preventIndexing = app.Configuration.GetValue<bool>("App:PreventIndexing");
         app.Use(async (context, next) =>
         {
+            if (preventIndexing)
+            {
+                context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+            }
+
             context.Response.OnStarting(static state =>
             {
                 var httpContext = (HttpContext)state;
