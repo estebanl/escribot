@@ -9,6 +9,11 @@ import "./globals.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    {import.meta.env.VITE_DEV_DEPLOYMENT === "true" && (
+      <span className="pointer-events-none fixed bottom-1 left-1 z-50 rounded bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-950 print:hidden">
+        Development
+      </span>
+    )}
     <RouterProvider router={router} />
   </StrictMode>
 );
