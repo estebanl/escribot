@@ -29,6 +29,7 @@ import {
   Button,
   Card,
   cardClasses,
+  CollapseToggle,
   Notice,
 } from "@/components/ui";
 
@@ -680,22 +681,13 @@ export function DrillsClient({
 
           {challenge.hints?.length > 0 && (
             <div>
-              <button
-                type="button"
-                onClick={() => setShowHints((h) => !h)}
-                className="inline-flex items-center gap-1.5 text-label font-medium text-accent hover:underline cursor-pointer"
+              <CollapseToggle
+                open={showHints}
+                onToggle={() => setShowHints((h) => !h)}
+                icon={<Lightbulb className="w-3.5 h-3.5" />}
               >
-                <Lightbulb className="w-3.5 h-3.5" />
-                <span>
-                  {showHints
-                    ? isBeginner
-                      ? "Hide Tips"
-                      : "Hide Coaching Hints"
-                    : isBeginner
-                    ? "Show Tips"
-                    : "Need a Quick Hint?"}
-                </span>
-              </button>
+                {isBeginner ? "Tips" : "Coaching hints"}
+              </CollapseToggle>
               {showHints && (
                 <ul className="mt-2 space-y-1 text-body text-ink-secondary list-disc list-inside bg-canvas p-3 rounded-lg border border-line">
                   {challenge.hints.map((h, i) => (

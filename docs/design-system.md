@@ -43,9 +43,12 @@ All interactive primitives are zero-dependency React 19 + Tailwind 4 components 
 | `Notice` | Inline & banner feedback (`role="status"` / `"alert"`) | `tone` (`info`, `accent`, `warm`, `success`, `danger`), `title`, `icon`, `actions`, `onDismiss` |
 | `Badge` | Compact status/category pills | `tone` (`neutral`, `accent`, `warm`, `success`, `danger`), `size` (`sm`, `md`) |
 | `Tabs` | Segmented tablist with Arrow/Home/End keyboard nav | `items`, `value`, `onChange`, `ariaLabel` |
+| `CollapseToggle`, `CollapseDetails`, `CollapseArrow` | Sections that expand and collapse (see below) | `open`, `onToggle`, `icon`; `summary`, `summaryClassName` |
 | `ProgressBar` | Accessible progress meter | `value`, `max`, `tone`, `label` |
 | `EmptyState` | Centered zero-data card | `icon`, `title`, `description`, `action` |
 | `SectionHeader` | Consistent page/section heading with optional action | `eyebrow`, `title`, `description`, `action`, `as` |
+
+**Sections that collapse** always show the same arrow (`CollapseArrow`): down while closed, up while open. The label names the content and does not change ("Model answer", not "Show/Hide model answer"). Use `CardToggle` with `useCardCollapse` (`client/src/components/CardCollapse.tsx`) at the right of a card's header, `CollapseToggle` for a section without a header, and `CollapseDetails` instead of a bare `<details>`. The header stays in place when its section is closed.
 
 **Overriding a primitive's own classes:** `cn` only joins class names, so which of two competing utilities wins depends on their order in the generated CSS, not in `className`. Prefer a prop or variant. When you must replace a class the primitive already sets, mark yours important with a trailing `!` (`text-danger!`, `bg-surface!`).
 

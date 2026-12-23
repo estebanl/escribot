@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   Check,
-  ChevronDown,
   Download,
   Loader2,
   Save,
@@ -10,7 +9,15 @@ import {
 } from "lucide-react";
 import { ModelProvidersDialog } from "@/components/ModelProvidersDialog";
 import { ProviderIcon } from "@/components/ProviderIcon";
-import { Button, buttonVariants, Card, cardClasses, Notice, ProgressBar } from "@/components/ui";
+import {
+  Button,
+  buttonVariants,
+  Card,
+  cardClasses,
+  CollapseDetails,
+  Notice,
+  ProgressBar,
+} from "@/components/ui";
 import { L1_LANGUAGE_PROFILES } from "@/lib/ielts-utils";
 import type {
   AIProviderId,
@@ -680,12 +687,12 @@ export function SettingsClient({
       </Card>
 
       {/* Own API keys: an advanced option for experienced users, closed unless they use one. */}
-      <details
+      <CollapseDetails
         id="own-key-advanced"
         open={hasOwnKey}
-        className={cardClasses({ padding: "lg", className: "group" })}
-      >
-        <summary className="cursor-pointer list-none flex items-center justify-between gap-3">
+        className={cardClasses({ padding: "lg" })}
+        summaryClassName="justify-between gap-3"
+        summary={
           <span>
             <span className="block font-serif text-body font-semibold text-ink">
               Advanced: use your own AI key
@@ -694,9 +701,8 @@ export function SettingsClient({
               For people who already have an API key from an AI provider.
             </span>
           </span>
-          <ChevronDown className="w-4 h-4 text-ink-secondary shrink-0 transition group-open:rotate-180" />
-        </summary>
-
+        }
+      >
         <div className="pt-4 space-y-4">
           <p className="text-body text-ink-secondary">
             Have an API key from OpenRouter, OpenAI, Anthropic, Gemini or DeepSeek? Connect it
@@ -730,7 +736,7 @@ export function SettingsClient({
             {hasOwnKey ? "Manage your keys" : "Connect a key"}
           </Button>
         </div>
-      </details>
+      </CollapseDetails>
 
       {providersOpen && (
         <ModelProvidersDialog

@@ -5,6 +5,8 @@ import {
   BandScore,
   Button,
   Card,
+  CollapseDetails,
+  CollapseToggle,
   CriterionBadge,
   Dialog,
   EmptyState,
@@ -54,6 +56,7 @@ function subscribeReducedMotion(callback: () => void) {
 
 export default function DesignSystemPage() {
   const [tab, setTab] = useState<"tokens" | "primitives" | "patterns" | "a11y">("tokens");
+  const [collapseOpen, setCollapseOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dismissedNotice, setDismissedNotice] = useState(false);
 
@@ -230,6 +233,23 @@ export default function DesignSystemPage() {
               <Field label="Essay Notes" htmlFor="ds-textarea">
                 <Textarea id="ds-textarea" rows={3} placeholder="Outline your main arguments..." />
               </Field>
+            </Card>
+
+            <Card padding="lg" className="space-y-4">
+              <SectionHeader title="Collapsible Sections" description="One arrow everywhere: down while closed, up while open. The label names the content and does not change." />
+              <div className="space-y-2">
+                <CollapseToggle
+                  open={collapseOpen}
+                  onToggle={() => setCollapseOpen((o) => !o)}
+                  icon={<BookOpen className="w-3.5 h-3.5" />}
+                >
+                  Model answer
+                </CollapseToggle>
+                {collapseOpen && <p className="text-body text-ink-secondary">The section&apos;s content.</p>}
+              </div>
+              <CollapseDetails summary="Native details">
+                <p className="text-body text-ink-secondary">The section&apos;s content.</p>
+              </CollapseDetails>
             </Card>
 
             <Card padding="lg" className="space-y-4">

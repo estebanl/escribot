@@ -37,6 +37,7 @@ import {
   Badge,
   Button,
   Card,
+  CollapseToggle,
   Notice,
   Tabs,
 } from "@/components/ui";
@@ -450,13 +451,9 @@ export function EvaluationWorkbench({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setPromptExpanded((p) => !p)}
-          className="text-label font-medium text-accent hover:underline cursor-pointer"
-        >
-          {promptExpanded ? "Hide the task" : "Show the task"}
-        </button>
+        <CollapseToggle open={promptExpanded} onToggle={() => setPromptExpanded((p) => !p)}>
+          Writing prompt
+        </CollapseToggle>
       </div>
 
       {promptExpanded && currentDraft.prompt && (
