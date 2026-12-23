@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BookOpen } from "lucide-react";
+import { CollapseToggle } from "@/components/ui";
 import { getModelAnswer } from "@/lib/model-answers";
 import { countEssayWords } from "@/lib/ielts-utils";
 
@@ -21,15 +22,13 @@ export function ModelAnswer({
 
   return (
     <div className={className}>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-1.5 text-label font-medium text-accent hover:underline cursor-pointer"
+      <CollapseToggle
+        open={open}
+        onToggle={() => setOpen((o) => !o)}
+        icon={<BookOpen className="w-3.5 h-3.5" />}
       >
-        <BookOpen className="w-3.5 h-3.5" />
-        <span>{open ? "Hide Model Answer" : "Show Model Answer"}</span>
-      </button>
+        Model answer
+      </CollapseToggle>
 
       {open && (
         <div className="mt-3 rounded-xl border border-line bg-subtle p-4">

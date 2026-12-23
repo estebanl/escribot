@@ -8,13 +8,18 @@ import {
   writeDraft,
   type DraftCopy,
 } from "@/lib/builder-drafts";
-import { PanelLeftClose, PanelLeftOpen, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { TaskVisualRenderer } from "@/components/TaskVisualRenderer";
 import { AiLimitNotice } from "@/components/AiLimitNotice";
-import { useCardCollapse } from "@/components/CardCollapse";
+import { CardToggle, useCardCollapse } from "@/components/CardCollapse";
 import { GrowingTextarea } from "@/components/GrowingTextarea";
-import { buttonVariants, cardClasses } from "@/components/ui";
+import {
+  buttonVariants,
+  cardClasses,
+  CollapseArrow,
+  CollapseDetails,
+} from "@/components/ui";
 import { loadJson, requireUser } from "@/lib/api";
 import { aiLimitFrom, type AiLimit } from "@/lib/ai-limit";
 import { submitEvaluationStream } from "@/lib/client-evaluate";
@@ -247,6 +252,7 @@ function Catalog({ home }: { home: BuilderHome }) {
                     {allUploads
                       ? "Show fewer"
                       : "Show all " + topics.length + " uploaded tasks"}
+                    <CollapseArrow open={allUploads} />
                   </button>
                 )}
               </div>
@@ -372,10 +378,9 @@ function RecoverWorkspace({
         continuing. Keeping the server version discards the local copies shown
         here.
       </p>
-      <details>
-        <summary>Server version</summary>
+      <CollapseDetails summary="Server version" summaryClassName="">
         <p className="whitespace-pre-wrap">{preview(initial.progress)}</p>
-      </details>
+      </CollapseDetails>
       <button
         className={button}
         onClick={() => {
@@ -387,10 +392,13 @@ function RecoverWorkspace({
       </button>
       {copies.map((copy, i) => (
         <div key={copy.key} className="space-y-2">
-          <details open>
-            <summary>Local draft {i + 1}</summary>
+          <CollapseDetails
+            open
+            summary={"Local draft " + (i + 1)}
+            summaryClassName=""
+          >
             <p className="whitespace-pre-wrap">{preview(copy.progress)}</p>
-          </details>
+          </CollapseDetails>
           <button className={primary} onClick={() => choose(copy)}>
             Restore local draft
           </button>
@@ -553,7 +561,6 @@ function Workspace({
   const { busy, setBusy, run, notice } = useAction();
   const [retrying, setRetrying] = useState(false);
   const prompt = useCardCollapse("builder-prompt");
-  const PromptIcon = prompt.open ? PanelLeftClose : PanelLeftOpen;
   const navigate = useNavigate();
   const { topic } = b;
   const i = p.index,
@@ -708,16 +715,6 @@ function Workspace({
           >
             Full essay
           </button>
-          <button
-            type="button"
-            className={button + " gap-2 lg:ml-auto"}
-            aria-expanded={prompt.open}
-            aria-controls={prompt.bodyId}
-            onClick={prompt.toggle}
-          >
-            <PromptIcon className="size-4" aria-hidden />
-            {prompt.open ? "Hide prompt" : "Show prompt"}
-          </button>
         </div>
         <div
           className={
@@ -728,20 +725,37 @@ function Workspace({
           }
         >
           <section
-            id={prompt.bodyId}
-            hidden={!prompt.open}
-            className={
-              card + " lg:sticky lg:top-20 lg:max-h-[80vh] overflow-auto"
-            }
+            className={cardClasses({
+              padding: "none",
+              className:
+                "p-5 sm:p-6 min-w-0" +
+                (prompt.open
+                  ? " lg:sticky lg:top-20 lg:max-h-[80vh] lg:flex lg:flex-col"
+                  : ""),
+            })}
           >
-            <h2 className="font-semibold">Writing prompt</h2>
-            <p className="whitespace-pre-line">{topic.promptText}</p>
-            {(topic.chartSpec || topic.imageUrl) && (
-              <TaskVisualRenderer
-                chartSpecDirect={topic.chartSpec}
-                imageDataUrl={topic.imageUrl}
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold">Writing prompt</h2>
+              <CardToggle
+                open={prompt.open}
+                onToggle={prompt.toggle}
+                controls={prompt.bodyId}
+                label="Writing prompt"
               />
-            )}
+            </div>
+            <div
+              id={prompt.bodyId}
+              hidden={!prompt.open}
+              className="mt-4 space-y-4 min-h-0 overflow-auto"
+            >
+              <p className="whitespace-pre-line">{topic.promptText}</p>
+              {(topic.chartSpec || topic.imageUrl) && (
+                <TaskVisualRenderer
+                  chartSpecDirect={topic.chartSpec}
+                  imageDataUrl={topic.imageUrl}
+                />
+              )}
+            </div>
           </section>
           <section className={card}>
             <p className={label}>
@@ -761,12 +775,12 @@ function Workspace({
                     {n + 1}. {slot.role}
                   </label>
                   {b.level === "intermediate" ? (
-                    <details>
-                      <summary className="text-accent cursor-pointer">
-                        Craft hint
-                      </summary>
+                    <CollapseDetails
+                      summary="Craft hint"
+                      summaryClassName="w-fit text-accent"
+                    >
                       {slot.technique}
-                    </details>
+                    </CollapseDetails>
                   ) : (
                     <p className="text-body">{slot.technique}</p>
                   )}

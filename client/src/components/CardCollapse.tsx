@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { CollapseArrow } from "@/components/ui";
 
 const STORAGE_PREFIX = "escribot:coach-card:";
 
@@ -39,7 +39,7 @@ export function useCardCollapse(cardId: string, defaultOpen = true) {
   return { open, setOpen, toggle, bodyId: `coach-card-${cardId}-body` };
 }
 
-/** The one collapse/expand control every coach card uses, placed at the right of its header. */
+/** The one collapse/expand control every card uses, placed at the right of its header. */
 export function CardToggle({
   open,
   onToggle,
@@ -64,12 +64,7 @@ export function CardToggle({
       title={action}
       className="shrink-0 -my-1 -mr-1.5 inline-flex items-center justify-center w-8 h-8 rounded-lg text-ink-muted hover:text-ink hover:bg-subtle transition cursor-pointer focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <ChevronDown
-        aria-hidden="true"
-        className={`w-4 h-4 transition-transform duration-200 motion-reduce:transition-none ${
-          open ? "rotate-180" : ""
-        }`}
-      />
+      <CollapseArrow open={open} />
     </button>
   );
 }

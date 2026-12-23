@@ -7,7 +7,6 @@ import {
   Sparkles,
   ArrowUpRight,
   ArrowRight,
-  ChevronDown,
   Layers,
   Loader2,
   Pencil,
@@ -22,7 +21,7 @@ import {
 import { TaskVisualRenderer } from "./TaskVisualRenderer";
 import { AllowanceStrip, type Allowance } from "./AllowanceStrip";
 import { ModelAnswer } from "./ModelAnswer";
-import { Button, buttonVariants, Card, cardClasses, Tabs } from "@/components/ui";
+import { Button, buttonVariants, Card, cardClasses, CollapseArrow, Tabs } from "@/components/ui";
 import type { SessionMode } from "@/lib/types";
 
 interface RecentSessionSummary {
@@ -384,11 +383,7 @@ export function StudioHomeClient({
                           <span className="group-hover:underline decoration-line-strong underline-offset-4">
                             {prompt.title}
                           </span>
-                          <ChevronDown
-                            className={`w-4 h-4 mt-1.5 shrink-0 text-ink-muted transition-transform ${
-                              isOpen ? "rotate-180" : ""
-                            }`}
-                          />
+                          <CollapseArrow open={isOpen} className="mt-1.5 text-ink-muted" />
                         </h2>
                       </button>
 

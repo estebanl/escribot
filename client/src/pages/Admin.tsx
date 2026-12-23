@@ -1,7 +1,7 @@
 import { Form, useLoaderData } from "react-router";
 import { CompPlanToggle } from "@/components/AdminActions";
 import { AppShell } from "@/components/AppShell";
-import { Button, Card, cardClasses } from "@/components/ui";
+import { Button, Card, cardClasses, CollapseDetails } from "@/components/ui";
 import { loadJson, requireAdmin } from "@/lib/api";
 import type { PlanId } from "@/lib/plans";
 
@@ -178,20 +178,24 @@ export function AdminPage() {
             <ul className={cardClasses({ padding: "none", radius: "xl", className: "divide-y divide-line" })}>
               {recentErrors.map((e) => (
                 <li key={e.id} className="px-4 py-3 text-label">
-                  <details>
-                    <summary className="cursor-pointer">
-                      <span className="font-mono text-caption text-ink-muted">
-                        {e.createdAt.slice(0, 19).replace("T", " ")} · {e.source}
-                        {e.path ? ` · ${e.path}` : ""}
+                  <CollapseDetails
+                    summaryClassName="justify-between gap-3"
+                    summary={
+                      <span className="min-w-0">
+                        <span className="font-mono text-caption text-ink-muted">
+                          {e.createdAt.slice(0, 19).replace("T", " ")} · {e.source}
+                          {e.path ? ` · ${e.path}` : ""}
+                        </span>
+                        <span className="block text-ink mt-0.5 break-words">{e.message}</span>
                       </span>
-                      <span className="block text-ink mt-0.5 break-words">{e.message}</span>
-                    </summary>
+                    }
+                  >
                     {e.stack && (
                       <pre className="mt-2 text-label text-ink-secondary whitespace-pre-wrap break-words max-h-64 overflow-auto">
                         {e.stack}
                       </pre>
                     )}
-                  </details>
+                  </CollapseDetails>
                 </li>
               ))}
             </ul>

@@ -45,6 +45,7 @@ import {
   Button,
   buttonVariants,
   Card,
+  CollapseArrow,
   Notice,
   ProgressBar,
 } from "@/components/ui";
@@ -1350,7 +1351,7 @@ export function CoachWorkspace({
                         <History className="w-3.5 h-3.5" />
                         Earlier checks ({earlierChecks.length})
                       </span>
-                      <span>{showEarlierChecks ? "Hide" : "Show"}</span>
+                      <CollapseArrow open={showEarlierChecks} />
                     </button>
                     {showEarlierChecks && (
                       <div className="px-3 pb-3 space-y-4 text-body">

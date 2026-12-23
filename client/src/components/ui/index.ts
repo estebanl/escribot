@@ -16,6 +16,13 @@ export {
   type CardRadius,
 } from "./Card";
 export { cn } from "./cn";
+export {
+  CollapseArrow,
+  CollapseDetails,
+  CollapseToggle,
+  type CollapseDetailsProps,
+  type CollapseToggleProps,
+} from "./Collapse";
 export { Dialog, type DialogProps, type DialogSize } from "./Dialog";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export {
